@@ -42,6 +42,13 @@ def run(data, now):
     now_s = int(now.timestamp())
     labels = {t: {r["mint"]: r["y"] for r in read_all(data / f"labels_{t}", ["mint", "y"])} for t in ("y5", "y6")}
     card = {"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "deadline_seconds_after_launch": D_SEC, "models": {}}
+    # typical minutes between pipeline updates (median gap of the last runs), so the site can say when the next is due
+    cf = data / "credits.csv"
+    if cf.exists():
+        import csv, statistics
+        t = [ts(r["utc"]) for r in csv.DictReader(cf.open())][-13:] + [now_s]
+        gaps = [(b - a) / 60 for a, b in zip(t, t[1:]) if b > a]
+        card["typical_minutes_between_updates"] = round(statistics.median(gaps), 1) if gaps else None
     rows = []
     for path, meta, fc in batches(data):
         rel = path.relative_to(data).as_posix().replace(".meta.json", ".jsonl")

@@ -8,7 +8,30 @@ const WALLET = "2cTh276s6om5dxaZkLaWn4DRzxNQiTLiE4Nn1d5i8oQd";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const get = (f) => fetch(DATA + f + "?v=" + Math.floor(Date.now() / 120000)).then((r) => { if (!r.ok) throw new Error(f + " " + r.status); return r.json(); });
+const get = (f) => fetch(DATA + f + "?v=" + Math.floor(Date.now() / 60000)).then((r) => { if (!r.ok) throw new Error(f + " " + r.status); return r.json(); })
+  .then((d) => { if (f === "scorecard.json") STATE = { updated: Date.parse(d.updated), every: d.typical_minutes_between_updates }; return d; });
+let STATE = null;   // when the data was last published and how often it usually is
+
+// Live status, in words: how fresh the numbers are and when the next update is due. It ticks without reloading.
+function status() {
+  const el = $("#status");
+  if (!el || !STATE || !STATE.updated) return;
+  const age = (Date.now() - STATE.updated) / 60000, every = STATE.every || 5, late = age > Math.max(20, 4 * every);
+  const mins = (m) => m < 1 ? "under a minute" : Math.round(m) + (Math.round(m) === 1 ? " minute" : " minutes");
+  const next = every - age;
+  el.innerHTML = late ? `<strong>Delayed.</strong> Last update ${mins(age)} ago; updates usually arrive every ${mins(every)}.`
+    : `<strong>Live.</strong> Updated ${mins(age)} ago. ${next > 0.5 ? "Next update in about " + mins(next) + "." : "Next update due any moment."}`;
+  el.classList.toggle("late", late);
+}
+setInterval(status, 15000);
+// When new data is published the page redraws itself in place, keeping the reader's scroll position.
+setInterval(async () => {
+  if (document.hidden || !STATE) return;
+  try {
+    const d = await (await fetch(DATA + "scorecard.json?v=" + Date.now())).json();
+    if (Date.parse(d.updated) > STATE.updated) { const y = scrollY; await pages[page](); scrollTo(0, y); }
+  } catch (e) { /* keep showing what we have */ }
+}, 60000);
 const pct = (x, d) => x == null ? "–" : (100 * x).toFixed(d ?? (x < 0.1 ? 1 : 0)) + "%";
 const int = (n) => n == null ? "–" : Math.round(Number(n)).toLocaleString("en-US");
 const ago = (s) => { const m = Math.max(0, Math.round((Date.now() / 1000 - s) / 60)); return m < 90 ? m + " min ago" : m < 2880 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
@@ -22,7 +45,7 @@ const label = (f) => esc(f.name || short(f.mint)) + (f.symbol ? ` <span class="m
 
 function shell(page, sample, updated) {
   if (sample) $("#notice").innerHTML = `<p class="notice" role="note"><strong>Sample forecasts.</strong> These come from a test model, not the frozen one, and never count as results.</p>`;
-  if (updated) $("#updated").textContent = "Updated " + updated.slice(11, 16) + " UTC. ";
+  status();
 }
 const isSample = (card) => { const m = Object.values(card.models || {}); return m.length === 0 || m.every((x) => x.sample); };
 

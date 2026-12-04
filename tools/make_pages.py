@@ -28,9 +28,10 @@ def page(name, title, body, current):
   <div class="bar"><a class="wordmark" href="index.html">Hatchcast</a>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="side-nav" onclick="var s=document.getElementById('side'),o=s.classList.toggle('open');this.setAttribute('aria-expanded',o);this.textContent=o?'Close':'Menu'">Menu</button></div>
   <nav id="side-nav" aria-label="Pages">{nav}</nav>
-  <div class="meta"><span id="updated"></span>On-chain data by <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a>, via the <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a>.</div>
+  <div class="meta">On-chain data by <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a>, via the <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a>.</div>
 </aside>
 <div class="content">
+<p class="status" id="status" aria-live="polite"></p>
 <div id="notice"></div>
 <main class="wrap" id="main">
 {body}

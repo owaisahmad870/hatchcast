@@ -38,7 +38,9 @@ a:hover { text-decoration-thickness: 2px; }
 .menu-btn { display: none; }
 .content { min-width: 0; padding: 0 48px 0 56px; }
 .wrap { max-width: 860px; }
-.notice { background: var(--notice-bg); color: var(--notice-ink); font-size: 14px; padding: 10px 14px; border-radius: var(--r); margin: 22px 0 0; max-width: 860px; }
+.status { font-size: 13.5px; color: var(--muted); margin: 22px 0 0; min-height: 21px; max-width: 860px; }
+.status strong { color: var(--good); font-weight: 600; } .status.late strong { color: var(--bad); }
+.notice { background: var(--notice-bg); color: var(--notice-ink); font-size: 14px; padding: 10px 14px; border-radius: var(--r); margin: 12px 0 0; max-width: 860px; }
 
 /* ---- type ---- */
 h1, h2 { font-family: var(--font-display); font-weight: 500; color: var(--ink); overflow-wrap: break-word; min-width: 0; }
