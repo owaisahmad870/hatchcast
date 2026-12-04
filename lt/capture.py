@@ -6,7 +6,7 @@ Private outputs (private repo): trades_T/  (compact per-trade rows; never publis
 
 Usage: python -m lt.capture [--sweep] [--no-trades] [--data data] [--private private]
 """
-import argparse, csv, hashlib, json, datetime as dt, pathlib
+import argparse, csv, hashlib, json, time, datetime as dt, pathlib
 import pyarrow as pa, pyarrow.parquet as pq, pyarrow.dataset as ds
 from . import cg
 
@@ -162,7 +162,10 @@ def main():
                        and SETTLE <= now_s - (ts(r["pool_created_at"]) + T_SEC) <= MAX_LATE),
                       key=lambda r: r["pool_created_at"])[:a.max_tokens]
         trades, index = [], []
+        started = time.monotonic()
         for r in todo:
+            if time.monotonic() - started > 600:  # stay well inside the job timeout; the rest waits for the next run
+                break
             t0 = ts(r["pool_created_at"])
             fetched = int(dt.datetime.now(dt.timezone.utc).timestamp())
             try:
