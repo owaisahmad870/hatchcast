@@ -55,6 +55,7 @@ const padIcon = (d) => LOGO[d] ? `<img class="pad-ic" src="${LOGO[d]}" alt="" lo
 const ICON = {
   chart: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 15l4-4 3 3 5-6"/></svg>`,
   proof: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>`,
+  next: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`,
   out: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5"/></svg>` };
 // Outbound links: pump.fun only for pump.fun launches; GeckoTerminal for every token; the forecast's memo on Solscan.
 const acts = (f, full) => `<div class="acts">${f.dex === "pump-fun" ? `<a class="act pump" href="https://pump.fun/coin/${encodeURIComponent(f.mint)}" target="_blank" rel="noopener" title="Open ${esc(f.symbol || "this token")} on pump.fun"><img src="${LOGO["pump-fun"]}" alt=""><span class="lbl">pump.fun</span></a>` : ""}
@@ -336,11 +337,11 @@ const pages = {
       <h1 class="vh">Hatchcast radar: hot Solana launches, ranked by our chance they are still trading at 2 hours</h1>
       <div class="grid home">
         <div class="stack">
-          ${panel("Hot now", `${open.length} open calls, ranked by our chance they are still trading at 2 h. Each call is on Solana before its outcome.`, `<div id="hot"></div>`, `<div class="tools"><div id="sort"></div><a class="btn primary small" href="live.html">All launches</a></div>`, `<span>${DEF}</span><a href="live.html">All ${all.length} recent calls${ICON.out}</a>`)}
-          ${panel("Just resolved", "what happened 2 hours after launch", tokenTable(resolved.slice(0, 8), { mult: false, six: false, empty: "No call has reached its 2-hour mark yet." }), "", `<span>${record}</span><a href="scorecard.html">Full scorecard${ICON.out}</a>`)}
+          ${panel("Hot now", `${open.length} open calls, ranked by our chance they are still trading at 2 h. Each call is on Solana before its outcome.`, `<div id="hot"></div>`, `<div class="tools"><div id="sort"></div><a class="btn small sep" href="live.html">All launches${ICON.next}</a></div>`, `<span>${DEF}</span><a href="live.html">All ${all.length} recent calls${ICON.next}</a>`)}
+          ${panel("Just resolved", "what happened 2 hours after launch", tokenTable(resolved.slice(0, 8), { mult: false, six: false, empty: "No call has reached its 2-hour mark yet." }), "", `<span>${record}</span><a href="scorecard.html">Full scorecard${ICON.next}</a>`)}
         </div>
         <div class="stack">
-          ${panel("Narratives heating up", "words in new token names", nar, "", `<span>×: last 24 h against its usual day</span><a href="themes.html">All narratives${ICON.out}</a>`)}
+          ${panel("Narratives heating up", "words in new token names", nar, "", `<span>×: last 24 h against its usual day</span><a href="themes.html">All narratives${ICON.next}</a>`)}
           <section class="panel pulse" id="pulse-mini"></section>
           ${panel("Launchpads", "who lasts", padTable, "", `<span>Then 2 h: of those trading at 15 min</span>`)}
         </div>

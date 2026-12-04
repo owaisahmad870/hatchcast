@@ -29,6 +29,7 @@ a:hover { text-decoration: underline; }
 .show-s { display: none; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tools .sep { margin-left: 10px; }
 .panel-f a svg, .more svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -1px; margin-left: 4px; }
 .odds strong.hi { color: var(--yolk); }
 .tok .nm a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
