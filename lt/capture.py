@@ -1,0 +1,192 @@
+"""Capture job: enumerate new Solana pools, fetch as-live T-window trades for the sample.
+
+Gap tolerant: every run pages back until it meets pools it already has.
+Public outputs (data branch):   launches/, trades_index/, receipts/, credits.csv
+Private outputs (private repo): trades_T/  (compact per-trade rows; never published)
+
+Usage: python -m lt.capture [--sweep] [--no-trades] [--data data] [--private private]
+"""
+import argparse, csv, hashlib, json, datetime as dt, pathlib
+import pyarrow as pa, pyarrow.parquet as pq, pyarrow.dataset as ds
+from . import cg
+
+NET = "/onchain/networks/solana"
+# Pools on these dexes are launch pools. pumpswap / meteora-damm-v2 etc. are migration
+# destinations: a token first seen there is left-censored and not in the cohort.
+LAUNCHPADS = {"pump-fun", "raydium-launchlab", "meteora-dbc", "bags-fm", "boop-fun", "moonit", "daos-fun",
+              "heaven", "stonkfun", "memefun", "printr-v2", "clanker-solana", "zora", "wavebreak",
+              "letsbonk-fun", "moonshot"}
+P = 10            # sample percent, fixed by prereg; changing it needs a new memo
+T_SEC = 900       # decision time T = t0 + 15 min
+SETTLE = 120      # fetch trades no earlier than T + 2 min (indexing lag)
+MAX_LATE = 6 * 3600   # a token whose T passed longer ago is not an "as-live" fetch: skipped here, left to backfill
+MAX_PAGES_ENUM = 400
+MAX_PAGES_TRADES = 40
+
+
+def ts(s):
+    return int(dt.datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp())
+
+
+def in_sample(mint, p=P):
+    return int(hashlib.sha256(mint.encode()).hexdigest(), 16) % 100 < p
+
+
+def read_all(folder, columns=None):
+    folder = pathlib.Path(folder)
+    if not folder.exists() or not any(folder.rglob("*.parquet")):
+        return []
+    return ds.dataset(str(folder), format="parquet").to_table(columns=columns).to_pylist()
+
+
+def write_rows(rows, folder, now):
+    if not rows:
+        return
+    out = pathlib.Path(folder) / now.strftime("%Y-%m-%d")
+    out.mkdir(parents=True, exist_ok=True)
+    pq.write_table(pa.Table.from_pylist(rows), out / (now.strftime("%H%M%S") + ".parquet"), compression="zstd")
+
+
+def append_csv(path, header, row):
+    fresh = not path.exists()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", newline="") as f:
+        w = csv.writer(f)
+        if fresh:
+            w.writerow(header)
+        w.writerow(row)
+
+
+def pool_rows(page, source, now_iso):
+    toks = {t["id"]: t["attributes"] for t in page.get("included", []) if t["type"] == "token"}
+    for r in page["data"]:
+        a, rel = r["attributes"], r["relationships"]
+        base = rel["base_token"]["data"]["id"]
+        tok = toks.get(base, {})
+        yield {"pool": a["address"], "token": base.split("_", 1)[1],
+               "quote": rel["quote_token"]["data"]["id"].split("_", 1)[1], "dex": rel["dex"]["data"]["id"],
+               "pool_created_at": a["pool_created_at"], "first_seen_utc": now_iso, "source": source,
+               "token_name": tok.get("name"), "token_symbol": tok.get("symbol")}
+
+
+def enumerate_pools(known, source, now_iso, until=None, seen=None):
+    """Page newest-first until a whole page is already known (or, with `until`, until pools older
+    than that ISO time appear). Returns new rows; `seen` collects every (pool, created_at) served."""
+    path, params = (NET + "/new_pools", {"include": "base_token"}) if source == "new_pools" else \
+        ("/onchain/pools/megafilter", {"networks": "solana", "sort": "pool_created_at_desc",
+                                       "pool_created_hour_max": 6, "include": "base_token"})
+    new = []
+    for page in range(1, MAX_PAGES_ENUM + 1):
+        d, _ = cg.get(path, {**params, "page": page})
+        rows = [r for r in pool_rows(d, source, now_iso) if r["pool"] not in known]
+        for r in rows:
+            known.add(r["pool"])
+        new += rows
+        if seen is not None:
+            seen.update((r["attributes"]["address"], r["attributes"]["pool_created_at"]) for r in d["data"])
+        if not d["data"]:
+            break
+        if (d["data"][-1]["attributes"]["pool_created_at"] < until) if until else not rows:
+            break
+    return new
+
+
+def fetch_trades(mint, t0):
+    """All trades of a token in [t0, t0+T]. Returns (rows, pages, complete)."""
+    rows, cursor = [], None
+    for page in range(1, MAX_PAGES_TRADES + 1):
+        d, _ = cg.get(f"{NET}/tokens/{mint}/trades/range",
+                      {"from": t0, "to": t0 + T_SEC, "per_page": 300, "include_anomalous": "true", "cursor": cursor})
+        for r in d["data"]:
+            a = r["attributes"]
+            other = a["to_token_address"] if a["from_token_address"] == mint else a["from_token_address"]
+            # tx16 = first 16 chars of the tx hash: with block_number it identifies the tx; full hashes cost 64 B/trade
+            rows.append({"mint": mint, "tx_idx": int(r["id"].rsplit("_", 2)[1]), "block_number": a["block_number"],
+                         "block_timestamp": ts(a["block_timestamp"]), "tx16": a["tx_hash"][:16],
+                         "tx_from_address": a["tx_from_address"], "kind": a["kind"], "other_token": other,
+                         "from_token_amount": float(a["from_token_amount"]), "to_token_amount": float(a["to_token_amount"]),
+                         "price_from_in_usd": float(a["price_from_in_usd"] or "nan"),
+                         "price_to_in_usd": float(a["price_to_in_usd"] or "nan"),
+                         "volume_in_usd": float(a["volume_in_usd"] or "nan"),
+                         "pool_address": a["pool_address"], "pool_dex": a["pool_dex"],
+                         "is_anomalous": bool(a.get("is_anomalous"))})
+        cursor = (d.get("meta") or {}).get("next_cursor")
+        if not cursor:
+            return rows, page, True
+    return rows, MAX_PAGES_TRADES, False
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sweep", action="store_true", help="force the megafilter recapture sweep (default: hourly)")
+    ap.add_argument("--no-trades", action="store_true")
+    ap.add_argument("--max-tokens", type=int, default=600, help="cap on trade fetches per run")
+    ap.add_argument("--data", default="data")
+    ap.add_argument("--private", default="private")
+    a = ap.parse_args()
+    data, priv = pathlib.Path(a.data), pathlib.Path(a.private)
+    now = dt.datetime.now(dt.timezone.utc)
+    now_iso, now_s = now.strftime("%Y-%m-%dT%H:%M:%SZ"), int(now.timestamp())
+    key0 = cg.credits()
+
+    launches = read_all(data / "launches", ["pool", "token", "dex", "pool_created_at"])
+    known = {r["pool"] for r in launches}
+    new = enumerate_pools(known, "new_pools", now_iso)
+    n_np = len(new)
+    sf = data / "state.json"
+    state = json.loads(sf.read_text()) if sf.exists() else {}
+    iso = lambda s: dt.datetime.fromtimestamp(s, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if a.sweep or now_s - ts(state.get("last_sweep", iso(0))) >= 3600:
+        # Capture-recapture: megafilter is paged over a whole window, whatever new_pools already found.
+        lo, hi = max(state.get("last_sweep", ""), iso(now_s - 3600)), iso(now_s - 300)
+        seen = set()
+        via_np = {r["pool"] for r in launches + new if lo <= r["pool_created_at"] < hi}
+        new += enumerate_pools(known, "megafilter", now_iso, until=lo, seen=seen)
+        via_mf = {p for p, c in seen if lo <= c < hi}
+        append_csv(data / "coverage.csv", ["utc", "window_from", "window_to", "n_new_pools", "n_megafilter", "n_both"],
+                   [now_iso, lo, hi, len(via_np), len(via_mf), len(via_np & via_mf)])
+        state["last_sweep"] = hi
+        sf.write_text(json.dumps(state))
+    write_rows(new, data / "launches", now)
+    launches += new
+
+    n_tok = n_trades = 0
+    if not a.no_trades:
+        first = {}  # token -> its earliest known pool
+        for r in launches:
+            if r["token"] not in first or r["pool_created_at"] < first[r["token"]]["pool_created_at"]:
+                first[r["token"]] = r
+        done = {r["mint"] for r in read_all(data / "trades_index", ["mint"])}
+        todo = sorted((r for r in first.values()
+                       if r["dex"] in LAUNCHPADS and in_sample(r["token"]) and r["token"] not in done
+                       and SETTLE <= now_s - (ts(r["pool_created_at"]) + T_SEC) <= MAX_LATE),
+                      key=lambda r: r["pool_created_at"])[:a.max_tokens]
+        trades, index = [], []
+        for r in todo:
+            t0 = ts(r["pool_created_at"])
+            fetched = int(dt.datetime.now(dt.timezone.utc).timestamp())
+            try:
+                rows, pages, complete = fetch_trades(r["token"], t0)
+            except RuntimeError as e:  # one bad token must not lose the batch
+                print("trades error", r["token"][:6], str(e)[:80])
+                continue
+            trades += rows
+            index.append({"mint": r["token"], "pool": r["pool"], "dex": r["dex"], "t0": t0, "fetched_utc": fetched,
+                          "capture_lag_s": fetched - (t0 + T_SEC), "n_trades": len(rows), "pages": pages,
+                          "complete": complete})
+        write_rows(trades, priv / "trades_T", now)
+        write_rows(index, data / "trades_index", now)
+        n_tok, n_trades = len(index), len(trades)
+
+    write_rows([{**c, "params": json.dumps(c["params"], sort_keys=True)} for c in cg.CALLS if c["path"] != "/key"],
+               data / "receipts", now)
+    key1 = cg.credits()
+    append_csv(data / "credits.csv", ["utc", "job", "ok_calls", "key_total_before", "key_total_after", "key_remaining_after"],
+               [now_iso, "capture", cg.ok_calls(), key0["current_total_monthly_calls"],
+                key1["current_total_monthly_calls"], key1["current_remaining_monthly_calls"]])
+    print(f"new pools {len(new)} (new_pools {n_np}) | sampled tokens {n_tok} trades {n_trades} | ok calls {cg.ok_calls()}"
+          f" | remaining {key1['current_remaining_monthly_calls']}")
+
+
+if __name__ == "__main__":
+    main()

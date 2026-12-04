@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+*.key
+*keypair*.json
+secrets/
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+dist/
+.vercel/
+# local working copies of the data branch and the private repo
+/data/
+/private/
+/raw/
+*.log

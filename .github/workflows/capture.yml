@@ -1,0 +1,31 @@
+name: capture
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: data-writer   # every job that pushes to the data branch shares this group
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: data, path: data }
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}-raw
+          ssh-key: ${{ secrets.RAW_DEPLOY_KEY }}
+          path: private
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q --require-hashes -r requirements.txt
+      - run: python -m lt.capture
+        env:
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+      - run: python tasks.py push data private
+        if: always()
