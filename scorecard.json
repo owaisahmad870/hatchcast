@@ -5,12 +5,12 @@
  "facts": {
   "alive_at_minute_15": {
    "ci95": [
-    0.13575,
-    0.14608
+    0.13581,
+    0.14614
    ],
-   "k": 2454,
-   "n": 17424,
-   "rate": 0.14084
+   "k": 2456,
+   "n": 17431,
+   "rate": 0.1409
   },
   "by_launchpad": [
    {
@@ -25,43 +25,43 @@
     },
     "alive_at_minute_15": {
      "ci95": [
-      0.1165,
-      0.12662
+      0.11658,
+      0.12669
      ],
-     "k": 1946,
-     "n": 16020,
-     "rate": 0.12147
+     "k": 1948,
+     "n": 16027,
+     "rate": 0.12154
     },
-    "launches_24h": 39266,
+    "launches_24h": 39223,
     "launchpad": "pump-fun",
     "r1_among_live": {
      "ci95": [
-      0.08792,
-      0.11535
+      0.08833,
+      0.11579
      ],
-     "k": 187,
-     "n": 1855,
-     "rate": 0.10081
+     "k": 188,
+     "n": 1857,
+     "rate": 0.10124
     },
     "r2_among_live": {
      "ci95": [
-      0.03238,
-      0.05039
+      0.03234,
+      0.05033
      ],
      "k": 75,
-     "n": 1855,
-     "rate": 0.04043
+     "n": 1857,
+     "rate": 0.04039
     },
     "r3_among_live": {
      "ci95": [
-      0.01911,
-      0.03353
+      0.01909,
+      0.03349
      ],
      "k": 47,
-     "n": 1855,
-     "rate": 0.02534
+     "n": 1857,
+     "rate": 0.02531
     },
-    "sample_tokens": 16020
+    "sample_tokens": 16027
    },
    {
     "alive_2h_among_live": {
@@ -82,34 +82,34 @@
      "n": 627,
      "rate": 0.61722
     },
-    "launches_24h": 1961,
+    "launches_24h": 1962,
     "launchpad": "meteora-dbc",
     "r1_among_live": {
      "ci95": [
-      0.71275,
-      0.80144
+      0.71353,
+      0.80202
      ],
-     "k": 269,
-     "n": 354,
-     "rate": 0.75989
+     "k": 270,
+     "n": 355,
+     "rate": 0.76056
     },
     "r2_among_live": {
      "ci95": [
-      0.13655,
-      0.21512
+      0.13615,
+      0.21453
      ],
      "k": 61,
-     "n": 354,
-     "rate": 0.17232
+     "n": 355,
+     "rate": 0.17183
     },
     "r3_among_live": {
      "ci95": [
-      0.06715,
-      0.12803
+      0.06696,
+      0.12767
      ],
      "k": 33,
-     "n": 354,
-     "rate": 0.09322
+     "n": 355,
+     "rate": 0.09296
     },
     "sample_tokens": 627
    },
@@ -402,7 +402,7 @@
     "sample_tokens": 4
    }
   ],
-  "launches_24h": 42634,
+  "launches_24h": 42592,
   "launches_per_hour": {
    "counts": [
     1795,
@@ -459,39 +459,39 @@
   "outcomes_among_live": {
    "r1": {
     "ci95": [
-     0.18649,
-     0.21915
+     0.18708,
+     0.21975
     ],
-    "k": 470,
-    "n": 2323,
-    "rate": 0.20232
+    "k": 472,
+    "n": 2326,
+    "rate": 0.20292
    },
    "r1b": {
     "ci95": [
-     0.10423,
-     0.13035
+     0.10451,
+     0.13063
     ],
-    "k": 271,
-    "n": 2323,
-    "rate": 0.11666
+    "k": 272,
+    "n": 2326,
+    "rate": 0.11694
    },
    "r2": {
     "ci95": [
-     0.05408,
-     0.07392
+     0.05401,
+     0.07383
     ],
     "k": 147,
-    "n": 2323,
-    "rate": 0.06328
+    "n": 2326,
+    "rate": 0.0632
    },
    "r3": {
     "ci95": [
-     0.02969,
-     0.04502
+     0.02965,
+     0.04497
     ],
     "k": 85,
-    "n": 2323,
-    "rate": 0.03659
+    "n": 2326,
+    "rate": 0.03654
    },
    "y5": {
     "ci95": [
@@ -504,30 +504,30 @@
    },
    "y6": {
     "ci95": [
-     0.02613,
-     0.04062
+     0.02612,
+     0.0406
     ],
     "k": 76,
-    "n": 2331,
-    "rate": 0.0326
+    "n": 2332,
+    "rate": 0.03259
    }
   },
   "sample_percent": 12,
-  "sample_tokens": 17424
+  "sample_tokens": 17431
  },
- "live_tokens_since_first_batch": 40,
+ "live_tokens_since_first_batch": 42,
  "live_tokens_without_counted_forecast": 0,
  "models": {
   "4c86878c": {
-   "batches": 23,
-   "counted": 40,
+   "batches": 24,
+   "counted": 42,
    "excluded_memo_after_deadline": 0,
    "first_batch_utc": 1796382834,
-   "forecasts": 40,
+   "forecasts": 42,
    "memo_lag_seconds_after_T": {
     "max": 1556.0,
-    "p50": 232.0,
-    "p90": 1082.6000000000001
+    "p50": 240.5,
+    "p90": 1042.1999999999996
    },
    "memo_pending": 0,
    "name": "v0",
@@ -543,7 +543,7 @@
       "note": "too few positives to evaluate",
       "positives": 0
      },
-     "awaiting_outcome": 34,
+     "awaiting_outcome": 36,
      "degraded": false,
      "last_24h": {
       "base_rate": 0.0,
@@ -588,7 +588,7 @@
      "all": {
       "n": 0
      },
-     "awaiting_outcome": 40,
+     "awaiting_outcome": 42,
      "degraded": false,
      "last_24h": {
       "n": 0
@@ -739,5 +739,5 @@
   }
  },
  "typical_minutes_between_updates": 2.8,
- "updated": "2026-12-04T13:17:24Z"
+ "updated": "2026-12-04T13:20:15Z"
 }
