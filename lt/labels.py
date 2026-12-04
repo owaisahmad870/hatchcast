@@ -15,6 +15,12 @@ MAX_PAGES = 20
 VARIANTS = {"headline": (5, 500.0), "loose": (3, 100.0), "strict": (10, 2000.0)}
 # table -> (window start h, window end h, sample percent, share of the run's label time it may use up to)
 WINDOWS = {"labels_y5": (1, 2, P, 0.45), "labels_y6": (4, 6, P, 0.85), "labels_y2": (20, 24, 2, 0.92)}
+MONITOR_P = 1          # this sub-sample is measured for Y5/Y6 even when not LIVE@T (prereg/labels_v1_2.md item 4)
+
+
+def is_live(secs_since_last_trade):
+    """LIVE@T: a non-anomalous trade in the last 5 minutes before T (prereg/labels_v1_2.md item 2)."""
+    return secs_since_last_trade is not None and secs_since_last_trade <= 300
 
 
 def derive_y1(row):
@@ -93,6 +99,9 @@ def run(data, priv, now, max_seconds=480):
     spent = lambda: time.monotonic() - started
     idx = sorted(read_all(data / "trades_index", ["mint", "t0", "pool", "n_trades"]), key=lambda r: r["t0"])
     lw = {r["mint"]: set(r["wallets"]) for r in read_all(priv / "launch_w")}
+    feat = read_all(data / "features_T", ["mint", "t0", "price_T", "secs_since_last_trade"])
+    live = {f["mint"] for f in feat if is_live(f["secs_since_last_trade"])}
+    known = {f["mint"] for f in feat}              # tokens without features yet wait for the next run
 
     # short-horizon windows first: they feed the headline targets and the live scorecard
     for table, (lo_h, hi_h, pct, share) in WINDOWS.items():
@@ -102,7 +111,9 @@ def run(data, priv, now, max_seconds=480):
             if spent() > max_seconds * share:
                 break
             m = r["mint"]
-            if (m in have or not in_sample(m, pct) or now_s < r["t0"] + hi_h * H + SETTLE
+            monitor = table != "labels_y2" and in_sample(m, MONITOR_P)
+            if (m in have or m not in known or not in_sample(m, pct) or not (m in live or monitor)
+                    or now_s < r["t0"] + hi_h * H + SETTLE
                     or (m not in lw and r["n_trades"])):       # launch-block wallets not derived yet: next run
                 continue
             try:
@@ -115,7 +126,8 @@ def run(data, priv, now, max_seconds=480):
 
     # Y1: one pools/multi call per 50 tokens
     have1 = {r["mint"] for r in read_all(data / "labels_y1", ["mint"])}
-    todo = [r for r in idx if r["mint"] not in have1 and in_sample(r["mint"], P) and now_s >= r["t0"] + 24 * H + SETTLE]
+    todo = [r for r in idx if r["mint"] not in have1 and in_sample(r["mint"], P) and r["mint"] in live
+            and now_s >= r["t0"] + 24 * H + SETTLE]
     y1 = []
     for i in range(0, len(todo), 50):
         if spent() > max_seconds:
@@ -145,11 +157,11 @@ def run(data, priv, now, max_seconds=480):
     have4 = {r["mint"] for r in read_all(data / "labels_y4", ["mint"])}
     dest = {r["mint"]: r for r in read_all(data / "labels_y1", ["mint", "pool", "destination_pool"])}
     y4 = []
-    for f in read_all(data / "features_T", ["mint", "t0", "price_T"]):
+    for f in feat:
         if spent() > max_seconds + 30:
             break
         m = f["mint"]
-        if m in have4 or m not in dest or not in_sample(m, 2) or now_s < f["t0"] + T_SEC + 72 * H + SETTLE:
+        if m in have4 or m not in dest or m not in live or not in_sample(m, 2) or now_s < f["t0"] + T_SEC + 72 * H + SETTLE:
             continue
         try:
             y4.append(measure_y4(m, f["t0"], f["price_T"], [p for p in (dest[m]["pool"], dest[m]["destination_pool"]) if p]))

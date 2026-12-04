@@ -22,7 +22,8 @@ def world(n=400, seed=1):
         tb["launches"].append({"pool": "Z" + m, "token": "other" + m, "quote": "Q", "dex": "pumpswap", "pool_created_at": ISO(t0 + 7),
                                "token_name": "Cat Coin", "token_symbol": "CAT"})
         tb["index"].append({"mint": m, "t0": t0, "pool": "P" + m, "capture_lag_s": 100, "complete": True})
-        tb["features"].append({"mint": m, "t0": t0, "dex": dex, "fv": 1, "active_at_T": True, "n_trades": i})
+        tb["features"].append({"mint": m, "t0": t0, "dex": dex, "fv": 1, "active_at_T": True, "n_trades": i,
+                               "secs_since_last_trade": rnd.choice([10, 10, 10, 800])})
         done = rnd.random() < 0.3
         tb["y1"].append({"mint": m, "t0": t0, "completed": done, "completed_at": t0 + rnd.choice([100, 5000, 90000]) if done else None,
                          "in_population": True, "y1": int(done)})

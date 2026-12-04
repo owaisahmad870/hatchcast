@@ -83,3 +83,27 @@ def test_y4_pump_and_dump_from_candles():
     assert (r["y4"], r["n_candles"], r["n_pools"], r["peak"], r["last"]) == (1, 2, 2, 12, 1.2)
     assert measure_y4("m", T0, 1.0, ["P"], mk([]))["y4"] == 0                                          # no trading after T
     assert measure_y4("m", T0, None, ["P"], mk(pump_dump))["y4"] is None                               # no price at T
+
+
+def test_run_labels_only_live_tokens_and_the_monitor_sample(tmp_path, monkeypatch):
+    from lt.capture import in_sample
+    names = [f"tok{i}" for i in range(5000)]
+    live_m = next(m for m in names if in_sample(m, 12) and not in_sample(m, 1))
+    silent = next(m for m in names if in_sample(m, 12) and not in_sample(m, 1) and m != live_m)
+    monitor = next(m for m in names if in_sample(m, 1))
+    outside = next(m for m in names if not in_sample(m, 12))
+    now = dt.datetime(2026, 12, 4, 12, tzinfo=dt.timezone.utc)
+    t0 = int(now.timestamp()) - 3 * H                                  # 2-hour window closed, 6-hour window not yet
+    data, priv = tmp_path / "data", tmp_path / "private"
+    toks = {live_m: 10, silent: 800, monitor: 800, outside: 10}
+    for folder, rows in ((data / "trades_index" / "d", [{"mint": m, "t0": t0, "pool": "P" + m, "n_trades": 5} for m in toks]),
+                         (data / "features_T" / "d", [{"mint": m, "t0": t0, "price_T": 1.0, "secs_since_last_trade": s} for m, s in toks.items()]),
+                         (priv / "launch_w" / "d", [{"mint": m, "wallets": ["dev"]} for m in toks])):
+        folder.mkdir(parents=True)
+        pq.write_table(pa.Table.from_pylist(rows), folder / "a.parquet")
+    calls = []
+    monkeypatch.setattr(labels.cg, "get", lambda path, params=None: (calls.append(path) or {"data": [], "meta": {}}, {}))
+    done = labels.run(data, priv, now)
+    assert sorted(r["mint"] for r in read_all(data / "labels_y5")) == sorted([live_m, monitor])
+    assert done["labels_y5"] == 2 and done["labels_y6"] == 0 and len(calls) == 2    # silent and out-of-sample tokens cost nothing
+    assert labels.run(data, priv, now)["labels_y5"] == 0                             # never measured twice

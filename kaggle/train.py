@@ -151,7 +151,8 @@ def passes(m):
 
 
 def evaluate(df, target, feats, shuffle=False, seed=0):
-    d = df[df[target].notna() & ~df["vault"].astype(bool)].sort_values("t0").reset_index(drop=True)
+    # forecasts exist only for tokens still trading at minute 15 (LIVE@T): prereg/labels_v1_2.md
+    d = df[df[target].notna() & ~df["vault"].astype(bool) & df["live_at_T"].astype(bool)].sort_values("t0").reset_index(drop=True)
     if target == "y1":
         d = d[d["y1_in_population"] == True].reset_index(drop=True)   # noqa: E712
     y = d[target].to_numpy(float)
@@ -178,8 +179,8 @@ def evaluate(df, target, feats, shuffle=False, seed=0):
         return None, {"note": "not enough labelled rows for walk-forward folds", "labelled": int(len(d)), "positives": int(y.sum())}
     o = pd.concat(rows, ignore_index=True)
     res = {"labelled": int(len(d)), "positives_labelled": int(y.sum()), "folds": int(o["fold"].nunique()),
-           "ALL": metrics(o), "ACTIVE@T": metrics(o[o["active_at_T"]])}
-    res["passes_bar"] = passes(res["ACTIVE@T"])
+           "LIVE@T": metrics(o), "LIVE@T and ACTIVE@T": metrics(o[o["active_at_T"]])}
+    res["passes_bar"] = passes(res["LIVE@T"])
     return o, res
 
 
@@ -203,11 +204,11 @@ def main():
         report["targets"][t] = res
         if o is not None:
             o.to_parquet(out / f"oof_{t}.parquet", index=False)
-        m = res.get("ACTIVE@T", {})
+        m = res.get("LIVE@T", {})
         print(t, "| labelled", res.get("labelled"), "| positives", res.get("positives_labelled"), "|", res.get("note", ""))
         if "ci95" in m:
             c = m["ci95"]
-            print(f"   ACTIVE@T n={m['n']} pos={m['positives']} | AUC {m['roc_auc']:.3f} (B1r {m['roc_auc_b1r']:.3f}) | PR-AUC {m['pr_auc']:.3f}"
+            print(f"   LIVE@T n={m['n']} pos={m['positives']} | AUC {m['roc_auc']:.3f} (B1r {m['roc_auc_b1r']:.3f}) | PR-AUC {m['pr_auc']:.3f}"
                   f" | Brier skill vs B0 {m['brier_skill_vs_b0']:.3f} [{c['brier_skill_vs_b0'][0]:.3f}, {c['brier_skill_vs_b0'][1]:.3f}]"
                   f" | log-loss gain vs B1 {m['logloss_gain_vs_b1']:.4f} [{c['logloss_gain_vs_b1'][0]:.4f}, {c['logloss_gain_vs_b1'][1]:.4f}]"
                   f" vs B1r {m['logloss_gain_vs_b1r']:.4f} [{c['logloss_gain_vs_b1r'][0]:.4f}, {c['logloss_gain_vs_b1r'][1]:.4f}]"

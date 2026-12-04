@@ -14,7 +14,7 @@ def world(n=4000, seed=0):
     z = -2.2 + 1.3 * hidden - recent / 400
     y = (r.random(n) < 1 / (1 + np.exp(-z))).astype(float)
     return pd.DataFrame({"mint": [f"m{i}" for i in range(n)], "t0": np.sort(r.uniform(0, 5 * 24 * 3600, n)),
-                         "vault": False, "active_at_T": r.random(n) < 0.9, "y5": y, "b0_y5": np.full(n, y.mean()),
+                         "vault": False, "live_at_T": True, "active_at_T": r.random(n) < 0.9, "y5": y, "b0_y5": np.full(n, y.mean()),
                          "uniq_buyers": r.poisson(6, n).astype(float), "imbalance": r.uniform(-1, 1, n),
                          "net_usd": r.normal(0, 50, n), "secs_since_last_trade": recent,
                          "trades_per_min_5_15": r.exponential(1, n), "hidden": hidden, "noise": r.normal(size=n),
@@ -24,14 +24,14 @@ def world(n=4000, seed=0):
 def test_signal_is_found_and_shuffled_labels_show_no_skill():
     df = world()
     o, res = train.evaluate(df, "y5", FEATS)
-    m = res["ACTIVE@T"]
+    m = res["LIVE@T"]
     assert res["folds"] == 3 and m["ci95"]["brier_skill_vs_b0"][0] > 0 and m["ci95"]["logloss_gain_vs_b1r"][0] > 0
     assert 0.7 <= m["calibration_slope"] <= 1.3 and m["roc_auc"] > m["roc_auc_b1r"] > 0.5
     # validation rows always start one label lag after the training window ends
     for k, (tr, va) in enumerate(train.folds(df["t0"].to_numpy(), train.LAG["y5"])):
         assert df["t0"].to_numpy()[va].min() > df["t0"].to_numpy()[tr].max() + train.LAG["y5"] - 1
     _, sh = train.evaluate(df, "y5", FEATS, shuffle=True)
-    s = sh["ACTIVE@T"]
+    s = sh["LIVE@T"]
     assert s["brier_skill_vs_b0"] < 0.01 and abs(s["roc_auc"] - 0.5) < 0.06 and not sh["passes_bar"]
 
 

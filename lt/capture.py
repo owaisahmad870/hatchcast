@@ -18,7 +18,7 @@ LAUNCHPADS = {"pump-fun", "meteora-dbc", "stonkfun", "letsbonk-fun", "raydium-la
 DAILY_CAP = 18_000   # our own ok calls per UTC day (all jobs); the plan is <= 18k/day through 22 Dec
 ONE_OFF_CAP = {"2026-12-04": 45_000, "2026-12-05": 30_000}   # label backlog of the 72 h backfill (logged in the ledger)
 RESERVE = 30_000     # never spend the key's last credits
-P = 6             # sample percent, fixed by prereg/labels_v1_1.md; changing it needs a new memo
+P = 12            # sample percent, fixed by prereg/labels_v1_2.md; changing it needs a new memo
 T_SEC = 900       # decision time T = t0 + 15 min
 SETTLE = 120      # fetch trades no earlier than T + 2 min (indexing lag)
 MAX_LATE = 6 * 3600   # a token whose T passed longer ago is not an "as-live" fetch: skipped here, left to backfill
@@ -250,7 +250,7 @@ def main():
         todo = sorted((r for r in cohort
                        if r["token"] not in done
                        and SETTLE <= now_s - (ts(r["pool_created_at"]) + T_SEC) <= MAX_LATE),
-                      key=lambda r: r["pool_created_at"])[:a.max_tokens]
+                      key=lambda r: r["pool_created_at"], reverse=True)[:a.max_tokens]   # freshest first: forecasts wait on them
         trades, index = [], []
         started = time.monotonic()
         for r in todo:

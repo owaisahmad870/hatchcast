@@ -12,7 +12,7 @@ import argparse, bisect, collections, hashlib, json, math, pathlib, statistics, 
 import pyarrow as pa, pyarrow.parquet as pq
 from .capture import LAUNCHPADS, P as SAMPLE_P, T_SEC, in_sample, read_all, ts
 from .features import FEATURE_VERSION
-from .labels import derive_y2
+from .labels import derive_y2, is_live
 
 H = 3600
 CAPTURE_START = ts("2026-12-04T01:35:22Z")
@@ -26,7 +26,8 @@ USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 SHRINK = 5.0                                    # Beta prior strength for wallet outcome rates
 B0_MIN_N = 30
 
-NON_FEATURES = ["mint", "t0", "dex_id", "is_backfill", "capture_lag_s", "complete", "active_at_T", "vault", "hist_hours",
+NON_FEATURES = ["mint", "t0", "dex_id", "is_backfill", "capture_lag_s", "complete", "active_at_T", "live_at_T", "monitor",
+                "vault", "hist_hours",
                 "y1", "y1_in_population", "y2", "y5", "y5_loose", "y5_strict", "y6", "y6_loose", "y6_strict",
                 "b0_y1", "b0_y1_n", "b0_y5", "b0_y5_n", "b0_y6", "b0_y6_n"]
 
@@ -111,11 +112,13 @@ def prepare(tb, accepted=None):
     y2 = {r["mint"]: r for r in tb["y2"] if r["mint"] in cohort}
     y5 = {r["mint"]: r for r in tb["y5"] if r["mint"] in cohort}
     y6 = {r["mint"]: r for r in tb["y6"] if r["mint"] in cohort}
-    val = lambda r: (r["y"], 1) if r and r["y"] is not None else (None, 0)
+    live = {m for m in cohort if is_live(feats[m].get("secs_since_last_trade"))}
+    # every label history (B0 and wallet outcome rates) uses LIVE@T tokens only: prereg/labels_v1_2.md item 5
+    val = lambda r: (r["y"], 1) if r and r["y"] is not None and r["mint"] in live else (None, 0)
     grad = lambda r: int(bool(r["completed"] and r["completed_at"] is not None and r["completed_at"] <= r["t0"] + 24 * H))
     lab = collections.defaultdict(list)          # dex (and "*") -> label events at the token's t0
     for m, c in cohort.items():
-        a = y1.get(m)
+        a = y1.get(m) if m in live else None
         ev = (c["t0"], a["y1"] if a and a["in_population"] else None, int(bool(a and a["in_population"])),
               *val(y5.get(m)), *val(y6.get(m)), grad(a) if a else None, int(bool(a)))
         lab[c["dex"]].append(ev); lab["*"].append(ev)
@@ -124,7 +127,7 @@ def prepare(tb, accepted=None):
     for b in tb["buyers"]:
         if b["mint"] in cohort:                   # wallet history sees only the frozen sample, as live will
             by_mint[b["mint"]].append(b)
-            a = y1.get(b["mint"])
+            a = y1.get(b["mint"]) if b["mint"] in live else None
             by_wallet[b["wallet"]].append((b["t0"], 1, int(b["early"]), int(b["sold"]), int(b["launch_block"]),
                                            *val(y5.get(b["mint"])), grad(a) if a else None, int(bool(a))))
     name_t = collections.defaultdict(list)
@@ -135,7 +138,7 @@ def prepare(tb, accepted=None):
     dex_t = collections.defaultdict(list)
     for r in pools.values():
         dex_t[r["dex"]].append(r["t"])
-    return {"cohort": cohort, "feats": feats, "y1": y1, "y2": y2, "y5": y5, "y6": y6, "drops": drops, "accepted": accepted, "rejected": rejected,
+    return {"cohort": cohort, "feats": feats, "live": live, "y1": y1, "y2": y2, "y5": y5, "y6": y6, "drops": drops, "accepted": accepted, "rejected": rejected,
             "all_t": all_t, "lp_t": sorted(r["t"] for r in pools.values() if r["dex"] in LAUNCHPADS),
             "dex_t": {k: sorted(v) for k, v in dex_t.items()}, "name_t": name_t,
             "lab": {k: Series(v, keys) for k, v in lab.items()},
@@ -205,6 +208,7 @@ def row(P, m, open_vault=False):
     t0, T = c["t0"], c["t0"] + T_SEC
     out = {"mint": m, "t0": t0, "dex_id": c["dex"], "is_backfill": c["capture_lag_s"] > 6 * H,
            "capture_lag_s": c["capture_lag_s"], "complete": c["complete"], "active_at_T": f["active_at_T"],
+           "live_at_T": m in P["live"], "monitor": in_sample(m, 1),
            "vault": t0 >= VAULT_FROM, "hist_hours": (t0 - BACKFILL_FROM) / H}
     out.update({k: v for k, v in f.items() if k not in ("mint", "t0", "dex", "fv", "active_at_T")})
     # context known at T

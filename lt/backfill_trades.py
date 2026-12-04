@@ -3,14 +3,14 @@
 Oldest first, idempotent (skips mints already in trades_index), writes a batch every 200 tokens.
 Usage: python -m lt.backfill_trades [p] [max_calls]
 """
-import json, sys, datetime as dt, pathlib
+import hashlib, json, sys, datetime as dt, pathlib
 from . import cg
 from .capture import LAUNCHPADS, append_csv, fetch_trades, in_sample, read_all, ts, write_rows, T_SEC
 
 CUT_FROM = ts("2026-12-01T01:35:22Z")   # 72 h before forward capture started (prereg/labels_v1.md)
 
 
-def main(p=8, max_calls=30_000, data=pathlib.Path("data"), priv=pathlib.Path("private")):
+def main(p=12, max_calls=30_000, shard=0, shards=1, data=pathlib.Path("data"), priv=pathlib.Path("private")):
     first = {}
     for r in read_all(data / "launches", ["pool", "token", "dex", "pool_created_at"]):
         if r["token"] not in first or r["pool_created_at"] < first[r["token"]]["pool_created_at"]:
@@ -19,6 +19,7 @@ def main(p=8, max_calls=30_000, data=pathlib.Path("data"), priv=pathlib.Path("pr
     now_s = int(dt.datetime.now(dt.timezone.utc).timestamp())
     todo = sorted((r for r in first.values()
                    if r["dex"] in LAUNCHPADS and in_sample(r["token"], p) and r["token"] not in done
+                   and int(hashlib.sha256(r["token"].encode()).hexdigest(), 16) // 100 % shards == shard
                    and CUT_FROM <= ts(r["pool_created_at"]) <= now_s - 7 * 3600),   # younger ones belong to live capture
                   key=lambda r: r["pool_created_at"])  # oldest first: they can be labelled soonest
     print("todo", len(todo), flush=True)
@@ -46,11 +47,11 @@ def main(p=8, max_calls=30_000, data=pathlib.Path("data"), priv=pathlib.Path("pr
                 out = folder / stamp.strftime("%Y-%m-%d")
                 out.mkdir(parents=True, exist_ok=True)
                 import pyarrow as pa, pyarrow.parquet as pq
-                pq.write_table(pa.Table.from_pylist(rows), out / f"bt_{stamp.strftime('%H%M%S')}.parquet", compression="zstd")
+                pq.write_table(pa.Table.from_pylist(rows), out / f"bt{shard}_{stamp.strftime('%H%M%S')}.parquet", compression="zstd")
         append_csv(data / "backfill_trades.csv", ["utc", "tokens", "trades", "ok_calls_total"],
                    [now.strftime("%Y-%m-%dT%H:%M:%SZ"), len(index), len(trades), cg.ok_calls()])
         print(i + len(index), len(trades), cg.ok_calls(), flush=True)
 
 
 if __name__ == "__main__":
-    main(*map(int, sys.argv[1:3]))
+    main(*map(int, sys.argv[1:5]))
