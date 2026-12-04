@@ -95,8 +95,6 @@ ul { max-width: var(--measure); padding-left: 20px; } li { margin-bottom: 6px; }
 .pulse-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--rule); background: var(--paper); }
 .pulse-title { font: 600 var(--t-m) var(--font-display); display: flex; align-items: center; gap: 8px; }
 .pulse-title .small { font-family: var(--font-body); font-weight: 400; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
-@media (prefers-reduced-motion: no-preference) { .dot { animation: beat 2s ease-in-out infinite; } @keyframes beat { 50% { opacity: .35; } } }
 .pulse-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
 .seg { display: inline-flex; border: 1px solid var(--rule-2); border-radius: var(--r-in); overflow: hidden; background: var(--paper); }
 .seg.wrap { flex-wrap: wrap; }

@@ -176,7 +176,7 @@ function pulse(feed, el, opts) {
     const list = inWin.filter((e) => (!st.kind || e.kind === st.kind) && (!st.pad || e.dex === st.pad)).slice(0, opts.limit || 400);
     const fresh = SEEN ? new Set(list.map((e) => e.id).filter((id) => !SEEN.has(id))) : new Set();
     SEEN = new Set(feed.events.map((e) => e.id));
-    el.innerHTML = `<div class="pulse-head"><div class="pulse-title"><span class="dot" aria-hidden="true"></span>Pulse<span class="muted small"> ${int(inWin.length)} events in the last ${st.w} h</span></div>
+    el.innerHTML = `<div class="pulse-head"><div class="pulse-title">Pulse<span class="muted small"> ${int(inWin.length)} events in the last ${st.w} h</span></div>
       <div class="seg" role="group" aria-label="Time window">${WINDOWS.map(([h, t]) => `<button type="button" data-w="${h}" aria-pressed="${h === st.w}">${t}</button>`).join("")}</div></div>
       ${opts.compact ? "" : `<div class="pulse-tools"><div class="seg wrap" role="group" aria-label="Kind"><button type="button" data-k="" aria-pressed="${!st.kind}">All</button>${Object.entries(KINDS).map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${st.kind === k}">${t} <span class="n">${counts[k]}</span></button>`).join("")}</div>
         <label class="pad-pick">Launchpad<select name="pad"><option value="">All</option>${pads.map((d) => `<option value="${esc(d)}"${d === st.pad ? " selected" : ""}>${esc(PAD[d] || d)}</option>`).join("")}</select></label></div>`}
