@@ -1,0 +1,97 @@
+"""Themes engine: which words are surging in the names of new Solana launches, and how those launches fare.
+
+Deterministic and explainable: a theme is a word (or symbol) from token names. No language model, no embeddings.
+A theme is "surging" when its launches in the last 24 h run well above its own rate over the 72 h before that.
+Output: data/themes.json. Inputs: launches (every launch, names), features_T and labels_y5 (the 12% sample).
+"""
+import collections, json, math, pathlib, re, unicodedata
+from .capture import LAUNCHPADS, read_all, ts
+from .labels import is_live
+
+H = 3600
+STOP = {"the", "of", "and", "coin", "token", "sol", "solana", "pump", "fun", "official", "inu", "for", "you", "new", "meme",
+        "this", "that", "with", "from", "not", "are", "was", "has", "its", "our", "your", "one", "all", "day", "www", "com", "http", "https"}
+WORD = re.compile(r"[a-z0-9]+|[぀-ヿ㐀-鿿가-힯]+|[\U0001F300-\U0001FAFF☀-➿]")
+CAMEL = re.compile(r"(?<=[a-z])(?=[A-Z])")
+
+
+def terms(name, symbol=""):
+    """The set of theme words of one launch. camelCase is split, text is NFKC-normalised and lowercased,
+    CJK runs and emoji are kept as words, short Latin words and bare numbers are dropped."""
+    out = set()
+    for text in (name or "", symbol or ""):
+        text = unicodedata.normalize("NFKC", CAMEL.sub(" ", text)).lower()
+        for w in WORD.findall(text):
+            if w in STOP or w.isdigit() or (w.isascii() and len(w) < 3):
+                continue
+            out.add(w)
+    return out
+
+
+def wilson(k, n, z=1.96):
+    if not n:
+        return None
+    p = k / n; d = 1 + z * z / n; c = p + z * z / (2 * n); h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    return [round((c - h) / d, 4), round((c + h) / d, 4)]
+
+
+def build(launches, feats, y5, now_s, min_24h=15, top=30):
+    """launches: rows with token, dex, pool_created_at, token_name, token_symbol. Returns the themes document."""
+    first = {}
+    for r in launches:
+        t = ts(r["pool_created_at"])
+        if r["dex"] in LAUNCHPADS and now_s - 96 * H <= t <= now_s and (r["token"] not in first or t < first[r["token"]][0]):
+            first[r["token"]] = (t, r["token_name"] or "", r["token_symbol"] or "")
+    members = collections.defaultdict(list)
+    for mint, (t, name, sym) in first.items():
+        for w in terms(name, sym):
+            members[w].append((t, mint, name))
+    live = {f["mint"]: is_live(f["secs_since_last_trade"]) for f in feats}
+    n24 = sum(now_s - 24 * H <= t for t, _, _ in first.values())
+    cand = []
+    for w, ms in members.items():
+        c1, c6, c24 = (sum(now_s - h * H <= t for t, _, _ in ms) for h in (1, 6, 24))
+        if c24 < min_24h:
+            continue
+        base = len(ms) - c24                                   # launches in the 72 h before the last 24 h
+        expected = base / 3                                    # what 24 h at the earlier rate would give
+        lift = (c24 + 1) / (expected + 1)
+        pace = (c6 / 6) / (c24 / 24)
+        state = ("born" if base <= 2 else "rising" if pace >= 1.5 else "fading" if pace < 0.75 else "peaking")
+        mints = {m for t, m, _ in ms if now_s - 24 * H <= t}
+        all_m = {m for _, m, _ in ms}
+        sample = [m for m in all_m if m in live]
+        lab = [m for m in sample if live[m] and y5.get(m) is not None]
+        k = sum(y5[m] for m in lab)
+        names = collections.Counter(n for t, _, n in ms if now_s - 24 * H <= t)
+        cand.append({"theme": w, "launches_1h": c1, "launches_6h": c6, "launches_24h": c24, "launches_prior_72h": base,
+                     "lift_vs_own_history": round(lift, 2), "z": round((c24 - expected) / math.sqrt(expected + 1), 2),
+                     "state": state, "share_of_launches_24h": round(c24 / n24, 5) if n24 else None,
+                     "examples": [n for n, _ in names.most_common(5)],
+                     "sample_tokens": len(sample), "alive_at_minute_15": sum(live[m] for m in sample),
+                     "alive_2h": {"survived": int(k), "of_live_labelled": len(lab), "ci95": wilson(k, len(lab))}, "_m": mints})
+
+    def dedupe(rows):                                          # drop a theme whose launches mostly belong to a stronger one
+        kept = []
+        for r in rows:
+            if all(len(r["_m"] & k["_m"]) < 0.8 * len(r["_m"]) for k in kept):
+                kept.append(r)
+        return [{k: v for k, v in r.items() if k != "_m"} for r in kept[:top]]
+    surging = dedupe(sorted((c for c in cand if c["lift_vs_own_history"] >= 2), key=lambda c: (-c["z"], c["theme"])))
+    biggest = dedupe(sorted(cand, key=lambda c: (-c["launches_24h"], c["theme"])))
+    hour = collections.Counter(unicodedata.normalize("NFKC", n).strip().lower() for t, n, _ in first.values() if now_s - H <= t and n.strip())
+    return {"launches_24h": n24, "window_hours": 96, "surging": surging, "biggest": biggest,
+            "copycats_last_hour": [{"name": n, "launches": c} for n, c in hour.most_common(10) if c >= 5],
+            "note": "A theme is a word from token names. Surging = last 24 h at least 2x its own rate over the prior 72 h. "
+                    "Survival figures come from the 12% sample and only from tokens still trading at minute 15."}
+
+
+def run(data, now):
+    data = pathlib.Path(data)
+    now_s = int(now.timestamp())
+    doc = build(read_all(data / "launches", ["token", "dex", "pool_created_at", "token_name", "token_symbol"]),
+                read_all(data / "features_T", ["mint", "secs_since_last_trade"]),
+                {r["mint"]: r["y"] for r in read_all(data / "labels_y5", ["mint", "y"])}, now_s)
+    doc["updated"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    (data / "themes.json").write_text(json.dumps(doc, indent=1, sort_keys=True, ensure_ascii=False), encoding="utf-8", newline="\n")
+    return doc

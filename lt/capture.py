@@ -290,6 +290,15 @@ def main():
         print("scorecard:", {k: (v["forecasts"], v["counted"]) for k, v in card["models"].items()})
     except Exception as e:
         print("scoring job failed:", repr(e)[:300])
+    if now_s - ts(state.get("last_themes", iso(0))) >= 900:        # themes move slowly: every 15 minutes is enough
+        try:
+            from . import themes
+            doc = themes.run(data, now)
+            state["last_themes"] = now_iso
+            sf.write_text(json.dumps(state))
+            print("themes: surging", [t["theme"] for t in doc["surging"][:5]])
+        except Exception as e:
+            print("themes job failed:", repr(e)[:300])
 
     write_rows([{**c, "params": json.dumps(c["params"], sort_keys=True)} for c in cg.CALLS if c["path"] != "/key"],
                data / "receipts", now)
