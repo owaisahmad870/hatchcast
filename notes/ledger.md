@@ -27,3 +27,4 @@
 | 4 Dec | Pushed a syntax-broken `capture.py` (sed mangled a string; `&&` chain did not stop at a heredoc failure) | fixed in the next commit; rule: run tests as their own gated step before `git commit` | |
 | 4 Dec 02:40 | Owner: let the NumerAI archiver finish (stops when the key's monthly total passes 150k) | owner's decision | our budget ≈ 350k; megafilter sweep stays at 1 h every 6 h |
 | 4 Dec 02:42 | Capture self-dispatches its next run (200 s pause) when started manually | no `schedule` run fired in the first 40 min | |
+| 4 Dec 03:05 | Chain is its own `always()` job with 8 retries; trade fetches have a 10-min budget | owner: chain must not die | Cancelled a live run mid-capture: capture=cancelled, chain=success, next run started 03:04 UTC. A deliberate-failure run was superseded as a duplicate pending run (concurrency guard). |
