@@ -90,6 +90,15 @@ ul { max-width: var(--measure); padding-left: 20px; } li { margin-bottom: 6px; }
 .stat .src { font-size: var(--t-xs); color: var(--muted); margin-top: 6px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: stretch; }
 
+/* ---- filters: one row above the table they filter ---- */
+.filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin: 18px 0 6px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r); }
+.filters label { display: flex; flex-direction: column; gap: 4px; font: 500 var(--t-xs) var(--font-display); color: var(--muted); }
+.filters select, .filters input { min-height: 36px; min-width: 132px; padding: 0 10px; border: 1px solid var(--rule-2); border-radius: var(--r-in); background: var(--paper); color: var(--ink); font: 400 var(--t-s) var(--font-body); }
+.filters input { min-width: 180px; }
+.filters select:hover, .filters input:hover { border-color: var(--muted); }
+.filters select:focus-visible, .filters input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 60rem) { .filters { padding: 10px; } .filters label { flex: 1 1 140px; } .filters select, .filters input { width: 100%; min-width: 0; min-height: 44px; } }
+
 /* ---- tables: tables before cards ---- */
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: var(--t-s); margin: 6px 0; }
