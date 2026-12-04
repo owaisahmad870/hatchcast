@@ -18,16 +18,17 @@ H = 3600
 CAPTURE_START = ts("2026-12-04T01:35:22Z")
 BACKFILL_FROM = CAPTURE_START - 72 * H          # prereg/labels_v1.md section 2
 FORWARD_FROM = ts("2026-12-03T23:00:00Z")       # first full clock hour enumerated by forward capture
-VAULT_FROM = ts("2026-12-05T12:00:00Z")         # labels at or after this t0 stay hidden until the vault is opened once
-LABEL_LAG = 24 * H + 1800                       # a label is usable at T only if its t0 + this <= T
+VAULT_FROM = ts("2026-12-06T06:00:00Z")         # labels at or after this t0 stay hidden until the vault is opened once
+# A label is usable in another token's features or baselines only if its t0 + lag <= that token's T (prereg v1.1 item 7)
+LAG = {"y1": 24 * H + 1800, "grad": 24 * H + 1800, "y5": 2 * H + 1800, "y6": 6 * H + 1800}
 SOL = "So11111111111111111111111111111111111111112"
 USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 SHRINK = 5.0                                    # Beta prior strength for wallet outcome rates
 B0_MIN_N = 30
 
 NON_FEATURES = ["mint", "t0", "dex_id", "is_backfill", "capture_lag_s", "complete", "active_at_T", "vault", "hist_hours",
-                "y1", "y1_in_population", "y2", "y2_loose", "y2_strict", "y2_2blk",
-                "b0_y1", "b0_y1_n", "b0_y2", "b0_y2_n"]
+                "y1", "y1_in_population", "y2", "y5", "y5_loose", "y5_strict", "y6", "y6_loose", "y6_strict",
+                "b0_y1", "b0_y1_n", "b0_y5", "b0_y5_n", "b0_y6", "b0_y6_n"]
 
 
 def norm(s):
@@ -73,6 +74,7 @@ def load(data, priv):
             "index": read_all(data / "trades_index", ["mint", "t0", "pool", "capture_lag_s", "complete"]),
             "features": read_all(data / "features_T"),
             "y1": read_all(data / "labels_y1"), "y2": read_all(data / "labels_y2"),
+            "y5": read_all(data / "labels_y5"), "y6": read_all(data / "labels_y6"),
             "buyers": read_all(priv / "buyers"),
             "sol": sorted((r["ts"], r["price"]) for r in read_all(priv / "context"))}
 
@@ -107,22 +109,24 @@ def prepare(tb, accepted=None):
             cohort[m] = {**x, **f}
     y1 = {r["mint"]: r for r in tb["y1"] if r["mint"] in cohort}
     y2 = {r["mint"]: r for r in tb["y2"] if r["mint"] in cohort}
+    y5 = {r["mint"]: r for r in tb["y5"] if r["mint"] in cohort}
+    y6 = {r["mint"]: r for r in tb["y6"] if r["mint"] in cohort}
+    val = lambda r: (r["y"], 1) if r and r["y"] is not None else (None, 0)
     grad = lambda r: int(bool(r["completed"] and r["completed_at"] is not None and r["completed_at"] <= r["t0"] + 24 * H))
     lab = collections.defaultdict(list)          # dex (and "*") -> label events at the token's t0
     for m, c in cohort.items():
-        a, b = y1.get(m), y2.get(m)
+        a = y1.get(m)
         ev = (c["t0"], a["y1"] if a and a["in_population"] else None, int(bool(a and a["in_population"])),
-              b["y2"] if b else None, int(bool(b and b["y2"] is not None)), grad(a) if a else None, int(bool(a)))
+              *val(y5.get(m)), *val(y6.get(m)), grad(a) if a else None, int(bool(a)))
         lab[c["dex"]].append(ev); lab["*"].append(ev)
-    keys = ["y1", "n1", "y2", "n2", "grad", "ng"]
+    keys = ["y1", "n_y1", "y5", "n_y5", "y6", "n_y6", "grad", "n_grad"]
     by_wallet, by_mint = collections.defaultdict(list), collections.defaultdict(list)
     for b in tb["buyers"]:
         if b["mint"] in cohort:                   # wallet history sees only the frozen sample, as live will
             by_mint[b["mint"]].append(b)
-            a, c = y1.get(b["mint"]), y2.get(b["mint"])
+            a = y1.get(b["mint"])
             by_wallet[b["wallet"]].append((b["t0"], 1, int(b["early"]), int(b["sold"]), int(b["launch_block"]),
-                                           c["y2"] if c else None, int(bool(c and c["y2"] is not None)),
-                                           grad(a) if a else None, int(bool(a))))
+                                           *val(y5.get(b["mint"])), grad(a) if a else None, int(bool(a))))
     name_t = collections.defaultdict(list)
     for r in first.values():
         name_t["s:" + norm(r["token_symbol"])].append(r["t"]); name_t["n:" + norm(r["token_name"])].append(r["t"])
@@ -131,11 +135,11 @@ def prepare(tb, accepted=None):
     dex_t = collections.defaultdict(list)
     for r in pools.values():
         dex_t[r["dex"]].append(r["t"])
-    return {"cohort": cohort, "feats": feats, "y1": y1, "y2": y2, "drops": drops, "accepted": accepted, "rejected": rejected,
+    return {"cohort": cohort, "feats": feats, "y1": y1, "y2": y2, "y5": y5, "y6": y6, "drops": drops, "accepted": accepted, "rejected": rejected,
             "all_t": all_t, "lp_t": sorted(r["t"] for r in pools.values() if r["dex"] in LAUNCHPADS),
             "dex_t": {k: sorted(v) for k, v in dex_t.items()}, "name_t": name_t,
             "lab": {k: Series(v, keys) for k, v in lab.items()},
-            "wallet": {w: Series(v, ["n", "early", "sold", "lb", "y2", "n2", "grad", "ng"]) for w, v in by_wallet.items()},
+            "wallet": {w: Series(v, ["n", "early", "sold", "lb", "y5", "n_y5", "grad", "n_grad"]) for w, v in by_wallet.items()},
             "buyers": by_mint, "sol": tb["sol"]}
 
 
@@ -144,14 +148,14 @@ def count(times, lo, hi):
     return bisect.bisect_left(times, hi) - bisect.bisect_left(times, lo)
 
 
-def base_rate(P, dex, T, y, n):
-    """B0: label rate among sample tokens of the same launchpad whose labels were usable at T, trailing 24 h of t0.
-    Falls back to all launchpads when the launchpad has fewer than B0_MIN_N usable labels."""
+def base_rate(P, dex, T, y):
+    """B0: label rate among sample tokens of the same launchpad whose labels were usable at T, over the 24 h of t0
+    before that. Falls back to all launchpads when the launchpad has fewer than B0_MIN_N usable labels."""
     for key in (dex, "*"):
         s = P["lab"].get(key)
         if s:
-            a, b = s.rng(T - LABEL_LAG - 24 * H, T - LABEL_LAG)
-            k = s.total(n, a, b)
+            a, b = s.rng(T - LAG[y] - 24 * H, T - LAG[y])
+            k = s.total("n_" + y, a, b)
             if k >= B0_MIN_N:
                 return s.total(y, a, b) / k, int(k)
     return None, 0
@@ -165,12 +169,14 @@ def sol_price(sol, t):
 def wallet_history(P, m, t0):
     """Aggregates over the token's buyers of what those wallets did on earlier sample tokens.
     Activity window: tokens whose first 15 min ended before this launch, within 24 h before T.
-    Outcome window: tokens whose labels were usable at T, within 72 h before T."""
+    Outcome windows: tokens whose labels were usable at T (2 h 30 min for alive_2h, 24 h 30 min for graduation),
+    within 72 h before T."""
     T, bs = t0 + T_SEC, P["buyers"].get(m, [])
     g = P["lab"].get("*")
-    ga, gb = g.rng(T - 72 * H, T - LABEL_LAG) if g else (0, 0)
-    base2 = g.total("y2", ga, gb) / g.total("n2", ga, gb) if g and g.total("n2", ga, gb) else None
-    baseg = g.total("grad", ga, gb) / g.total("ng", ga, gb) if g and g.total("ng", ga, gb) else None
+    def rate(s, y):
+        a, e = s.rng(T - 72 * H, T - LAG[y])
+        return (s.total(y, a, e), s.total("n_" + y, a, e))
+    base = {y: (rate(g, y)[0] / rate(g, y)[1] if g and rate(g, y)[1] else None) for y in ("y5", "grad")}
     n = seen = serial = 0
     usd = seen_usd = prior = early = sold = lb_prior = 0.0
     logs, r2, rg = [], [], []
@@ -183,11 +189,10 @@ def wallet_history(P, m, t0):
         logs.append(math.log1p(k))
         if b["launch_block"]:
             lb_prior += s.total("lb", a, e)
-        a, e = s.rng(T - 72 * H, T - LABEL_LAG)
-        if base2 is not None and s.total("n2", a, e):
-            r2.append((s.total("y2", a, e) + SHRINK * base2) / (s.total("n2", a, e) + SHRINK))
-        if baseg is not None and s.total("ng", a, e):
-            rg.append((s.total("grad", a, e) + SHRINK * baseg) / (s.total("ng", a, e) + SHRINK))
+        for y, acc in (("y5", r2), ("grad", rg)):
+            k, cnt = rate(s, y)
+            if base[y] is not None and cnt:
+                acc.append((k + SHRINK * base[y]) / (cnt + SHRINK))
     d = lambda x, y: x / y if y else None
     return {"wh_seen_share": d(seen, n), "wh_seen_usd_share": d(seen_usd, usd), "wh_serial_share": d(serial, n),
             "wh_mean_log_prior": d(sum(logs), n), "wh_early_rate": d(early, prior), "wh_sold_rate": d(sold, prior),
@@ -222,15 +227,16 @@ def row(P, m, open_vault=False):
                 "name_dup_1h": count(P["name_t"]["n:" + norm(name)], t0 - H, t0),
                 "name_dup_24h": count(P["name_t"]["n:" + norm(name)], t0 - 24 * H, t0)})
     out.update(wallet_history(P, m, t0))
-    out["b0_y1"], out["b0_y1_n"] = base_rate(P, c["dex"], T, "y1", "n1")
-    out["b0_y2"], out["b0_y2_n"] = base_rate(P, c["dex"], T, "y2", "n2")
+    for y in ("y1", "y5", "y6"):
+        out["b0_" + y], out["b0_" + y + "_n"] = base_rate(P, c["dex"], T, y)
     a, b = P["y1"].get(m), P["y2"].get(m)
     hide = out["vault"] and not open_vault
     out.update({"y1": None if hide or not a else a["y1"], "y1_in_population": None if hide or not a else a["in_population"],
-                "y2": None if hide or not b else b["y2"],
-                "y2_loose": None if hide or not b else derive_y2(b, n=3, usd=100.0),
-                "y2_strict": None if hide or not b else derive_y2(b, n=10, usd=2000.0),
-                "y2_2blk": None if hide or not b else derive_y2(b, wallets_key="wallets_2blk")})
+                "y2": None if hide or not b else b["y2"]})
+    for y in ("y5", "y6"):
+        b = None if hide else P[y].get(m)
+        out.update({y: b["y"] if b else None, y + "_loose": derive_y2(b, n=3, usd=100.0) if b else None,
+                    y + "_strict": derive_y2(b, n=10, usd=2000.0) if b else None})
     return out
 
 

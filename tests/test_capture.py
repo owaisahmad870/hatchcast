@@ -5,7 +5,7 @@ def test_sample_is_deterministic_and_about_p_percent():
     mints = [f"mint{i}" for i in range(20000)]
     picked = [m for m in mints if in_sample(m)]
     assert picked == [m for m in mints if in_sample(m)]
-    assert 0.07 < len(picked) / len(mints) < 0.09
+    assert 0.05 < len(picked) / len(mints) < 0.07
     assert not any(in_sample(m, 0) for m in mints) and all(in_sample(m, 100) for m in mints)
 
 

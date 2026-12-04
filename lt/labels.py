@@ -1,18 +1,20 @@
-"""Outcome labels, exactly as frozen in prereg/labels_v1.md. Runs inside the capture job.
+"""Outcome labels, exactly as frozen in prereg/labels_v1.md, labels_v1_1.md and y4_v1.md. Runs inside the capture job.
 
-Raw measurements are stored; the 0/1 labels and their variants are derived from them (derive_y1, derive_y2),
+Raw measurements are stored; the 0/1 labels and their variants are derived from them (derive_y1, derive_alive),
 so every published label can be recomputed from the public tables.
-Public outputs: data/labels_y1, data/labels_y2.  Reads private/launch_w (launch-block wallets).
+Public outputs: data/labels_y1, labels_y2, labels_y4, labels_y5, labels_y6.  Reads private/launch_w.
 """
 import datetime as dt, time
 from . import cg
-from .capture import NET, T_SEC, in_sample, read_all, ts, write_rows
+from .capture import NET, P, T_SEC, in_sample, read_all, ts, write_rows
 
 D_SEC = 2700           # D = t0 + 45 min
 H = 3600
 SETTLE = 1800          # fetch no earlier than 30 min after the label window ends
-Y2_MAX_PAGES = 20
-VARIANTS = {"y2": (5, 500.0), "y2_loose": (3, 100.0), "y2_strict": (10, 2000.0)}
+MAX_PAGES = 20
+VARIANTS = {"headline": (5, 500.0), "loose": (3, 100.0), "strict": (10, 2000.0)}
+# table -> (window start h, window end h, sample percent, share of the run's label time it may use up to)
+WINDOWS = {"labels_y5": (1, 2, P, 0.45), "labels_y6": (4, 6, P, 0.85), "labels_y2": (20, 24, 2, 0.92)}
 
 
 def derive_y1(row):
@@ -26,21 +28,24 @@ def derive_y1(row):
     return True, int(row["completed_at"] <= row["t0"] + 24 * H)
 
 
-def derive_y2(row, wallets_key="wallets", n=5, usd=500.0):
+def derive_alive(row, wallets_key="wallets", n=5, usd=500.0):
     """1 if thresholds met, 0 if the window was read to the end without meeting them, else None."""
     if row[wallets_key] >= n and row["usd"] >= usd:
         return 1
     return 0 if row["exhausted"] else None
 
 
-def measure_y2(mint, t0, launch_w, get=None):
-    """Page the window [t0+20h, t0+24h] newest-first until the strictest variant is met or it is exhausted."""
+derive_y2 = derive_alive
+
+
+def measure_alive(mint, t0, launch_w, lo_h, hi_h, get=None):
+    """Page the window [t0+lo_h, t0+hi_h] newest-first until the strictest variant is met or it is exhausted."""
     get = get or cg.get
     blocks, usd, cursor, exhausted, pages = {}, 0.0, None, False, 0
-    need_w, need_usd = VARIANTS["y2_strict"]
-    while pages < Y2_MAX_PAGES:
+    need_w, need_usd = VARIANTS["strict"]
+    while pages < MAX_PAGES:
         d, _ = get(f"{NET}/tokens/{mint}/trades/range",
-                   {"from": t0 + 20 * H, "to": t0 + 24 * H, "per_page": 300, "include_anomalous": "true", "cursor": cursor})
+                   {"from": t0 + lo_h * H, "to": t0 + hi_h * H, "per_page": 300, "include_anomalous": "true", "cursor": cursor})
         pages += 1
         for r in d["data"]:
             a = r["attributes"]
@@ -58,7 +63,13 @@ def measure_y2(mint, t0, launch_w, get=None):
     row = {"mint": mint, "t0": t0, "wallets": len(blocks), "wallets_2blk": sum(len(b) >= 2 for b in blocks.values()),
            "usd": round(usd, 6), "pages": pages, "exhausted": exhausted,
            "fetched_utc": int(dt.datetime.now(dt.timezone.utc).timestamp())}
-    row["y2"] = derive_y2(row)
+    row["y"] = derive_alive(row)
+    return row
+
+
+def measure_y2(mint, t0, launch_w, get=None):
+    row = measure_alive(mint, t0, launch_w, 20, 24, get)
+    row["y2"] = row["y"]                           # the y2 table keeps its original column name
     return row
 
 
@@ -77,19 +88,37 @@ def measure_y4(mint, t0, price_T, pools, get=None):
 
 
 def run(data, priv, now, max_seconds=480):
-    """Label every sample token whose windows have closed. Returns (n_y1, n_y2)."""
-    now_s, started = int(now.timestamp()), time.monotonic()
-    idx = [r for r in read_all(data / "trades_index", ["mint", "t0", "pool", "n_trades"])
-           if now_s >= r["t0"] + 24 * H + SETTLE]
-    if not idx:
-        return 0, 0, 0
-    idx.sort(key=lambda r: r["t0"])
+    """Label every sample token whose windows have closed. Returns {table: rows written}."""
+    now_s, started, done = int(now.timestamp()), time.monotonic(), {}
+    spent = lambda: time.monotonic() - started
+    idx = sorted(read_all(data / "trades_index", ["mint", "t0", "pool", "n_trades"]), key=lambda r: r["t0"])
+    lw = {r["mint"]: set(r["wallets"]) for r in read_all(priv / "launch_w")}
 
+    # short-horizon windows first: they feed the headline targets and the live scorecard
+    for table, (lo_h, hi_h, pct, share) in WINDOWS.items():
+        have = {r["mint"] for r in read_all(data / table, ["mint"])}
+        rows = []
+        for r in idx:
+            if spent() > max_seconds * share:
+                break
+            m = r["mint"]
+            if (m in have or not in_sample(m, pct) or now_s < r["t0"] + hi_h * H + SETTLE
+                    or (m not in lw and r["n_trades"])):       # launch-block wallets not derived yet: next run
+                continue
+            try:
+                rows.append(measure_y2(m, r["t0"], lw.get(m, set())) if table == "labels_y2"
+                            else measure_alive(m, r["t0"], lw.get(m, set()), lo_h, hi_h))
+            except RuntimeError as e:
+                print(table, "error", m[:6], str(e)[:80])
+        write_rows(rows, data / table, now)
+        done[table] = len(rows)
+
+    # Y1: one pools/multi call per 50 tokens
     have1 = {r["mint"] for r in read_all(data / "labels_y1", ["mint"])}
+    todo = [r for r in idx if r["mint"] not in have1 and in_sample(r["mint"], P) and now_s >= r["t0"] + 24 * H + SETTLE]
     y1 = []
-    todo = [r for r in idx if r["mint"] not in have1]
     for i in range(0, len(todo), 50):
-        if time.monotonic() - started > max_seconds / 4:
+        if spent() > max_seconds:
             break
         chunk = {r["pool"]: r for r in todo[i:i + 50]}
         try:
@@ -110,27 +139,14 @@ def run(data, priv, now, max_seconds=480):
             row["in_population"], row["y1"] = derive_y1(row)
             y1.append(row)
     write_rows(y1, data / "labels_y1", now)
-
-    have2 = {r["mint"] for r in read_all(data / "labels_y2", ["mint"])}
-    lw = {r["mint"]: set(r["wallets"]) for r in read_all(priv / "launch_w")}
-    y2 = []
-    for r in idx:
-        if time.monotonic() - started > max_seconds:
-            break
-        if r["mint"] in have2 or (r["mint"] not in lw and r["n_trades"]):
-            continue                              # launch-block wallets not derived yet: next run
-        try:
-            y2.append(measure_y2(r["mint"], r["t0"], lw.get(r["mint"], set())))
-        except RuntimeError as e:
-            print("y2 error", r["mint"][:6], str(e)[:80])
-    write_rows(y2, data / "labels_y2", now.replace(microsecond=0))
+    done["labels_y1"] = len(y1)
 
     # Y4 on the 2% sub-sample, once T + 72 h has passed and the Y1 row (destination pool) exists
     have4 = {r["mint"] for r in read_all(data / "labels_y4", ["mint"])}
     dest = {r["mint"]: r for r in read_all(data / "labels_y1", ["mint", "pool", "destination_pool"])}
     y4 = []
     for f in read_all(data / "features_T", ["mint", "t0", "price_T"]):
-        if time.monotonic() - started > max_seconds + 60:
+        if spent() > max_seconds + 30:
             break
         m = f["mint"]
         if m in have4 or m not in dest or not in_sample(m, 2) or now_s < f["t0"] + T_SEC + 72 * H + SETTLE:
@@ -140,4 +156,5 @@ def run(data, priv, now, max_seconds=480):
         except RuntimeError as e:
             print("y4 error", m[:6], str(e)[:80])
     write_rows(y4, data / "labels_y4", now)
-    return len(y1), len(y2), len(y4)
+    done["labels_y4"] = len(y4)
+    return done

@@ -16,13 +16,14 @@ NET = "/onchain/networks/solana"
 LAUNCHPADS = {"pump-fun", "meteora-dbc", "stonkfun", "letsbonk-fun", "raydium-launchlab", "bags-fm",
               "moonshot", "moonit"}  # verified 4 Dec: pools on these return launchpad_details (prereg/labels_v1.md)
 DAILY_CAP = 18_000   # our own ok calls per UTC day (all jobs); the plan is <= 18k/day through 22 Dec
+ONE_OFF_CAP = {"2026-12-04": 45_000, "2026-12-05": 30_000}   # label backlog of the 72 h backfill (logged in the ledger)
 RESERVE = 30_000     # never spend the key's last credits
-P = 8             # sample percent, fixed by prereg/labels_v1.md; changing it needs a new memo
+P = 6             # sample percent, fixed by prereg/labels_v1_1.md; changing it needs a new memo
 T_SEC = 900       # decision time T = t0 + 15 min
 SETTLE = 120      # fetch trades no earlier than T + 2 min (indexing lag)
 MAX_LATE = 6 * 3600   # a token whose T passed longer ago is not an "as-live" fetch: skipped here, left to backfill
 SNAP_AGE = (600, 1500)  # snapshot a token once, when it is 10-25 min old (T is at 15 min)
-INFO_P = 2            # percent of all tokens (a fifth of the sample) that also get a token-info snapshot
+INFO_P = 0            # token-info snapshots are off since 4 Dec (credit budget); set to 2 to resume
 MAX_PAGES_ENUM = 400
 MAX_PAGES_TRADES = 40
 
@@ -228,7 +229,7 @@ def main():
     today = sum(int(x["ok_calls"]) for x in csv.DictReader(cf.open())
                 if x["utc"][:10] == now_iso[:10]) if cf.exists() else 0
     low = key0["current_remaining_monthly_calls"] < RESERVE
-    capped = low or today + cg.ok_calls() >= DAILY_CAP
+    capped = low or today + cg.ok_calls() >= ONE_OFF_CAP.get(now_iso[:10], DAILY_CAP)
     # Live trade fetches feed the forecasts and cannot be redone "as live", so only the reserve stops them.
     # Labels and token-info snapshots can wait a day, so the daily cap pauses those first.
     if capped:
@@ -272,8 +273,8 @@ def main():
 
     from . import features, labels            # imported here: both import this module
     n_feat = features.sync(data, priv, now) if not a.no_trades else 0
-    n_y1, n_y2, n_y4 = labels.run(data, priv, now) if not (a.no_trades or capped) else (0, 0, 0)
-    print(f"features {n_feat} | labels y1 {n_y1} y2 {n_y2} y4 {n_y4}")
+    n_lab = labels.run(data, priv, now) if not (a.no_trades or capped) else {}
+    print(f"features {n_feat} | labels {n_lab}")
 
     write_rows([{**c, "params": json.dumps(c["params"], sort_keys=True)} for c in cg.CALLS if c["path"] != "/key"],
                data / "receipts", now)
@@ -283,7 +284,7 @@ def main():
                 key1["current_total_monthly_calls"], key1["current_remaining_monthly_calls"]])
     print(f"new pools {len(new)} (new_pools {n_np}) | sampled tokens {n_tok} trades {n_trades} | snaps {n_snap} infos {n_info}"
           f" | ok calls {cg.ok_calls()} | remaining {key1['current_remaining_monthly_calls']}")
-    for root, tables in ((data, ("launches", "trades_index", "receipts", "features_T", "labels_y1", "labels_y2", "labels_y4")), (priv, ("trades_T", "snap_T", "info_T", "launch_w", "buyers", "buyers_done"))):
+    for root, tables in ((data, ("launches", "trades_index", "receipts", "features_T", "labels_y1", "labels_y2", "labels_y4", "labels_y5", "labels_y6")), (priv, ("trades_T", "snap_T", "info_T", "launch_w", "buyers", "buyers_done"))):
         for table in tables:
             n = compact(root / table, now.strftime("%Y-%m-%d"))
             if n:

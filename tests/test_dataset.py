@@ -2,7 +2,7 @@
 import random
 from lt import dataset
 from lt.capture import in_sample
-from lt.dataset import H, LABEL_LAG, T_SEC, BACKFILL_FROM, NON_FEATURES, accepted_hours, build, prepare
+from lt.dataset import H, LAG, T_SEC, BACKFILL_FROM, NON_FEATURES, accepted_hours, build, prepare
 
 ISO = lambda t: __import__("datetime").datetime.fromtimestamp(t, __import__("datetime").timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -10,9 +10,9 @@ ISO = lambda t: __import__("datetime").datetime.fromtimestamp(t, __import__("dat
 def world(n=400, seed=1):
     """A synthetic 4-day world: sample tokens with features, labels and overlapping buyer wallets."""
     rnd = random.Random(seed)
-    mints = [m for m in (f"mint{i}" for i in range(20000)) if in_sample(m, 8)][:n]
+    mints = [m for m in (f"mint{i}" for i in range(20000)) if in_sample(m, 6)][:n]
     wallets = [f"w{i}" for i in range(60)]
-    tb = {"launches": [], "index": [], "features": [], "y1": [], "y2": [], "buyers": [],
+    tb = {"launches": [], "index": [], "features": [], "y1": [], "y2": [], "y5": [], "y6": [], "buyers": [],
           "sol": [(BACKFILL_FROM - 30 * H + i * H, 70 + rnd.random()) for i in range(140)]}
     for i, m in enumerate(mints):
         t0 = BACKFILL_FROM + 600 + i * (96 * H // n)
@@ -26,8 +26,9 @@ def world(n=400, seed=1):
         done = rnd.random() < 0.3
         tb["y1"].append({"mint": m, "t0": t0, "completed": done, "completed_at": t0 + rnd.choice([100, 5000, 90000]) if done else None,
                          "in_population": True, "y1": int(done)})
-        tb["y2"].append({"mint": m, "t0": t0, "wallets": rnd.randint(0, 12), "wallets_2blk": 1, "usd": rnd.choice([10.0, 900.0, 5000.0]),
-                         "exhausted": True, "y2": rnd.randint(0, 1)})
+        for k in ("y5", "y6"):
+            tb[k].append({"mint": m, "t0": t0, "wallets": rnd.randint(0, 12), "wallets_2blk": 1, "usd": rnd.choice([10.0, 900.0, 5000.0]),
+                          "exhausted": True, "y": rnd.randint(0, 1)})
         for w in rnd.sample(wallets, 6):
             tb["buyers"].append({"mint": m, "t0": t0, "wallet": w, "usd": rnd.random() * 50, "early": rnd.random() < .5,
                                  "launch_block": rnd.random() < .2, "sold": rnd.random() < .5})
@@ -41,14 +42,15 @@ def truncate(tb, mint, T):
     return {"launches": [r for r in tb["launches"] if dataset.ts(r["pool_created_at"]) <= T],
             "index": [r for r in tb["index"] if tok(r)], "features": [r for r in tb["features"] if tok(r)],
             "buyers": [r for r in tb["buyers"] if tok(r)],
-            "y1": [r for r in tb["y1"] if r["t0"] + LABEL_LAG <= T], "y2": [r for r in tb["y2"] if r["t0"] + LABEL_LAG <= T],
+            "y1": [r for r in tb["y1"] if r["t0"] + LAG["y1"] <= T], "y2": [],
+            "y5": [r for r in tb["y5"] if r["t0"] + LAG["y5"] <= T], "y6": [r for r in tb["y6"] if r["t0"] + LAG["y6"] <= T],
             "sol": [p for p in tb["sol"] if p[0] <= T]}
 
 
 def test_row_is_unchanged_when_the_future_is_deleted():
     tb, mints = world()
     full = prepare(tb)
-    keep = lambda r: {k: v for k, v in r.items() if k not in ("y1", "y1_in_population", "y2", "y2_loose", "y2_strict", "y2_2blk")}
+    keep = lambda r: {k: v for k, v in r.items() if not k.startswith(("y1", "y2", "y5", "y6"))}
     checked = 0
     for m in random.Random(7).sample(mints, 60):
         T = full["cohort"][m]["t0"] + T_SEC
@@ -57,7 +59,8 @@ def test_row_is_unchanged_when_the_future_is_deleted():
         checked += 1
     assert checked == 60
     late = build(full, only=[mints[-1]])[0]                       # the history features are actually populated
-    assert late["wh_seen_share"] > 0 and late["wh_alive_rate"] is not None and late["b0_y2_n"] >= 30 and late["sym_dup_24h"] > 0
+    assert late["wh_seen_share"] > 0 and late["wh_alive_rate"] is not None and late["wh_grad_rate"] is not None and late["sym_dup_24h"] > 0
+    assert late["b0_y5_n"] >= 30 and late["b0_y6_n"] >= 30 and late["b0_y1_n"] >= 30
 
 
 def test_vault_labels_hidden_until_opened(monkeypatch):
@@ -66,8 +69,8 @@ def test_vault_labels_hidden_until_opened(monkeypatch):
     monkeypatch.setattr(dataset, "VAULT_FROM", cut)
     P = prepare(tb)
     rows = build(P)
-    assert all((r["y1"] is None and r["y2"] is None) == (r["t0"] >= cut) for r in rows)
-    assert all(r["y2"] is not None for r in build(P, open_vault=True))
+    assert all((r["y1"] is None and r["y5"] is None and r["y6"] is None) == (r["t0"] >= cut) for r in rows)
+    assert all(r["y5"] is not None for r in build(P, open_vault=True))
     assert not set(NON_FEATURES) - set(rows[0])
 
 

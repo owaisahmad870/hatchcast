@@ -2,7 +2,7 @@ import datetime as dt
 import pyarrow as pa, pyarrow.parquet as pq
 from lt import features, labels
 from lt.capture import read_all
-from lt.labels import derive_y1, derive_y2, measure_y2
+from lt.labels import derive_y1, derive_y2, measure_alive, measure_y2
 from tests.test_features import T, TRADES
 
 H = 3600
@@ -43,6 +43,9 @@ def test_y2_counts_thresholds_and_early_stop():
     busy = {"data": [trade(f"w{i}", i, 300) for i in range(12)], "meta": {"next_cursor": "more"}}
     r = measure_y2("m", 0, set(), lambda p, q: (calls.append(q) or busy, {}))
     assert r["pages"] == 1 and not r["exhausted"] and r["y2"] == 1            # strictest variant met: stop paging
+    calls.clear()
+    r = measure_alive("m", 100, set(), 1, 2, lambda p, q: (calls.append(q) or {"data": [], "meta": {}}, {}))
+    assert (calls[0]["from"], calls[0]["to"]) == (100 + H, 100 + 2 * H) and r["y"] == 0 and "y2" not in r   # the 2-hour window
 
 
 def test_feature_sync_public_rows_and_private_wallets(tmp_path):
