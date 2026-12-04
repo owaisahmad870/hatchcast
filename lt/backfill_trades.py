@@ -1,6 +1,6 @@
 """One-off: first-15-minute trades for backfilled sample tokens (t0 within 72 h before capture start).
 
-Newest first, idempotent (skips mints already in trades_index), writes a batch every 200 tokens.
+Oldest first, idempotent (skips mints already in trades_index), writes a batch every 200 tokens.
 Usage: python -m lt.backfill_trades [p] [max_calls]
 """
 import json, sys, datetime as dt, pathlib
@@ -20,7 +20,7 @@ def main(p=8, max_calls=30_000, data=pathlib.Path("data"), priv=pathlib.Path("pr
     todo = sorted((r for r in first.values()
                    if r["dex"] in LAUNCHPADS and in_sample(r["token"], p) and r["token"] not in done
                    and CUT_FROM <= ts(r["pool_created_at"]) <= now_s - 7 * 3600),   # younger ones belong to live capture
-                  key=lambda r: r["pool_created_at"], reverse=True)
+                  key=lambda r: r["pool_created_at"])  # oldest first: they can be labelled soonest
     print("todo", len(todo), flush=True)
     for i in range(0, len(todo), 200):
         if cg.ok_calls() >= max_calls:

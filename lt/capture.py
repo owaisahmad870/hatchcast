@@ -227,20 +227,24 @@ def main():
     cf = data / "credits.csv"
     today = sum(int(x["ok_calls"]) for x in csv.DictReader(cf.open())
                 if x["utc"][:10] == now_iso[:10]) if cf.exists() else 0
-    capped = today + cg.ok_calls() >= DAILY_CAP or key0["current_remaining_monthly_calls"] < RESERVE
+    low = key0["current_remaining_monthly_calls"] < RESERVE
+    capped = low or today + cg.ok_calls() >= DAILY_CAP
+    # Live trade fetches feed the forecasts and cannot be redone "as live", so only the reserve stops them.
+    # Labels and token-info snapshots can wait a day, so the daily cap pauses those first.
     if capped:
-        print(f"GOVERNOR: trade fetches paused (own calls today {today}, key remaining {key0['current_remaining_monthly_calls']})")
+        print(f"GOVERNOR: {'trade fetches, ' if low else ''}labels and info paused "
+              f"(own calls today {today}, key remaining {key0['current_remaining_monthly_calls']})")
     first = {}  # token -> its earliest known pool
     for r in launches:
         if r["token"] not in first or r["pool_created_at"] < first[r["token"]]["pool_created_at"]:
             first[r["token"]] = r
     cohort = [r for r in first.values() if r["dex"] in LAUNCHPADS and in_sample(r["token"])]
     n_snap = n_info = 0
-    if not a.no_trades and key0["current_remaining_monthly_calls"] >= RESERVE:
+    if not a.no_trades and not low:
         # Before the slow trade fetches, so the snapshot lands as close to T as the run allows.
         n_snap, n_info = snapshots(cohort, priv, now, info=not capped)
     n_tok = n_trades = 0
-    if not a.no_trades and not capped:
+    if not a.no_trades and not low:
         done = {r["mint"] for r in read_all(data / "trades_index", ["mint"])}
         todo = sorted((r for r in cohort
                        if r["token"] not in done
@@ -266,11 +270,16 @@ def main():
         write_rows(index, data / "trades_index", now)
         n_tok, n_trades = len(index), len(trades)
 
+    from . import features, labels            # imported here: both import this module
+    n_feat = features.sync(data, priv, now) if not a.no_trades else 0
+    n_y1, n_y2 = labels.run(data, priv, now) if not (a.no_trades or capped) else (0, 0)
+    print(f"features {n_feat} | labels y1 {n_y1} y2 {n_y2}")
+
     write_rows([{**c, "params": json.dumps(c["params"], sort_keys=True)} for c in cg.CALLS if c["path"] != "/key"],
                data / "receipts", now)
     key1 = cg.credits()
     append_csv(data / "credits.csv", ["utc", "job", "ok_calls", "key_total_before", "key_total_after", "key_remaining_after"],
-               [now_iso, "capture-capped" if capped else "capture", cg.ok_calls(), key0["current_total_monthly_calls"],
+               [now_iso, "capture-low" if low else "capture-capped" if capped else "capture", cg.ok_calls(), key0["current_total_monthly_calls"],
                 key1["current_total_monthly_calls"], key1["current_remaining_monthly_calls"]])
     print(f"new pools {len(new)} (new_pools {n_np}) | sampled tokens {n_tok} trades {n_trades} | snaps {n_snap} infos {n_info}"
           f" | ok calls {cg.ok_calls()} | remaining {key1['current_remaining_monthly_calls']}")

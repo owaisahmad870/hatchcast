@@ -148,6 +148,45 @@ def feats(mint, t0, trades, launch_pool=None):
     return {k: (r(v) if isinstance(v, float) else v) for k, v in out.items()}
 
 
+def launch_wallets(t0, trades):
+    """Launch-block wallets (prereg/labels_v1.md section 4), from the token's first-15-minute trades."""
+    tr = [t for t in trades if t0 <= t["block_timestamp"] <= t0 + T_SEC and not t["is_anomalous"]]
+    b0 = min((t["block_number"] for t in tr), default=None)
+    return sorted({t["tx_from_address"] for t in tr if t["block_number"] == b0})
+
+
+def sync(data, priv, now):
+    """Compute features for every token in trades_index that has none yet. Returns tokens added.
+
+    Public: data/features_T (one row per token). Private: launch_w (wallet lists never leave the private repo).
+    Trade files are scanned by their mint column first, so only files holding missing tokens are loaded.
+    """
+    import pyarrow as pa, pyarrow.parquet as pq, pyarrow.compute as pc
+    from .capture import write_rows
+    data, priv = pathlib.Path(data), pathlib.Path(priv)
+    idx = {x["mint"]: x for x in read_all(data / "trades_index", ["mint", "t0", "pool", "dex", "n_trades"])}
+    todo = set(idx) - {x["mint"] for x in read_all(data / "features_T", ["mint"])}
+    if not todo:
+        return 0
+    by = collections.defaultdict(list)
+    want = pa.array(sorted(todo))
+    for f in sorted((priv / "trades_T").rglob("*.parquet")):
+        if todo & set(pq.read_table(f, columns=["mint"]).column("mint").unique().to_pylist()):
+            t = pq.read_table(f)
+            for row in t.filter(pc.is_in(t.column("mint"), value_set=want)).to_pylist():
+                by[row["mint"]].append(row)
+    rows, lw = [], []
+    for m in sorted(todo):
+        x = idx[m]
+        if m not in by and x["n_trades"]:
+            continue                               # its trades are not in this checkout yet
+        rows.append({**feats(m, x["t0"], by.get(m, []), x["pool"]), "t0": x["t0"], "dex": x["dex"]})
+        lw.append({"mint": m, "wallets": launch_wallets(x["t0"], by.get(m, []))})
+    write_rows(rows, data / "features_T", now)
+    write_rows(lw, priv / "launch_w", now)
+    return len(rows)
+
+
 def build(data="data", private="private"):
     by = collections.defaultdict(list)
     for t in read_all(pathlib.Path(private) / "trades_T"):

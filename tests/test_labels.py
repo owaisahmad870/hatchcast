@@ -1,0 +1,62 @@
+import datetime as dt
+import pyarrow as pa, pyarrow.parquet as pq
+from lt import features, labels
+from lt.capture import read_all
+from lt.labels import derive_y1, derive_y2, measure_y2
+from tests.test_features import T, TRADES
+
+H = 3600
+
+
+def test_y1_population_and_label():
+    base = {"t0": 0, "completed": True}
+    assert derive_y1({"t0": 0, "completed": False, "completed_at": None}) == (True, 0)
+    assert derive_y1({**base, "completed_at": 2700}) == (False, None)        # graduated at D: outside population
+    assert derive_y1({**base, "completed_at": 2701}) == (True, 1)
+    assert derive_y1({**base, "completed_at": 24 * H}) == (True, 1)
+    assert derive_y1({**base, "completed_at": 24 * H + 1}) == (True, 0)      # graduated, but after 24 h
+    assert derive_y1({**base, "completed_at": None}) == (False, None)       # undetermined
+
+
+def trade(w, block, usd, anom=False):
+    return {"attributes": {"tx_from_address": w, "block_number": block, "volume_in_usd": str(usd), "is_anomalous": anom}}
+
+
+def test_y2_counts_thresholds_and_early_stop():
+    pages = [{"data": [trade(f"w{i}", i, 100) for i in range(6)] + [trade("launch", 9, 5000), trade("x", 1, 9999, True)],
+              "meta": {"next_cursor": "c1"}},
+             {"data": [trade("w0", 50, 10)], "meta": {"next_cursor": None}}]
+    calls = []
+
+    def get(path, params):
+        calls.append(params)
+        return pages[len(calls) - 1], {}
+
+    r = measure_y2("m", 0, {"launch"}, get)
+    assert calls[0]["from"] == 20 * H and calls[0]["to"] == 24 * H and calls[1]["cursor"] == "c1"
+    # 6 non-launch wallets; launch wallet's volume counts toward USD but not toward wallets; anomalous ignored
+    assert (r["wallets"], r["wallets_2blk"], r["usd"], r["pages"], r["exhausted"], r["y2"]) == (6, 1, 5610.0, 2, True, 1)
+    assert derive_y2(r, n=10, usd=2000.0) == 0                                # strict variant: read to the end, unmet
+    assert derive_y2({**r, "exhausted": False}, n=10, usd=2000.0) is None     # not read to the end: undetermined
+
+    calls.clear()
+    busy = {"data": [trade(f"w{i}", i, 300) for i in range(12)], "meta": {"next_cursor": "more"}}
+    r = measure_y2("m", 0, set(), lambda p, q: (calls.append(q) or busy, {}))
+    assert r["pages"] == 1 and not r["exhausted"] and r["y2"] == 1            # strictest variant met: stop paging
+
+
+def test_feature_sync_public_rows_and_private_wallets(tmp_path):
+    data, priv = tmp_path / "data", tmp_path / "private"
+    now = dt.datetime(2026, 12, 4, tzinfo=dt.timezone.utc)
+    for folder, rows in ((data / "trades_index" / "d", [{"mint": "m", "t0": 1000, "pool": "P", "dex": "pump-fun", "n_trades": 6},
+                                                         {"mint": "empty", "t0": 5, "pool": "Q", "dex": "pump-fun", "n_trades": 0},
+                                                         {"mint": "late", "t0": 7, "pool": "R", "dex": "pump-fun", "n_trades": 3}]),
+                         (priv / "trades_T" / "d", [{**t, "mint": "m"} for t in TRADES])):
+        folder.mkdir(parents=True)
+        pq.write_table(pa.Table.from_pylist(rows), folder / "a.parquet")
+    assert features.sync(data, priv, now) == 2                                # "late" waits for its trades
+    f = {r["mint"]: r for r in read_all(data / "features_T")}
+    assert f["m"]["n_trades"] == 4 and f["m"]["dex"] == "pump-fun" and f["empty"]["n_trades"] == 0
+    assert "tx_from_address" not in f["m"] and not any("wallets" == k for k in f["m"])
+    assert {r["mint"]: r["wallets"] for r in read_all(priv / "launch_w")} == {"m": ["dev"], "empty": []}
+    assert features.sync(data, priv, now) == 0
