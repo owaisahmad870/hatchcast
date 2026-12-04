@@ -155,17 +155,40 @@ def launch_wallets(t0, trades):
     return sorted({t["tx_from_address"] for t in tr if t["block_number"] == b0})
 
 
-def sync(data, priv, now):
-    """Compute features for every token in trades_index that has none yet. Returns tokens added.
+FEATURE_VERSION = 1   # bump on any change to feats(); features_T rows are never recomputed in place
 
-    Public: data/features_T (one row per token). Private: launch_w (wallet lists never leave the private repo).
+
+def buyers(mint, t0, trades):
+    """One private row per buying wallet of a token's first 15 minutes (input of the wallet history)."""
+    tr = sorted((t for t in trades if t0 <= t["block_timestamp"] <= t0 + T_SEC and not t["is_anomalous"]),
+                key=lambda t: (t["block_number"], t["tx16"], t["tx_idx"]))
+    if not tr:
+        return []
+    b0, sellers, out = tr[0]["block_number"], {t["tx_from_address"] for t in tr if t["kind"] == "sell"}, {}
+    for t in tr:
+        if t["kind"] == "buy":
+            w = out.setdefault(t["tx_from_address"], {"mint": mint, "t0": t0, "wallet": t["tx_from_address"], "usd": 0.0,
+                                                      "early": t["block_number"] - b0 <= 2,
+                                                      "launch_block": t["block_number"] == b0,
+                                                      "sold": t["tx_from_address"] in sellers})
+            w["usd"] = r(w["usd"] + t["volume_in_usd"])
+    return [out[w] for w in sorted(out)]
+
+
+def sync(data, priv, now):
+    """Derive, for every token in trades_index that lacks them: public features, private launch-block
+    wallets and private buyer rows. Returns tokens that got features.
+
+    Public: data/features_T (one row per token, no wallet). Private: launch_w, buyers.
     Trade files are scanned by their mint column first, so only files holding missing tokens are loaded.
     """
     import pyarrow as pa, pyarrow.parquet as pq, pyarrow.compute as pc
     from .capture import write_rows
     data, priv = pathlib.Path(data), pathlib.Path(priv)
     idx = {x["mint"]: x for x in read_all(data / "trades_index", ["mint", "t0", "pool", "dex", "n_trades"])}
-    todo = set(idx) - {x["mint"] for x in read_all(data / "features_T", ["mint"])}
+    need_f = set(idx) - {x["mint"] for x in read_all(data / "features_T", ["mint"])}
+    need_b = set(idx) - {x["mint"] for x in read_all(priv / "buyers_done", ["mint"])}
+    todo = need_f | need_b
     if not todo:
         return 0
     by = collections.defaultdict(list)
@@ -175,15 +198,21 @@ def sync(data, priv, now):
             t = pq.read_table(f)
             for row in t.filter(pc.is_in(t.column("mint"), value_set=want)).to_pylist():
                 by[row["mint"]].append(row)
-    rows, lw = [], []
+    rows, lw, buy, done = [], [], [], []
     for m in sorted(todo):
         x = idx[m]
         if m not in by and x["n_trades"]:
             continue                               # its trades are not in this checkout yet
-        rows.append({**feats(m, x["t0"], by.get(m, []), x["pool"]), "t0": x["t0"], "dex": x["dex"]})
-        lw.append({"mint": m, "wallets": launch_wallets(x["t0"], by.get(m, []))})
+        if m in need_f:
+            rows.append({**feats(m, x["t0"], by.get(m, []), x["pool"]), "t0": x["t0"], "dex": x["dex"], "fv": FEATURE_VERSION})
+            lw.append({"mint": m, "wallets": launch_wallets(x["t0"], by.get(m, []))})
+        if m in need_b:
+            buy += buyers(m, x["t0"], by.get(m, []))
+            done.append({"mint": m})               # tokens with no buyer still count as done
     write_rows(rows, data / "features_T", now)
     write_rows(lw, priv / "launch_w", now)
+    write_rows(buy, priv / "buyers", now)
+    write_rows(done, priv / "buyers_done", now)
     return len(rows)
 
 

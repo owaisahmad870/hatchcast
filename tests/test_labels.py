@@ -59,6 +59,11 @@ def test_feature_sync_public_rows_and_private_wallets(tmp_path):
     assert f["m"]["n_trades"] == 4 and f["m"]["dex"] == "pump-fun" and f["empty"]["n_trades"] == 0
     assert "tx_from_address" not in f["m"] and not any("wallets" == k for k in f["m"])
     assert {r["mint"]: r["wallets"] for r in read_all(priv / "launch_w")} == {"m": ["dev"], "empty": []}
+    b = {r["wallet"]: r for r in read_all(priv / "buyers")}
+    assert set(b) == {"dev", "a"} and b["dev"]["sold"] and not b["a"]["sold"]
+    assert (b["a"]["usd"], b["a"]["early"], b["a"]["launch_block"], b["dev"]["launch_block"]) == (40.0, True, False, True)
+    assert sorted(r["mint"] for r in read_all(priv / "buyers_done")) == ["empty", "m"]
+    assert f["m"]["fv"] == features.FEATURE_VERSION
     assert features.sync(data, priv, now) == 0
 
 
