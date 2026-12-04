@@ -273,7 +273,7 @@ footer a { color: var(--ink-2); }
 /* ---- narrower screens ---- */
 @media (max-width: 1180px) { .grid.home { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 60rem) {
-  .shell { grid-template-columns: minmax(0, 1fr); }
+  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .side { position: sticky; top: 0; z-index: 20; height: auto; padding: 10px 14px; gap: 0; border-right: 0; border-bottom: 1px solid var(--line); }
   .menu-btn { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--r); background: transparent; color: var(--ink); font: 500 var(--t-s) var(--font); cursor: pointer; }
   .side nav, .side .live, .side .meta { display: none; }
