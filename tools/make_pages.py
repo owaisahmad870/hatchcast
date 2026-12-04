@@ -1,10 +1,10 @@
 import pathlib, re
 site = pathlib.Path(__file__).resolve().parent.parent / "site"
 D = "Survival odds for new Solana tokens, fingerprinted on Solana before the outcome and graded in public."
-FONTS = ('<link rel="preconnect" href="https://api.fontshare.com" crossorigin>\n<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>\n'
-         '<link href="https://api.fontshare.com/v2/css?f[]=gambetta@500,600&display=swap" rel="stylesheet">\n'
-         '<link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600&display=swap" rel="stylesheet">\n'
-         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap" rel="stylesheet">\n')
+FONTS = """<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono&display=swap" rel="stylesheet">
+"""
 NAV = [("index.html", "Today"), ("live.html", "Live"), ("scorecard.html", "Scorecard"), ("themes.html", "Themes"), ("method.html", "Method")]
 
 def page(name, title, body, current):
@@ -49,13 +49,13 @@ def page(name, title, body, current):
 </html>
 '''
 
-LOADING = '<p class="muted" style="margin-top:54px">Loading the latest numbers.</p>'
+LOADING = '<div aria-busy="true" aria-label="Loading"><div class="skel h"></div><div class="skel w80"></div><div class="skel w50"></div><div class="skel w80"></div></div>'
 for name, title in (("index", "Hatchcast, the Solana launch forecast"), ("live", "Live forecasts, Hatchcast"), ("scorecard", "Scorecard, Hatchcast"),
                     ("themes", "Themes, Hatchcast"), ("t", "Token forecast, Hatchcast")):
     cur = {"index": "index.html", "live": "live.html", "scorecard": "scorecard.html", "themes": "themes.html", "t": "live.html"}[name]
     (site / f"{name}.html").write_text(page(name, title, LOADING, cur), encoding="utf-8", newline="\n")
 old = (site / "method.html").read_text(encoding="utf-8")
 body = re.search(r'<main class="wrap" id="main">\n(.*?)\n</main>', old, re.S).group(1)
-body = body.replace('<h1 class="long">', '<h1 class="long enter">')
+body = body.replace('<h1 class="long">', '<h1>')
 (site / "method.html").write_text(page("method", "Method, Hatchcast", body, "method.html"), encoding="utf-8", newline="\n")
 print("pages written:", sorted(p.name for p in site.glob("*.html")))
