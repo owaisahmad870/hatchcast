@@ -40,3 +40,22 @@ def test_vault_rows_never_enter_training_or_validation():
     df.loc[df.index[-300:], "vault"] = True
     o, _ = train.evaluate(df, "y5", FEATS)
     assert not set(o["mint"]) & set(df.loc[df["vault"], "mint"])
+
+
+def test_decision_run_adopts_only_real_improvements(monkeypatch):
+    monkeypatch.setattr(train, "SEEDS", [11])
+    monkeypatch.setattr(train, "GRID", train.GRID[:2])
+    df = world(3000, seed=3)
+    r = np.random.default_rng(5)
+    df["hist_hours"] = 48.0
+    df["y6"] = ((df["y5"] == 1) & (r.random(len(df)) < 0.6)).astype(float)       # 6-hour survival follows 2-hour survival
+    df["b0_y6"] = df["y6"].mean()
+    df["junk"] = r.normal(size=len(df))
+    base = [f for f in FEATS if f != "hidden"]                                    # the real signal is held back...
+    dec = train.decide(df, base, extra=["hidden"])                                # ...and offered as candidate 2
+    c5 = {c["candidate"][0]: c for c in dec["y5"]["candidates"]}
+    assert c5["2"]["adopt"] and c5["2"]["logloss_gain"] > 0 and dec["y5"]["config"]["feats"] == len(base) + 1
+    assert set(c5) == {"2", "3", "4", "5"} and all(isinstance(c["adopt"], bool) for c in c5.values())
+    assert dec["y6"]["candidates"][0]["candidate"].startswith("1 chained") and "final" in dec["y6"]
+    junk = train.decide(df, FEATS, extra=["junk"])                                # a useless column is not adopted
+    assert not {c["candidate"][0]: c for c in junk["y5"]["candidates"]}["2"]["adopt"]

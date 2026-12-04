@@ -77,20 +77,44 @@ def prep(df, feats):
     return x
 
 
-def fit_gbm(xtr, ytr, cats):
-    """Trees on the first 80% of the window (by time order), Platt calibration on the last 20%."""
-    k = int(len(xtr) * 0.8)
-    models = [lgb.LGBMClassifier(**PARAMS, random_state=s).fit(xtr.iloc[:k], ytr[:k], categorical_feature=cats) for s in SEEDS]
-    raw = lambda x: np.mean([m.predict_proba(x)[:, 1] for m in models], axis=0)
-    z = np.log(clip(raw(xtr.iloc[k:])) / (1 - clip(raw(xtr.iloc[k:])))).reshape(-1, 1)
-    cal = LogisticRegression(C=1e6, max_iter=1000).fit(z, ytr[k:]) if 0 < ytr[k:].sum() < len(ytr[k:]) else None
+GRID = [(7, 40, 250, 1), (15, 20, 250, 1), (15, 80, 250, 1), (31, 40, 250, 1), (15, 40, 120, 1), (15, 40, 500, 1),
+        (15, 40, 250, 10), (7, 80, 120, 10)]       # candidate 4: (num_leaves, min_data_in_leaf, n_estimators, lambda_l2)
 
-    def predict(x):
-        p = raw(x)
-        if cal is None:
-            return p
-        return cal.predict_proba(np.log(clip(p) / (1 - clip(p))).reshape(-1, 1))[:, 1]
-    return predict, raw, models
+
+def logit(p):
+    p = clip(p)
+    return np.log(p / (1 - p))
+
+
+def fit_gbm(xtr, ytr, cats, params=None, calib="platt", ycal=None):
+    """Trees on the first 80% of the window (by time order); calibration on the last 20%, which the trees never see.
+    ycal: label to calibrate against when it differs from the tree label (chained Y6: trees learn Y5, map to Y6)."""
+    k = int(len(xtr) * 0.8)
+    pr = {**PARAMS, **(params or {})}
+    models = [lgb.LGBMClassifier(**pr, random_state=s).fit(xtr.iloc[:k], ytr[:k], categorical_feature=cats) for s in SEEDS]
+    raw = lambda x: np.mean([m.predict_proba(x)[:, 1] for m in models], axis=0)
+    yc = (ytr if ycal is None else ycal)[k:]
+    ok = 0 < yc.sum() < len(yc)
+    if calib == "isotonic" and ok:
+        from sklearn.isotonic import IsotonicRegression
+        iso = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0).fit(raw(xtr.iloc[k:]), yc)
+        return (lambda x: clip(iso.predict(raw(x)))), raw, models
+    cal = LogisticRegression(C=1e6, max_iter=1000).fit(logit(raw(xtr.iloc[k:])).reshape(-1, 1), yc) if ok else None
+    return (lambda x: raw(x) if cal is None else cal.predict_proba(logit(raw(x)).reshape(-1, 1))[:, 1]), raw, models
+
+
+def compare(a, b, n_boot=1000, seed=0):
+    """Paired log-loss gain of out-of-fold frame b over frame a (same rows), with a 6-hour block-bootstrap 95% CI."""
+    m = a.merge(b[["mint", "p"]], on="mint", suffixes=("_a", "_b"))
+    y = m["y"].to_numpy(float)
+    d = logloss(y, m["p_a"]) - logloss(y, m["p_b"])
+    blocks = (m["t0"].to_numpy() // (6 * H)).astype(int)
+    ids = np.unique(blocks)
+    idx = {k: np.where(blocks == k)[0] for k in ids}
+    rng = np.random.default_rng(seed)
+    draws = [d[np.concatenate([idx[k] for k in rng.choice(ids, len(ids))])].mean() for _ in range(n_boot)]
+    lo, hi = float(np.quantile(draws, 0.025)), float(np.quantile(draws, 0.975))
+    return {"logloss_gain": float(d.mean()), "ci95": [lo, hi], "n": int(len(m)), "n_blocks": int(len(ids)), "adopt": bool(lo > 0)}
 
 
 def folds(t0, lag):
@@ -151,12 +175,19 @@ def passes(m):
                 and s is not None and 0.8 <= s <= 1.2)
 
 
-def evaluate(df, target, feats, shuffle=False, seed=0):
+def evaluate(df, target, feats, shuffle=False, seed=0, params=None, calib="platt", blend=False, chain=False):
+    """Walk-forward out-of-fold forecasts. Variants (prereg/model_protocol_v1.md candidates): params (4), calib (5),
+    blend with B1r in log-odds (3), chain: trees learn Y5 and are mapped to the target on the calibration slice (1)."""
     # forecasts exist only for tokens still trading at minute 15 (LIVE@T): prereg/labels_v1_2.md
     d = df[df[target].notna() & ~df["vault"].astype(bool) & df["live_at_T"].astype(bool)].sort_values("t0").reset_index(drop=True)
+    if "hist_hours" in d:                          # warm-up rule (prereg/model_protocol_v1.md): the wallet-history columns
+        d = d[d["hist_hours"] >= 24].reset_index(drop=True)   # give away rows with under 24 h of history (AUC 0.99)
     if target == "y1":
         d = d[d["y1_in_population"] == True].reset_index(drop=True)   # noqa: E712
+    if chain:
+        d = d[d["y5"].notna()].reset_index(drop=True)
     y = d[target].to_numpy(float)
+    ytree = d["y5"].to_numpy(float) if chain else y
     if shuffle:                                    # leakage test: labels permuted within the training rows only
         y = y.copy()
     x, t0 = prep(d, feats), d["t0"].to_numpy(float)
@@ -168,14 +199,17 @@ def evaluate(df, target, feats, shuffle=False, seed=0):
             ytr = np.random.default_rng(seed + k).permutation(ytr)
         if len(va) == 0 or ytr.sum() < 10:
             continue
-        predict, _, _ = fit_gbm(x.iloc[tr], ytr, cats)
+        predict, _, _ = fit_gbm(x.iloc[tr], ytree[tr] if chain else ytr, cats, params, calib, ytr if chain else None)
         base = float(ytr.mean())
+        p, b1r = predict(x.iloc[va]), Logit(B1R).fit(d.iloc[tr], ytr).predict(d.iloc[va])
+        if blend:
+            p = 1 / (1 + np.exp(-(logit(p) + logit(b1r)) / 2))
         b0 = d[f"b0_{target}"].to_numpy(float)[va]
         rows.append(pd.DataFrame({"mint": d["mint"].to_numpy()[va], "t0": t0[va], "fold": k, "y": y[va],
                                   "active_at_T": d["active_at_T"].to_numpy()[va].astype(bool),
-                                  "p": predict(x.iloc[va]), "b0": np.where(np.isnan(b0), base, b0),
+                                  "p": p, "b0": np.where(np.isnan(b0), base, b0),
                                   "b1": Logit(B1).fit(d.iloc[tr], ytr).predict(d.iloc[va]),
-                                  "b1r": Logit(B1R).fit(d.iloc[tr], ytr).predict(d.iloc[va])}))
+                                  "b1r": b1r}))
     if not rows:
         return None, {"note": "not enough labelled rows for walk-forward folds", "labelled": int(len(d)), "positives": int(y.sum())}
     o = pd.concat(rows, ignore_index=True)
@@ -185,11 +219,57 @@ def evaluate(df, target, feats, shuffle=False, seed=0):
     return o, res
 
 
+def decide(df, feats, extra=None):
+    """Champion against each candidate of the closed list, in order; a candidate is adopted only if its paired
+    log-loss gain has a 95% CI above 0. `extra`: feature-version-2 column names present in df (candidate 2)."""
+    out = {}
+    for t in ("y5", "y6"):
+        champ, cfg, log = None, {}, []
+        o, res = evaluate(df, t, feats)
+        if o is None:
+            out[t] = {"note": res.get("note")}
+            continue
+        champ = o
+
+        def trial(name, **kw):
+            nonlocal champ, cfg
+            f = kw.pop("feats", cfg.get("feats", feats))
+            run = {k: v for k, v in {**cfg, **kw}.items() if k != "feats"}
+            oc, _ = evaluate(df, t, f, **run)
+            if oc is None:
+                log.append({"candidate": name, "note": "not evaluable"}); return
+            c = compare(champ, oc)
+            log.append({"candidate": name, **c})
+            if c["adopt"]:
+                champ, cfg = oc, {**cfg, **kw, "feats": f}
+        if t == "y6":
+            trial("1 chained Y6", chain=True)
+        if extra:
+            trial("2 end-of-window features", feats=cfg.get("feats", feats) + extra)
+        trial("3 blend with B1r", blend=True)
+        names, run, grid = ("num_leaves", "min_data_in_leaf", "n_estimators", "lambda_l2"), {k: v for k, v in cfg.items() if k != "feats"}, []
+        for g in GRID:
+            og, _ = evaluate(df, t, cfg.get("feats", feats), **{**run, "params": dict(zip(names, g))})
+            if og is not None:
+                grid.append((float(logloss(og["y"].to_numpy(float), og["p"]).mean()), g))
+        if grid:
+            best = min(grid)[1]
+            trial(f"4 tuning {best}", params=dict(zip(names, best)))
+        trial("5 isotonic calibration", calib="isotonic")
+        final = metrics(champ)
+        floor = final.get("logloss_gain_vs_b1r", -1) <= 0
+        out[t] = {"candidates": log, "config": {k: (v if k != "feats" else len(v)) for k, v in cfg.items()},
+                  "final": final, "passes_bar": passes(final), "frozen_as_b1r_by_floor": bool(floor)}
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=None, help="folder with v1.parquet (default: found under /kaggle/input)")
     ap.add_argument("--out", default="/kaggle/working" if pathlib.Path("/kaggle/working").exists() else "out")
     ap.add_argument("--targets", default="y5,y6"); ap.add_argument("--shuffle-test", action="store_true")
+    ap.add_argument("--decide", action="store_true", help="run the closed candidate list (decision dataset only)")
+    ap.add_argument("--extra", default=None, help="parquet of feature-version-2 columns keyed by mint (candidate 2)")
     ap.add_argument("--drop-prefix", default="", help="ablation: comma-separated feature prefixes to leave out, e.g. wh_")
     a = ap.parse_args()
     warnings.filterwarnings("ignore")
@@ -206,6 +286,19 @@ def main():
               "versions": {"lightgbm": lgb.__version__, "numpy": np.__version__, "pandas": pd.__version__,
                            "sklearn": __import__("sklearn").__version__, "python": __import__("platform").python_version()}}
     print("dataset", man["sha256"][:16], "rows", len(df), "features", len(feats), "| versions", report["versions"])
+    if a.decide:
+        extra = None
+        if a.extra:
+            e = pd.read_parquet(a.extra)
+            df = df.merge(e, on="mint", how="left")
+            extra = [c for c in e.columns if c != "mint"]
+        report["decisions"] = decide(df, feats, extra)
+        for t, r in report["decisions"].items():
+            for c in r.get("candidates", []):
+                print(t, c)
+            print(t, "-> config", r.get("config"), "| passes bar", r.get("passes_bar"), "| floor to B1r", r.get("frozen_as_b1r_by_floor"))
+        (out / "decisions.json").write_text(json.dumps(report, indent=1, sort_keys=True))
+        return
     for t in a.targets.split(","):
         o, res = evaluate(df, t, feats, shuffle=a.shuffle_test)
         report["targets"][t] = res
