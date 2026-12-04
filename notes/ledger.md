@@ -44,4 +44,4 @@
 | 4 Dec 04:00 | Owner picked the name Hatchcast; repos renamed `hatchcast` / `hatchcast-raw` | owner | |
 | 4 Dec 04:00 | Label job (Y1 via pools/multi, Y2 via trades with early stop), published `features_T`, private `launch_w`, all inside the capture run; governor: only the 30k reserve stops live trades, the 18k daily cap pauses labels and info first | owner: gather all data for Kaggle now | first labels arrive once backfilled tokens older than 24.5 h have trades pushed |
 | 4 Dec 04:00 | Trade backfill switched to oldest-first (was newest-first: nothing labelable for hours); local backfill data pushed every 15 min | sequencing flaw found in a sanity check | 1,600 newest tokens were already done |
-| 4 Dec 04:05 | Pump-and-dump (Y4) pre-registered separately and memo'd: descriptive, 2% sub-sample, 15-minute candles | owner: do not leave it hanging; budget does not allow the full sample | see `prereg/memos.md` |
+| 4 Dec 04:00 | Pump-and-dump (Y4) pre-registered separately and memo'd: descriptive, 2% sub-sample, 15-minute candles | owner: do not leave it hanging; budget does not allow the full sample | see `prereg/memos.md` |
