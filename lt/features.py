@@ -1,47 +1,156 @@
 """Deterministic T-window features from recorded trades (no API calls).
 
-Input: private/trades_T (compact trade rows) + data/trades_index (mint, t0).
+Input: private/trades_T (compact trade rows) + data/trades_index (mint, t0, pool, dex).
 Output: canonical JSON, rows sorted by mint; prints its SHA-256.
 Usage: python -m lt.features <out.json> [--data data] [--private private]
+
+Point-in-time rule: only trades with t0 <= block_timestamp <= t0 + T are read.
+Unless a feature says otherwise it uses non-anomalous trades only.
 """
-import hashlib, json, sys, pathlib, collections
+import collections, hashlib, json, math, pathlib, sys
 from .capture import T_SEC, read_all
+
+SOL = "So11111111111111111111111111111111111111112"
+
+
+def r(x):
+    """Round to 10 significant digits (prices are ~1e-8, so fixed decimals would erase them)."""
+    return None if x is None else float(f"{x:.10g}")
+
+
+def div(a, b):
+    return a / b if b else None
 
 
 def gini(x):
     x = sorted(x); n = len(x); s = sum(x)
-    return round(sum((2 * i - n - 1) * v for i, v in enumerate(x, 1)) / (n * s), 6) if n and s else None
+    return sum((2 * i - n - 1) * v for i, v in enumerate(x, 1)) / (n * s) if n and s else None
 
 
-def feats(mint, t0, trades):
+def pct(x, q):
+    """Nearest-rank percentile of a list (deterministic, no interpolation)."""
+    x = sorted(x)
+    return x[max(0, math.ceil(q * len(x)) - 1)] if x else None
+
+
+def price(t):
+    """USD price of the token in this trade."""
+    return t["price_to_in_usd"] if t["kind"] == "buy" else t["price_from_in_usd"]
+
+
+def tokens(t):
+    """Token amount moved in this trade."""
+    return t["to_token_amount"] if t["kind"] == "buy" else t["from_token_amount"]
+
+
+def feats(mint, t0, trades, launch_pool=None):
     """Features of one token from its trades in [t0, t0+T]. Order of `trades` does not matter."""
-    win = [t for t in trades if t0 <= t["block_timestamp"] <= t0 + T_SEC]
+    T = t0 + T_SEC
+    win = [t for t in trades if t0 <= t["block_timestamp"] <= T]
     tr = sorted((t for t in win if not t["is_anomalous"]), key=lambda t: (t["block_number"], t["tx16"], t["tx_idx"]))
     buys = [t for t in tr if t["kind"] == "buy"]; sells = [t for t in tr if t["kind"] == "sell"]
-    v = lambda L: sum(t["volume_in_usd"] for t in L)
+    usd = lambda L: sum(t["volume_in_usd"] for t in L)
+    bu, su = usd(buys), usd(sells)
+    dev = tr[0]["tx_from_address"] if tr else None          # developer proxy: sender of the earliest trade
     b0 = tr[0]["block_number"] if tr else None
-    early = [t for t in buys if t["block_number"] - b0 <= 2]
     byw = collections.Counter()
     for t in buys:
         byw[t["tx_from_address"]] += t["volume_in_usd"]
     top = sorted(byw.values(), reverse=True)
-    tot = v(buys) + v(sells)
-    return {"mint": mint, "n_trades": len(tr), "n_buys": len(buys), "n_sells": len(sells),
-            "uniq_buyers": len(byw), "uniq_sellers": len({t["tx_from_address"] for t in sells}),
-            "buy_usd": round(v(buys), 6), "sell_usd": round(v(sells), 6),
-            "imbalance": round((v(buys) - v(sells)) / tot, 6) if tot else None,
-            "early2blk_buy_share": round(v(early) / v(buys), 6) if v(buys) else None,
-            "top1_buyer_share": round(top[0] / sum(top), 6) if top and sum(top) else None,
-            "buy_size_gini": gini([t["volume_in_usd"] for t in buys]),
-            "anomalous_share": round(sum(t["is_anomalous"] for t in win) / len(win), 6) if win else None}
+    nondev_buys = [t for t in buys if t["tx_from_address"] != dev]
+
+    # tempo and timing
+    early5 = [t for t in tr if t["block_timestamp"] < t0 + 300]
+    rate_a, rate_b = len(early5) / 5, (len(tr) - len(early5)) / 10
+    ts_list = [t["block_timestamp"] for t in tr]
+    gaps = [b - a for a, b in zip(ts_list, ts_list[1:])]
+    mean_gap = div(sum(gaps), len(gaps))
+    gap_cv = div(math.sqrt(sum((g - mean_gap) ** 2 for g in gaps) / len(gaps)), mean_gap) if gaps and mean_gap else None
+
+    # price path
+    px = [(t["block_timestamp"], price(t)) for t in tr if price(t) == price(t) and price(t) > 0]
+    ret = drawup = drawdown = vol = last5 = None
+    if px:
+        first, last = px[0][1], px[-1][1]
+        ret, drawup = last / first - 1, max(p for _, p in px) / first - 1
+        peak, drawdown = first, 0.0
+        for _, p in px:
+            peak = max(peak, p); drawdown = min(drawdown, p / peak - 1)
+        lr = [math.log(b[1] / a[1]) for a, b in zip(px, px[1:])]
+        vol = math.sqrt(sum(x * x for x in lr) / len(lr)) if lr else None
+        before = [p for s, p in px if s <= T - 300]
+        last5 = last / before[-1] - 1 if before else None
+
+    # block level: sniping, bundles, flippers
+    tok_bought = sum(tokens(t) for t in buys)
+    early_tok = sum(tokens(t) for t in buys if t["block_number"] - b0 <= 2)
+    per_block = collections.defaultdict(set)
+    for t in buys:
+        per_block[t["block_number"]].add(t["tx_from_address"])
+    first_buy, first_sell = {}, {}
+    for t in tr:
+        d = first_buy if t["kind"] == "buy" else first_sell
+        d.setdefault(t["tx_from_address"], t["block_timestamp"])
+    minute1 = [t for t in buys if t["block_timestamp"] < t0 + 60]
+    flip = [t for t in minute1 if (w := t["tx_from_address"]) in first_sell and 0 <= first_sell[w] - first_buy[w] <= 60]
+
+    # developer proxy behaviour
+    dev_b = [t for t in buys if t["tx_from_address"] == dev]; dev_s = [t for t in sells if t["tx_from_address"] == dev]
+    dev_tok_b, dev_tok_s = sum(tokens(t) for t in dev_b), sum(tokens(t) for t in dev_s)
+
+    # net quote inflow in SOL (curve-fill proxy); None when no trade is quoted in SOL
+    sol = [t for t in tr if t["other_token"] == SOL]
+    net_sol = sum(t["from_token_amount"] if t["kind"] == "buy" else -t["to_token_amount"] for t in sol) if sol else None
+
+    out = {
+        "mint": mint,
+        # counts and flow
+        "n_trades": len(tr), "n_buys": len(buys), "n_sells": len(sells),
+        "uniq_buyers": len(byw), "uniq_sellers": len({t["tx_from_address"] for t in sells}),
+        "uniq_traders": len({t["tx_from_address"] for t in tr}),
+        "buy_usd": bu, "sell_usd": su, "net_usd": bu - su, "imbalance": div(bu - su, bu + su),
+        "trades_per_min_0_5": rate_a, "trades_per_min_5_15": rate_b, "accel": div(rate_b, rate_a),
+        # timing
+        "secs_to_first_trade": tr[0]["block_timestamp"] - t0 if tr else None,
+        "secs_to_first_nondev_buy": nondev_buys[0]["block_timestamp"] - t0 if nondev_buys else None,
+        "secs_since_last_trade": T - tr[-1]["block_timestamp"] if tr else None,
+        "gap_cv": gap_cv,
+        "last5_vol_share": div(usd([t for t in tr if t["block_timestamp"] > T - 300]), bu + su),
+        "anomalous_share": div(sum(t["is_anomalous"] for t in win), len(win)),
+        # trade sizes
+        "buy_usd_median": pct([t["volume_in_usd"] for t in buys], 0.5),
+        "buy_usd_p90": pct([t["volume_in_usd"] for t in buys], 0.9),
+        "max_trade_share": div(max((t["volume_in_usd"] for t in tr), default=0), bu + su),
+        "buy_size_gini": gini([t["volume_in_usd"] for t in buys]),
+        "top1_buyer_share": div(top[0], sum(top)) if top else None,
+        "top5_buyer_share": div(sum(top[:5]), sum(top)) if top else None,
+        # price path
+        "price_T": px[-1][1] if px else None, "ret_t0_T": ret, "max_drawup": drawup, "max_drawdown": drawdown,
+        "realized_vol": vol, "ret_last5": last5,
+        # block level
+        "early2blk_buy_share": div(usd([t for t in buys if t["block_number"] - b0 <= 2]), bu),
+        "early2blk_token_share": div(early_tok, tok_bought),
+        "block0_wallets": len(per_block.get(b0, ())) if tr else 0,
+        "bundle_blocks": sum(len(w) >= 3 for w in per_block.values()),
+        "max_same_block_buyers": max((len(w) for w in per_block.values()), default=0),
+        "flipper_share_min1": div(usd(flip), usd(minute1)),
+        # developer proxy
+        "dev_buys": len(dev_b), "dev_sells": len(dev_s), "dev_buy_usd": usd(dev_b), "dev_sell_usd": usd(dev_s),
+        "dev_sold": bool(dev_s), "dev_tokens_kept_share": div(dev_tok_b - dev_tok_s, dev_tok_b),
+        "active_at_T": bool(nondev_buys),
+        # graduation
+        "net_sol_in": net_sol,
+        "migrated_before_T": any(t["pool_address"] != launch_pool for t in tr) if launch_pool else None,
+    }
+    return {k: (r(v) if isinstance(v, float) else v) for k, v in out.items()}
 
 
 def build(data="data", private="private"):
     by = collections.defaultdict(list)
     for t in read_all(pathlib.Path(private) / "trades_T"):
         by[t["mint"]].append(t)
-    t0 = {r["mint"]: r["t0"] for r in read_all(pathlib.Path(data) / "trades_index", ["mint", "t0"])}
-    return sorted((feats(m, t0[m], by.get(m, [])) for m in t0), key=lambda r: r["mint"])
+    idx = {x["mint"]: x for x in read_all(pathlib.Path(data) / "trades_index", ["mint", "t0", "pool"])}
+    return sorted((feats(m, x["t0"], by.get(m, []), x["pool"]) for m, x in idx.items()), key=lambda x: x["mint"])
 
 
 if __name__ == "__main__":

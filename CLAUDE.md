@@ -17,11 +17,12 @@ Product: calibrated probabilities for every Solana token launch 15 min after bir
 - Concise replies: result, numbers vs prediction, what was logged, 3–4 options.
 
 ## Now (update every step)
-- **Day 0 (4 Dec) done**: public repo `owaisahmad870/launch-forecast` (+ private `-raw`), secrets set, CI green (tests + gitleaks), capture runs green by manual dispatch (scheduled cron not yet seen firing), K5 pass on real code, memo code signs/simulates/reads back.
-- **Running**: local backfill enumeration 4–120 h (`lt.backfill`, log `..\secretsackfill.log`); when done: commit in `data/`, `git pull --rebase`, push (never stash), then apply the 60% rule on clock hours of `pool_created_at`.
-- **Open**: K4 real send (wallet `2cTh276s6om5dxaZkLaWn4DRzxNQiTLiE4Nn1d5i8oQd` unfunded); ToS unread; governor logs but does not enforce; daily compaction job; names not screened vs rival list/X.
-- **Budget**: owner's NumerAI archiver stops when the key's monthly total passes 150k → ~350k for us; plan ≈ 17k/day to 22 Dec. Megafilter sweep cut to a 1-h window every 6 h.
-- **Next (5 Dec)**: `prereg/labels_v1.md` + mainnet memo (needs funding + approval); full §5.1 features; backfilled T-window trades; labels.
+- **Live**: capture chain on Actions (each run dispatches the next; survives cancel/failure). Governor enforces 18k/day + 30k reserve.
+- **Built**: `lt/features.py` (46 order-flow features, K5 identical hash), `lt/memo.py`, `lt/backfill.py`, `prereg/labels_v1.md` (DRAFT).
+- **Running**: local backfill enumeration to 120 h (log `../secrets/backfill.log`). When done: commit in `data/`, `git pull --rebase`, push (never stash); apply the 60% clock-hour rule; then fetch T-window trades for the backfilled sample (~35k credits, pre-register first).
+- **Critical path**: wallet `2cTh276s6om5dxaZkLaWn4DRzxNQiTLiE4Nn1d5i8oQd` funded + owner approval → self-test memo → prereg memo → only then labels.
+- **Open**: ToS unread; daily compaction; external watchdog; names vs rival list/X; snapshots (`snap_T`/`info_T`) not captured yet.
+- **Budget**: ~350k for us (owner's archiver stops at key total 150k).
 
 ## Notes map (read the summary first)
 | File | What's inside | Read when |

@@ -13,9 +13,10 @@ from . import cg
 NET = "/onchain/networks/solana"
 # Pools on these dexes are launch pools. pumpswap / meteora-damm-v2 etc. are migration
 # destinations: a token first seen there is left-censored and not in the cohort.
-LAUNCHPADS = {"pump-fun", "raydium-launchlab", "meteora-dbc", "bags-fm", "boop-fun", "moonit", "daos-fun",
-              "heaven", "stonkfun", "memefun", "printr-v2", "clanker-solana", "zora", "wavebreak",
-              "letsbonk-fun", "moonshot"}
+LAUNCHPADS = {"pump-fun", "meteora-dbc", "stonkfun", "letsbonk-fun", "raydium-launchlab", "bags-fm",
+              "moonshot", "moonit"}  # verified 4 Dec: pools on these return launchpad_details (prereg/labels_v1.md)
+DAILY_CAP = 18_000   # our own ok calls per UTC day (all jobs); the plan is <= 18k/day through 22 Dec
+RESERVE = 30_000     # never spend the key's last credits
 P = 10            # sample percent, fixed by prereg; changing it needs a new memo
 T_SEC = 900       # decision time T = t0 + 15 min
 SETTLE = 120      # fetch trades no earlier than T + 2 min (indexing lag)
@@ -150,8 +151,16 @@ def main():
     write_rows(new, data / "launches", now)
     launches += new
 
+    # Budget governor: enumeration always runs (cheap, and a gap loses launches for good); trade fetches
+    # pause when today's own calls pass the cap or the key is near empty. A pause is logged, never silent.
+    cf = data / "credits.csv"
+    today = sum(int(x["ok_calls"]) for x in csv.DictReader(cf.open())
+                if x["utc"][:10] == now_iso[:10]) if cf.exists() else 0
+    capped = today + cg.ok_calls() >= DAILY_CAP or key0["current_remaining_monthly_calls"] < RESERVE
+    if capped:
+        print(f"GOVERNOR: trade fetches paused (own calls today {today}, key remaining {key0['current_remaining_monthly_calls']})")
     n_tok = n_trades = 0
-    if not a.no_trades:
+    if not a.no_trades and not capped:
         first = {}  # token -> its earliest known pool
         for r in launches:
             if r["token"] not in first or r["pool_created_at"] < first[r["token"]]["pool_created_at"]:
@@ -185,7 +194,7 @@ def main():
                data / "receipts", now)
     key1 = cg.credits()
     append_csv(data / "credits.csv", ["utc", "job", "ok_calls", "key_total_before", "key_total_after", "key_remaining_after"],
-               [now_iso, "capture", cg.ok_calls(), key0["current_total_monthly_calls"],
+               [now_iso, "capture-capped" if capped else "capture", cg.ok_calls(), key0["current_total_monthly_calls"],
                 key1["current_total_monthly_calls"], key1["current_remaining_monthly_calls"]])
     print(f"new pools {len(new)} (new_pools {n_np}) | sampled tokens {n_tok} trades {n_trades} | ok calls {cg.ok_calls()}"
           f" | remaining {key1['current_remaining_monthly_calls']}")
