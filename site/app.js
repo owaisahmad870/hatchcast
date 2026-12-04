@@ -137,6 +137,8 @@ window.hcVerify = (btn) => verify(btn.dataset.file, btn.dataset.sha, btn.dataset
 const verifyBtn = (f) => f.memo_sig ? `<button class="btn small" data-file="${esc(f.batch_file)}" data-sha="${esc(f.batch_sha256)}" data-sig="${esc(f.memo_sig)}" onclick="hcVerify(this)">Verify in your browser</button><div class="verify-out" aria-live="polite"></div>` : "";
 const chart = (title, sub, body) => `<div class="chart"><p class="chart-title">${title}</p>${sub ? `<p class="chart-sub">${sub}</p>` : ""}${body}</div>`;
 
+// A chart that throws becomes a quiet note; the rest of the page still renders.
+const safe = (fn) => { try { return fn(); } catch (e) { console.warn("chart skipped:", e); return `<p class="muted small">This chart could not be drawn from the current data.</p>`; } };
 // ---- Quadrant chart: two measures at once, split at the average, each corner named in words ---------------------
 // pts: [{label, x, y, n, tip}]; o: {x: {name, lo, hi, avg, low, high}, y: {...}, corners: [tl, tr, bl, br], bad: "tl"|"tr"|"bl"|"br"}
 // Axes run from 0 to a clean maximum; the crossing lines sit at the all-launch average. Dot area = sample size.
@@ -255,15 +257,15 @@ const pages = {
     const prMax = niceMax(Math.max(...pr.map((r) => r.hi || r.v)));
     const padPts = f.by_launchpad.filter((p) => p.alive_2h_among_live.n >= 20);
     const allLive = { x: a.rate, y: o.y5.rate };
-    const padQuad = padPts.length >= 2 ? quad(padPts.map((p) => ({ label: PAD[p.launchpad] || p.launchpad, x: p.alive_at_minute_15.rate, y: p.alive_2h_among_live.rate, n: p.alive_2h_among_live.n,
+    const padQuad = padPts.length >= 2 ? safe(() => quad(padPts.map((p) => ({ label: PAD[p.launchpad] || p.launchpad, x: p.alive_at_minute_15.rate, y: p.alive_2h_among_live.rate, n: p.alive_2h_among_live.n,
         tip: `${PAD[p.launchpad] || p.launchpad}: ${pct(p.alive_at_minute_15.rate, 1)} still trading at 15 min; of those, ${pct(p.alive_2h_among_live.rate, 1)} still trading at 2 h (${p.alive_2h_among_live.k} of ${p.alive_2h_among_live.n}, 95% range ${range(p.alive_2h_among_live.ci95)})` })),
       { id: "pad", aria: "Launchpads by share still trading at 15 minutes and share of those still trading at 2 hours", x: { name: "still trading at 15 minutes", avg: allLive.x }, y: { name: "↑ of those, still trading at 2 hours", avg: allLive.y },
-        corners: ["Few start, more last", "Start strong and last", "Quiet and gone", "Start strong, then fade"], bad: "br", badName: "busy at first, gone by 2 hours", size: "launches graded" }) : "";
-    const riskPts = padPts.filter((p) => p.r1_among_live.n >= 20 && p.r2_among_live.n >= 20);
-    const riskQuad = riskPts.length >= 2 ? quad(riskPts.map((p) => ({ label: PAD[p.launchpad] || p.launchpad, x: p.r1_among_live.rate, y: p.r2_among_live.rate, n: p.r1_among_live.n,
+        corners: ["Few start, more last", "Start strong and last", "Quiet and gone", "Start strong, then fade"], bad: "br", badName: "busy at first, gone by 2 hours", size: "launches graded" })) : "";
+    const riskPts = padPts.filter((p) => p.r1_among_live && p.r2_among_live && p.r1_among_live.n >= 20 && p.r2_among_live.n >= 20);   // older data may lack these
+    const riskQuad = riskPts.length >= 2 ? safe(() => quad(riskPts.map((p) => ({ label: PAD[p.launchpad] || p.launchpad, x: p.r1_among_live.rate, y: p.r2_among_live.rate, n: p.r1_among_live.n,
         tip: `${PAD[p.launchpad] || p.launchpad}: ${pct(p.r1_among_live.rate, 1)} lost half or more within 2 h; ${pct(p.r2_among_live.rate, 1)} at least doubled (of ${p.r1_among_live.n} launches trading at 15 min)` })),
       { id: "risk", aria: "Launchpads by share that halved and share that doubled within 2 hours", x: { name: "lost half or more within 2 hours →", avg: o.r1.rate }, y: { name: "↑ at least doubled within 2 hours", avg: o.r2.rate },
-        corners: ["Upside, little downside", "Wild both ways", "Calm", "Mostly downside"], bad: "br", badName: "more halve than double", size: "launches measured" }) : "";
+        corners: ["Upside, little downside", "Wild both ways", "Calm", "Mostly downside"], bad: "br", badName: "more halve than double", size: "launches measured" })) : "";
     const ph = f.launches_per_hour && f.launches_per_hour.counts;
     $("#main").innerHTML = `
       <h1>${pct(1 - a.rate, 0)} of new Solana tokens fall silent within 15 minutes.</h1>
@@ -362,10 +364,10 @@ const pages = {
     const tp = t.surging.concat(t.biggest).filter((x, i, arr) => x.alive_2h.of_live_labelled >= 20 && arr.findIndex((y) => y.theme === x.theme) === i).slice(0, 12);
     const liveRate = card.facts.outcomes_among_live.y5.rate;
     const heat = (x) => Math.min(1, (x.lift_vs_own_history - 1) / 9);   // 1x its usual rate = 0, 10x or more = the right edge
-    const themeQuad = tp.length >= 2 ? quad(tp.map((x) => ({ label: x.theme, x: heat(x), y: x.alive_2h.survived / x.alive_2h.of_live_labelled, n: x.alive_2h.of_live_labelled,
+    const themeQuad = tp.length >= 2 ? safe(() => quad(tp.map((x) => ({ label: x.theme, x: heat(x), y: x.alive_2h.survived / x.alive_2h.of_live_labelled, n: x.alive_2h.of_live_labelled,
         tip: `${x.theme}: ${int(x.launches_24h)} launches in 24 h (${x.lift_vs_own_history}x its usual rate); ${x.alive_2h.survived} of ${x.alive_2h.of_live_labelled} graded launches still trading at 2 h` })),
       { id: "theme", aria: "Themes by how fast they are surging and how many of their launches last two hours", x: { name: "surging harder →  (1x to 10x its usual rate)", avg: heat({ lift_vs_own_history: 2 }), max: 1, avgLabel: "2x usual" },
-        y: { name: "↑ still trading at 2 hours", avg: liveRate }, corners: ["Steady and lasting", "Hot and lasting", "Steady and fading", "Hot air"], bad: "br", badName: "surging, but launches do not last", size: "launches graded" }) : "";
+        y: { name: "↑ still trading at 2 hours", avg: liveRate }, corners: ["Steady and lasting", "Hot and lasting", "Steady and fading", "Hot air"], bad: "br", badName: "surging, but launches do not last", size: "launches graded" })) : "";
     $("#main").innerHTML = `<h1>What Solana is launching right now.</h1>
       <p class="lede">A theme is a word in new token names. ${int(t.launches_24h)} tokens launched in the last 24 hours.</p>
       <h2>Surging</h2>
