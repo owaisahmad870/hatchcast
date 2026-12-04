@@ -5,12 +5,12 @@
  "facts": {
   "alive_at_minute_15": {
    "ci95": [
-    0.13643,
-    0.14685
+    0.1363,
+    0.14672
    ],
    "k": 2434,
-   "n": 17194,
-   "rate": 0.14156
+   "n": 17210,
+   "rate": 0.14143
   },
   "by_launchpad": [
    {
@@ -25,26 +25,26 @@
     },
     "alive_at_minute_15": {
      "ci95": [
-      0.11719,
-      0.12741
+      0.11707,
+      0.12728
      ],
      "k": 1931,
-     "n": 15801,
-     "rate": 0.12221
+     "n": 15817,
+     "rate": 0.12208
     },
-    "launches_24h": 39420,
+    "launches_24h": 39404,
     "launchpad": "pump-fun",
-    "sample_tokens": 15801
+    "sample_tokens": 15817
    },
    {
     "alive_2h_among_live": {
      "ci95": [
-      0.00737,
-      0.03455
+      0.00735,
+      0.03446
      ],
      "k": 6,
-     "n": 374,
-     "rate": 0.01604
+     "n": 375,
+     "rate": 0.016
     },
     "alive_at_minute_15": {
      "ci95": [
@@ -55,7 +55,7 @@
      "n": 619,
      "rate": 0.61874
     },
-    "launches_24h": 1969,
+    "launches_24h": 1966,
     "launchpad": "meteora-dbc",
     "sample_tokens": 619
    },
@@ -78,7 +78,7 @@
      "n": 388,
      "rate": 0.17268
     },
-    "launches_24h": 800,
+    "launches_24h": 798,
     "launchpad": "stonkfun",
     "sample_tokens": 388
    },
@@ -101,7 +101,7 @@
      "n": 181,
      "rate": 0.11602
     },
-    "launches_24h": 342,
+    "launches_24h": 341,
     "launchpad": "raydium-launchlab",
     "sample_tokens": 181
    },
@@ -195,7 +195,7 @@
     "sample_tokens": 4
    }
   ],
-  "launches_24h": 42826,
+  "launches_24h": 42804,
   "launches_per_hour": {
    "counts": [
     1140,
@@ -288,25 +288,25 @@
    },
    "y5": {
     "ci95": [
-     0.06028,
-     0.08073
+     0.06025,
+     0.0807
     ],
     "k": 167,
-    "n": 2392,
-    "rate": 0.06982
+    "n": 2393,
+    "rate": 0.06979
    },
    "y6": {
     "ci95": [
-     0.02566,
-     0.04013
+     0.02565,
+     0.04012
     ],
     "k": 74,
-    "n": 2304,
-    "rate": 0.03212
+    "n": 2305,
+    "rate": 0.0321
    }
   },
   "sample_percent": 12,
-  "sample_tokens": 17194
+  "sample_tokens": 17210
  },
  "live_tokens_since_first_batch": 20,
  "live_tokens_without_counted_forecast": 0,
@@ -500,5 +500,5 @@
   }
  },
  "typical_minutes_between_updates": 2.9,
- "updated": "2026-12-04T11:53:38Z"
+ "updated": "2026-12-04T11:56:32Z"
 }
