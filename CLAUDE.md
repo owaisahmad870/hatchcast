@@ -17,10 +17,11 @@ Product: calibrated probabilities for every Solana token launch 15 min after bir
 - Concise replies: result, numbers vs prediction, what was logged, 3–4 options.
 
 ## Now (update every step)
-- **Day 0 (4 Dec)**: capture job built and measured locally; see ledger E1–E7.
-- **Running**: `capture.yml` every 5 min (public repo Actions) → `data` branch + private raw repo.
-- **Next**: backfill enumeration ≤120 h; burner wallet + memo; 5 Dec: `prereg/labels_v1.md` + mainnet memo.
-- **Blocker for owner**: another workload on the same key (see `notes/knowledge.md`).
+- **Day 0 (4 Dec) done**: public repo `owaisahmad870/launch-forecast` (+ private `-raw`), secrets set, CI green (tests + gitleaks), capture runs green by manual dispatch (scheduled cron not yet seen firing), K5 pass on real code, memo code signs/simulates/reads back.
+- **Running**: local backfill enumeration 4–120 h (`lt.backfill`, log `..\secretsackfill.log`); when done: commit in `data/`, `git pull --rebase`, push (never stash), then apply the 60% rule on clock hours of `pool_created_at`.
+- **Open**: K4 real send (wallet `2cTh276s6om5dxaZkLaWn4DRzxNQiTLiE4Nn1d5i8oQd` unfunded); ToS unread; governor logs but does not enforce; daily compaction job; names not screened vs rival list/X.
+- **Budget**: owner's NumerAI archiver stops when the key's monthly total passes 150k → ~350k for us; plan ≈ 17k/day to 22 Dec. Megafilter sweep cut to a 1-h window every 6 h.
+- **Next (5 Dec)**: `prereg/labels_v1.md` + mainnet memo (needs funding + approval); full §5.1 features; backfilled T-window trades; labels.
 
 ## Notes map (read the summary first)
 | File | What's inside | Read when |

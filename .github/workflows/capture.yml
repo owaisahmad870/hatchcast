@@ -27,5 +27,5 @@ jobs:
       - run: python -m lt.capture
         env:
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
-      - run: python tasks.py push data private
+      - run: python tasks.py push private data
         if: always()

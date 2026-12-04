@@ -118,7 +118,7 @@ def fetch_trades(mint, t0):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sweep", action="store_true", help="force the megafilter recapture sweep (default: hourly)")
+    ap.add_argument("--sweep", action="store_true", help="force the megafilter recapture sweep (default: every 6 h)")
     ap.add_argument("--no-trades", action="store_true")
     ap.add_argument("--max-tokens", type=int, default=600, help="cap on trade fetches per run")
     ap.add_argument("--data", default="data")
@@ -136,7 +136,7 @@ def main():
     sf = data / "state.json"
     state = json.loads(sf.read_text()) if sf.exists() else {}
     iso = lambda s: dt.datetime.fromtimestamp(s, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    if a.sweep or now_s - ts(state.get("last_sweep", iso(0))) >= 3600:
+    if a.sweep or now_s - ts(state.get("last_sweep", iso(0))) >= 6 * 3600:  # audit sample: 1 h window every 6 h (budget)
         # Capture-recapture: megafilter is paged over a whole window, whatever new_pools already found.
         lo, hi = max(state.get("last_sweep", ""), iso(now_s - 3600)), iso(now_s - 300)
         seen = set()
