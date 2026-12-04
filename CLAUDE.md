@@ -17,12 +17,12 @@ Product: calibrated probabilities for every Solana token launch 15 min after bir
 - Concise replies: result, numbers vs prediction, what was logged, 3–4 options.
 
 ## Now (update every step)
-- **Live**: capture chain on Actions (each run dispatches the next; survives cancel/failure). Governor enforces 18k/day + 30k reserve.
-- **Built**: `lt/features.py` (46 order-flow features, K5 identical hash), `lt/memo.py`, `lt/backfill.py`, `prereg/labels_v1.md` (DRAFT).
-- **Running**: local backfill enumeration to 120 h (log `../secrets/backfill.log`). When done: commit in `data/`, `git pull --rebase`, push (never stash); apply the 60% clock-hour rule; then fetch T-window trades for the backfilled sample (~35k credits, pre-register first).
-- **Critical path**: wallet `2cTh276s6om5dxaZkLaWn4DRzxNQiTLiE4Nn1d5i8oQd` funded + owner approval → self-test memo → prereg memo → only then labels.
-- **Open**: ToS unread; daily compaction; external watchdog; names vs rival list/X; snapshots (`snap_T`/`info_T`) not captured yet.
-- **Budget**: ~350k for us (owner's archiver stops at key total 150k).
+- **FROZEN 4 Dec 03:42 UTC**: `prereg/labels_v1.md` (p=8, D=t0+45 min, launch-block wallets, Y1+Y2, Y3 on 2%). Never edit it; memos in `prereg/memos.md`. Labels may now be fetched.
+- **Live**: capture chain on Actions (trades at T+2 min, snap_T, info_T 2%, daily compaction, governor 18k/day + 30k reserve).
+- **Running locally**: `lt.backfill` enumeration to 120 h; `lt.backfill_trades` (72 h, p=8). Logs in `../secrets/`. When done: commit in `data/` and `private/`, `git pull --rebase`, push (never stash); apply the 60% clock-hour rule; rerun `backfill_trades` to pick up stragglers.
+- **Next**: label job (Y1 via pools/multi, Y2 via trades with early stop) for matured backfilled tokens → features parquet → baselines → Kaggle run 6 Dec → freeze 7 Dec 12:00 UTC.
+- **Open**: ToS unread; external watchdog; name pick; Vercel login; restatement check 6 Dec.
+- **Budget**: ~350k for us; p=8 plan ≈ 338k incl. one-offs.
 
 ## Notes map (read the summary first)
 | File | What's inside | Read when |
