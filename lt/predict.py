@@ -19,7 +19,7 @@ def load_model(name=None):
     raw = (ROOT / "models" / name / "model.json").read_bytes()
     m = json.loads(raw)
     m["sha256"], m["name"] = hashlib.sha256(raw).hexdigest(), name
-    m["sample"] = bool(m.get("sample", name != "v1"))
+    m["sample"] = bool(m.get("sample", False))     # only an artifact that says so is a sample
     for t in m["targets"].values():
         t["_boosters"] = [lgb.Booster(model_str=s) for s in t["boosters"]]
     return m
@@ -61,6 +61,8 @@ def score(rows, model):
             v = np.sign(v) * np.log1p(np.abs(v))
             v = np.where(np.isnan(v), np.array(bl["med"]), v)
             res[name] = sigmoid(((v - np.array(bl["mu"])) / np.array(bl["sd"])) @ np.array(bl["coef"]) + bl["intercept"])
+        if art.get("serve") == "b1r":             # the floor: this target's model did not beat the recency baseline,
+            res["p"] = res["b1r"]                 # so the baseline itself is what gets published
         out[t] = res
     return out
 
@@ -107,8 +109,10 @@ def run(data, priv, now, model=None, do_memo=True, max_age=D_SEC - T_SEC):
             start = min(start or meta["created"], meta["created"])
         if do_memo and not meta.get("memo_sig"):  # an earlier memo failed: try again (the hash is unchanged)
             path.write_text(json.dumps(send(meta), sort_keys=True))
-    sol = pathlib.Path(priv) / "context" / "sol_hourly.parquet"
-    if not sol.exists() or time.time() - sol.stat().st_mtime > 1800:
+    # Refresh the hourly SOL price when its newest point is over 65 minutes old. (Keyed on the data, not the file's
+    # modification time: a fresh checkout always looks "just modified", so the price would never refresh.)
+    newest = max((r["ts"] for r in dataset.read_all(pathlib.Path(priv) / "context")), default=0)
+    if now_s - newest > 3900:
         try:
             dataset.fetch_sol(priv, now_s)
         except Exception as e:
@@ -136,6 +140,7 @@ def run(data, priv, now, model=None, do_memo=True, max_age=D_SEC - T_SEC):
     (folder / f"{now.strftime('%H%M%S')}.jsonl").write_bytes(body)
     meta = {"batch_id": batch_id, "n": len(out), "sha256": sha, "model_sha256": model["sha256"], "model_name": model["name"],
             "sample": model["sample"], "created": now_s, "memo_sig": None, "block_time": None,
+            "served_as_baseline": sorted(t for t, a in model["targets"].items() if a.get("serve") == "b1r"),
             "memo_text": f"{'LTS' if model['sample'] else 'LT1'}|{batch_id}|{sha}|{model['sha256'][:8]}"}
     if do_memo:
         meta = send(meta)

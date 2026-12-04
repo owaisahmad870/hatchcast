@@ -54,6 +54,7 @@ def run(data, now):
         rel = path.relative_to(data).as_posix().replace(".meta.json", ".jsonl")
         for r in fc:
             rows.append({**r, "batch_id": meta["batch_id"], "block_time": meta.get("block_time"), "model_name": meta["model_name"],
+                         "created": meta.get("created", 0), "served_as_baseline": ",".join(meta.get("served_as_baseline") or []),
                          "model_sha": meta["model_sha256"][:8], "batch_file": rel, "batch_sha256": meta.get("sha256"),
                          "memo_sig": meta.get("memo_sig"), "memo_text": meta.get("memo_text")})
     first = {}
@@ -65,6 +66,7 @@ def run(data, now):
             v = g[g["valid"]]
             lag = (v["block_time"] - (v["t0"] + T_SEC)).astype(float)
             m = {"name": g["model_name"].iloc[0], "sample": bool(g["sample"].iloc[0]), "batches": int(g["batch_id"].nunique()),
+                 "first_batch_utc": int(g["created"].min()), "served_as_baseline": [x for x in g["served_as_baseline"].iloc[-1].split(",") if x],
                  "forecasts": int(len(g)), "counted": int(len(v)), "excluded_memo_after_deadline": int((g["block_time"].notna() & ~g["valid"]).sum()),
                  "memo_pending": int(g["block_time"].isna().sum()),
                  "memo_lag_seconds_after_T": {q: float(lag.quantile(p)) for q, p in (("p50", .5), ("p90", .9), ("max", 1.0))} if len(lag) else None,
@@ -87,7 +89,12 @@ def run(data, now):
     # tokens that were LIVE@T but got no counted forecast, since the first batch of any model
     feats = read_all(data / "features_T", ["mint", "t0", "secs_since_last_trade"])
     counted = set(pd.DataFrame(rows).loc[lambda d: d["block_time"].notna() & (d["block_time"] <= d["t0"] + D_SEC), "mint"]) if rows else set()
-    since = min(first.values()) if first else None
+    # the active model is the one that made the newest batch; the feed and the eligibility counts follow it alone
+    active = max(rows, key=lambda r: r["created"])["model_sha"] if rows else None
+    card["active_model"] = active
+    rows = [r for r in rows if r["model_sha"] == active]
+    counted = {r["mint"] for r in rows if r["block_time"] and r["block_time"] <= r["t0"] + D_SEC}
+    since = first.get(active)
     live_since = [f for f in feats if since is not None and f["t0"] >= since and is_live(f["secs_since_last_trade"]) and in_sample(f["mint"], 12)]
     card["live_tokens_since_first_batch"] = len(live_since)
     card["live_tokens_without_counted_forecast"] = sum(f["mint"] not in counted for f in live_since)

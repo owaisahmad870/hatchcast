@@ -71,3 +71,10 @@ def test_scorecard_counts_only_forecasts_memoed_before_the_deadline(tmp_path):
     feed = {x["mint"]: x for x in json.loads((tmp_path / "live.json").read_text())["forecasts"]}
     assert feed["a"]["counted"] and not feed["e"]["counted"] and feed["a"]["outcome"]["y5"] == 1 and feed["d"]["outcome"]["y5"] is None
     assert feed["a"]["batch_file"] == "predictions/2026-12-05/ontime.jsonl"
+
+
+def test_floor_serves_the_recency_baseline_and_sample_is_explicit(monkeypatch):
+    df, art = artifact(monkeypatch)
+    art["targets"]["y6"]["serve"] = "b1r"
+    got = predict.score(df.head(50).to_dict("records"), art)
+    assert np.allclose(got["y6"]["p"], got["y6"]["b1r"]) and not np.allclose(got["y5"]["p"], got["y5"]["b1r"])
