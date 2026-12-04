@@ -14,14 +14,15 @@ let STATE = null;   // when the data was last published and how often it usually
 
 // Live status, in words: how fresh the numbers are and when the next update is due. It ticks without reloading.
 function status() {
-  const el = $("#status");
+  const el = $("#live");
   if (!el || !STATE || !STATE.updated) return;
   const age = (Date.now() - STATE.updated) / 60000, every = STATE.every || 5, late = age > Math.max(20, 4 * every);
   const mins = (m) => m < 1 ? "under a minute" : Math.round(m) + (Math.round(m) === 1 ? " minute" : " minutes");
   const next = every - age;
-  el.innerHTML = late ? `<strong>Delayed.</strong> Last update ${mins(age)} ago; updates usually arrive every ${mins(every)}.`
-    : `<strong>Live.</strong> Updated ${mins(age)} ago. ${next > 0.5 ? "Next update in about " + mins(next) + "." : "Next update due any moment."}`;
+  el.innerHTML = late ? `<b>Delayed</b>Last update ${mins(age)} ago. Updates usually arrive every ${mins(every)}.`
+    : `<b>Live</b>Updated ${mins(age)} ago. ${next > 0.5 ? "Next in about " + mins(next) + "." : "Next update due now."}`;
   el.classList.toggle("late", late);
+  const c = $("#clock"); if (c) c.textContent = new Date().toISOString().slice(11, 16) + " UTC";
 }
 setInterval(status, 15000);
 // When new data is published the page redraws itself in place, keeping the reader's scroll position.
@@ -47,8 +48,52 @@ const LOGO = {"pump-fun": "https://coin-images.coingecko.com/coins/images/67164/
 const initials = (name) => name.replace(/[^A-Za-z ]/g, " ").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
 const label = (f) => esc(f.name || short(f.mint)) + (f.symbol ? ` <span class="muted">${esc(f.symbol)}</span>` : "");
 
-function shell(page, sample, updated) {
-  if (sample) $("#notice").innerHTML = `<p class="notice" role="note"><strong>Sample forecasts.</strong> These come from a test model, not the frozen one, and never count as results.</p>`;
+// Token avatar: a hue derived from the mint and the ticker's first letter. Never a fetched or look-alike logo.
+const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; };
+const avatar = (f, big) => `<span class="av${big ? " big" : ""}" style="background:oklch(74% 0.11 ${hue(f.mint)})" aria-hidden="true">${esc(((f.symbol || f.name || "?").match(/[\p{L}\p{N}]/u) || ["?"])[0].toUpperCase())}</span>`;
+const padIcon = (d) => LOGO[d] ? `<img class="pad-ic" src="${LOGO[d]}" alt="" loading="lazy">` : `<span class="pad-ic txt" aria-hidden="true">${esc(initials(PAD[d] || d || "?"))}</span>`;
+const ICON = {
+  chart: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 15l4-4 3 3 5-6"/></svg>`,
+  proof: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>`,
+  out: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5"/></svg>` };
+// Outbound links: pump.fun only for pump.fun launches; GeckoTerminal for every token; the forecast's memo on Solscan.
+const acts = (f, full) => `<div class="acts">${f.dex === "pump-fun" ? `<a class="act pump" href="https://pump.fun/coin/${encodeURIComponent(f.mint)}" target="_blank" rel="noopener" title="Open ${esc(f.symbol || "this token")} on pump.fun"><img src="${LOGO["pump-fun"]}" alt=""><span class="lbl">pump.fun</span></a>` : ""}
+  <a class="act" href="https://www.geckoterminal.com/solana/tokens/${encodeURIComponent(f.mint)}" target="_blank" rel="noopener" title="Price chart on GeckoTerminal">${ICON.chart}<span class="lbl">${full ? "GeckoTerminal" : "Chart"}</span></a>
+  ${f.memo_sig ? `<a class="act${full ? "" : " hide-s"}" href="https://solscan.io/tx/${encodeURIComponent(f.memo_sig)}" target="_blank" rel="noopener" title="This forecast's memo on Solana, written before the outcome" aria-label="Forecast memo on Solana">${ICON.proof}${full ? "Memo on Solana" : ""}</a>` : ""}</div>`;
+const tokCell = (f) => `<div class="tok">${avatar(f)}<div class="nm"><div><a href="t.html?mint=${encodeURIComponent(f.mint)}">${esc(f.name || short(f.mint))}</a>${f.symbol ? `<span class="sym">${esc(f.symbol)}</span>` : ""}</div>
+  <div class="sub" title="${pad(f.dex)}">${padIcon(f.dex)}<span class="hide-s">${pad(f.dex)} ·</span> ${ago(f.t0)}</div></div></div>`;
+const odds = (p, typical) => `<div class="odds"><div class="track" role="img" aria-label="chance ${pct(p)}, typical ${pct(typical)}" title="our forecast ${pct(p)}; typical for this launchpad ${pct(typical)}"><div class="fill" style="width:${w(p || 0)}%"></div>${typical != null ? `<div class="tick" style="left:calc(${w(typical)}% - 1px)"></div>` : ""}</div><strong>${pct(p)}</strong></div>`;
+const mult = (p, b) => { if (!b || p == null) return `<span class="mult">–</span>`; const m = p / b; return `<span class="mult${m >= 3 ? " hi" : ""}" title="our forecast divided by the launchpad's typical rate">${m >= 10 ? Math.round(m) : m.toFixed(1)}×</span>`; };
+// Status of the 2-hour call: open (outcome pending) with the time left, or what happened.
+const state = (f) => { const y = (f.outcome || {}).y5;
+  if (y === 1) return `<span class="tag hit">Still trading</span>`;
+  if (y === 0) return `<span class="tag miss">Gone</span>`;
+  const left = Math.round((f.t0 + 7200 - Date.now() / 1000) / 60);
+  return left > 0 ? `<span class="tag open" title="Open call: graded at the 2-hour mark">${left < 60 ? left + "m" : Math.floor(left / 60) + "h " + (left % 60) + "m"} left</span>` : `<span class="tag open" title="Past the 2-hour mark; the outcome is being measured">Grading</span>`; };
+// The forecast table used on Radar and Launches. cols: rank, mult, six, links.
+function tokenTable(fs, o = {}) {
+  if (!fs.length) return `<p class="empty">${o.empty || "No forecasts match."}</p>`;
+  return `<div class="scroll"><table class="tt"><thead><tr>${o.rank ? `<th class="rank">#</th>` : ""}<th>Token</th><th class="r"><span class="hide-s">Chance still trading at </span><span class="show-s">Chance at </span>2 h</th>${o.mult === false ? "" : `<th class="r hide-s" title="our chance divided by the launchpad's typical rate">× typical</th>`}${o.six === false ? "" : `<th class="r hide-s">At 6 h${Y6_BASELINE ? " <span title=\"served by the simple recency baseline; not yet validated\">(baseline)</span>" : ""}</th>`}<th${o.rank ? ' class="hide-s"' : ""}>Call</th><th class="r">Go to</th></tr></thead><tbody>
+    ${fs.map((f, i) => `<tr>${o.rank ? `<td class="rank">${i + 1}</td>` : ""}<td>${tokCell(f)}</td><td class="r">${odds(f.p_y5, f.b0_y5)}</td>${o.mult === false ? "" : `<td class="r hide-s">${mult(f.p_y5, f.b0_y5)}</td>`}
+      ${o.six === false ? "" : `<td class="r num hide-s">${pct(f.p_y6)}</td>`}<td${o.rank ? ' class="hide-s"' : ""}>${state(f)}${f.counted ? "" : ` <span class="tag" title="memo landed after the 45-minute deadline, so this call is not graded">not graded</span>`}</td><td>${acts(f)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+const panel = (title, sub, body, tools, foot, id) => `<section class="panel"${id ? ` id="${id}"` : ""}><div class="panel-h"><h2>${title}${sub ? ` <small>${sub}</small>` : ""}</h2>${tools || ""}</div>${body}${foot ? `<div class="panel-f">${foot}</div>` : ""}</section>`;
+
+// Top strip: the market in one line, on every page.
+function strip(card) {
+  const el = $("#strip"); if (!el || !card || !card.facts) return;
+  const f = card.facts, o = f.outcomes_among_live, ph = f.launches_per_hour && f.launches_per_hour.counts, m = (card.models || {})[card.active_model] || {};
+  const y5 = ((m.targets || {}).y5) || {};
+  el.innerHTML = `<div><span>Launches, 24 h</span><strong>${int(f.launches_24h)}</strong></div>
+    ${ph ? `<div><span>Per hour, last 48 h</span>${spark(ph)}</div><div><span>Last full hour</span><strong>${int(ph[ph.length - 1])}</strong></div>` : ""}
+    <div><span>Still trading at 15 min</span><strong>${pct(f.alive_at_minute_15.rate, 1)}<small>of launches</small></strong></div>
+    <div><span>Of those, still trading at 2 h</span><strong>${pct(o.y5.rate, 1)}</strong></div>
+    <div><span>Calls on-chain / graded</span><strong>${int(m.counted)}<small>/ ${int(y5.scored)}</small></strong></div>
+    <div class="grow"><span>Solana · UTC</span><strong class="mono" id="clock">${new Date().toISOString().slice(11, 16)} UTC</strong></div>`;
+}
+function shell(page, sample, updated, card) {
+  $("#notice").innerHTML = sample ? `<p class="notice" role="note"><strong>Sample forecasts.</strong> These come from a test model, not the frozen one, and never count as results.</p>` : "";
+  strip(card);
   status();
 }
 let Y6_BASELINE = false;   // set when the active model publishes the recency baseline as its 6-hour forecast
@@ -79,36 +124,20 @@ function spark(counts) {
   const x = (i) => 4 + (i * (W - 8)) / (n - 1), y = (v) => Hh - 5 - (v / max) * (Hh - 10);
   const pts = counts.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   return `<svg class="spark" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Launches per hour over the last 48 hours, from ${int(Math.min(...counts))} to ${int(max)}">
-    <polygon points="4,${Hh - 5} ${pts} ${W - 4},${Hh - 5}" fill="var(--accent)" opacity="0.1"/>
-    <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-    <circle cx="${x(n - 1)}" cy="${y(counts[n - 1])}" r="4" fill="var(--accent)" stroke="var(--panel)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
-}
-
-// One forecast as a meter: bar = the forecast, tick = what is typical for that launchpad. Scale is always 0 to 100%.
-const meter = (p, typical) => `<div class="mini"><div class="track" role="img" aria-label="forecast ${pct(p)}, typical ${pct(typical)}" title="forecast ${pct(p)}, typical for this launchpad ${pct(typical)}">
-  <div class="fill" style="width:${w(p || 0)}%"></div>${typical != null ? `<div class="tick" style="left:calc(${w(typical)}% - 1px)"></div>` : ""}</div><strong class="num">${pct(p)}</strong></div>`;
-
-function forecastTable(fs, n) {
-  const rows = fs.slice(0, n).map((f) => {
-    const o = f.outcome || {};
-    const out = o.y5 == null ? `<span class="tag">awaiting</span>` : o.y5 ? `<span class="tag hit">still trading</span>` : `<span class="tag miss">gone</span>`;
-    return `<tr><td><a href="t.html?mint=${encodeURIComponent(f.mint)}">${label(f)}</a><div class="muted small">${pad(f.dex)}, ${ago(f.t0)}</div></td>
-      <td>${meter(f.p_y5, f.b0_y5)}</td><td class="r num hide-s">${pct(f.p_y6)}</td><td>${out}</td>
-      <td class="r">${f.counted ? tx(f.memo_sig) : f.memo_sig ? '<span class="muted small">memo late</span>' : tx(null)}</td></tr>`;
-  }).join("");
-  return `<div class="scroll"><table><thead><tr><th>Launch</th><th>Chance still trading at 2 h</th><th class="r hide-s">At 6 h${Y6_BASELINE ? "<br><span class=\"muted\">not yet validated</span>" : ""}</th><th>Outcome at 2 h</th><th class="r">Proof</th></tr></thead><tbody>${rows}</tbody></table></div>
-    ${legend(["k-fill", "our forecast"], ["k-tick", "typical for that launchpad"])}`;
+    <polygon points="4,${Hh - 5} ${pts} ${W - 4},${Hh - 5}" fill="var(--yolk)" opacity="0.1"/>
+    <polyline points="${pts}" fill="none" stroke="var(--yolk)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="${x(n - 1)}" cy="${y(counts[n - 1])}" r="4" fill="var(--yolk)" stroke="var(--panel)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
 function reliability(bins) {
   if (!bins || !bins.length) return `<p class="muted">No graded forecasts yet. A forecast is graded two and a half hours after launch.</p>`;
   const W = 340, Hh = 320, m = 44, s = (v) => m + v * (W - m - 12), y = (v) => Hh - m - v * (Hh - m - 12);
-  const grid = [0.25, 0.5, 0.75, 1].map((v) => `<line x1="${m}" x2="${s(1)}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/>`).join("");
+  const grid = [0.25, 0.5, 0.75, 1].map((v) => `<line x1="${m}" x2="${s(1)}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`).join("");
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((v) => `<text x="${s(v)}" y="${Hh - m + 16}" text-anchor="middle">${v * 100}%</text><text x="${m - 6}" y="${y(v) + 4}" text-anchor="end">${v * 100}%</text>`).join("");
   const pts = bins.map((b) => `<line x1="${s(b.mean_forecast)}" x2="${s(b.mean_forecast)}" y1="${y(b.ci95[0])}" y2="${y(b.ci95[1])}" stroke="var(--ink)" stroke-opacity="0.55" stroke-width="2"/>
-    <circle cx="${s(b.mean_forecast)}" cy="${y(b.observed)}" r="5" fill="var(--accent)" stroke="var(--paper)" stroke-width="2"><title>We said ${pct(b.mean_forecast, 1)}; ${pct(b.observed, 1)} happened (${b.n} forecasts)</title></circle>`).join("");
-  return `<div class="two"><div><svg viewBox="0 0 ${W} ${Hh}" width="100%" style="max-width:380px" role="img" aria-label="What we forecast against what happened, by forecast band">
-    ${grid}<line x1="${m}" y1="${y(0)}" x2="${s(1)}" y2="${y(0)}" stroke="var(--rule)"/><line x1="${s(0)}" y1="${y(0)}" x2="${s(1)}" y2="${y(1)}" stroke="var(--muted)" stroke-width="1"/>
+    <circle cx="${s(b.mean_forecast)}" cy="${y(b.observed)}" r="5" fill="var(--yolk)" stroke="var(--panel)" stroke-width="2"><title>We said ${pct(b.mean_forecast, 1)}; ${pct(b.observed, 1)} happened (${b.n} forecasts)</title></circle>`).join("");
+  return `<div class="two"><div><svg class="reliab" viewBox="0 0 ${W} ${Hh}" width="100%" style="max-width:380px" role="img" aria-label="What we forecast against what happened, by forecast band">
+    ${grid}<line x1="${m}" y1="${y(0)}" x2="${s(1)}" y2="${y(0)}" stroke="var(--line)"/><line x1="${s(0)}" y1="${y(0)}" x2="${s(1)}" y2="${y(1)}" stroke="var(--muted)" stroke-width="1"/>
     ${ticks}${pts}<text x="${s(0.5)}" y="${Hh - 6}" text-anchor="middle">what we forecast</text><text x="12" y="${y(0.5)}" text-anchor="middle" transform="rotate(-90 12 ${y(0.5)})">what happened</text></svg>
     <p class="muted small">Dots on the diagonal mean the forecast was right on average. Lines show the 95% confidence range.</p></div>
     <div class="scroll"><table><thead><tr><th>We said</th><th class="r">Forecasts</th><th class="r">Happened</th></tr></thead><tbody>${bins.map((b) =>
@@ -204,7 +233,10 @@ function quad(pts, o) {
 // ---- Pulse: the live stream -------------------------------------------------------------------------------------
 const WINDOWS = [[1, "1 h"], [2, "2 h"], [6, "6 h"], [24, "24 h"]];
 const KINDS = { forecast: "Forecasts", outcome: "Outcomes", theme: "Themes", copycat: "Copycats", launchpad: "Launchpads" };
-const MARK = { forecast: "F", outcome: "O", theme: "T", copycat: "C", launchpad: "L" };
+const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const MARK = { forecast: svg(`<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>`), outcome: svg(`<path d="M5 12l5 5 9-10"/>`), theme: svg(`<path d="M4 7h16M4 12h10M4 17h13"/>`),
+  copycat: svg(`<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/>`), launchpad: svg(`<path d="M5 19c2-6 6-10 14-14"/><path d="M14 5h5v5"/>`) };
+const MISS = svg(`<path d="M6 6l12 12M18 6L6 18"/>`);
 const tok = (e) => `<a href="t.html?mint=${encodeURIComponent(e.mint)}">${esc(e.name || short(e.mint))}</a>${e.symbol ? ` <span class="muted">${esc(e.symbol)}</span>` : ""}`;
 const themeTags = (e) => (e.themes || []).map((t) => `<a class="chip" href="themes.html">${esc(t)}</a>`).join("");
 function message(e) {
@@ -213,6 +245,8 @@ function message(e) {
     head = `${tok(e)} on ${pad(e.dex)}: <strong>${pct(e.p)}</strong> chance of still trading at 2 h`;
     body = `Typical for ${pad(e.dex)} is ${pct(e.typical)}.${e.p >= 3 * (e.typical || 1) ? " Well above typical." : ""}`;
     meta.push(`<a href="https://solscan.io/tx/${esc(e.sig)}" target="_blank" rel="noopener">memo on Solana</a>`);
+    if (e.dex === "pump-fun") meta.push(`<a href="https://pump.fun/coin/${encodeURIComponent(e.mint)}" target="_blank" rel="noopener">pump.fun</a>`);
+    meta.push(`<a href="https://www.geckoterminal.com/solana/tokens/${encodeURIComponent(e.mint)}" target="_blank" rel="noopener">chart</a>`);
   } else if (e.kind === "outcome") {
     head = e.hit ? `${tok(e)} is still trading 2 h after launch` : `${tok(e)} stopped trading within 2 h`;
     body = `We said ${pct(e.p)}. In the hour before the 2 h mark: ${int(e.wallets)} wallets, $${int(e.usd)} of volume.`;
@@ -225,7 +259,7 @@ function message(e) {
     head = `${pad(e.dex)} took <strong>${pct(e.share_1h, 0)}</strong> of launches in the last hour`;
     body = `${int(e.launches_1h)} launches. Its share over the day before was ${pct(e.share_day, 0)}.`;
   }
-  return `<li class="msg k-${e.kind}" data-id="${esc(e.id)}"><span class="mark" aria-hidden="true">${MARK[e.kind]}</span>
+  return `<li class="msg k-${e.kind}${e.kind === "outcome" && !e.hit ? " miss" : ""}" data-id="${esc(e.id)}"><span class="mark" aria-hidden="true">${e.kind === "outcome" && !e.hit ? MISS : MARK[e.kind]}</span>
     <div class="msg-main"><div class="msg-head">${head}</div>${body ? `<div class="msg-body">${body}</div>` : ""}
     <div class="msg-meta"><time datetime="${new Date(e.ts * 1000).toISOString()}" title="${utc(e.ts)}">${ago(e.ts)}</time>${e.dex && e.kind !== "launchpad" ? `<span>${pad(e.dex)}</span>` : ""}${themeTags(e)}${meta.join("")}</div></div></li>`;
 }
@@ -255,87 +289,120 @@ function pulse(feed, el, opts) {
   render();
 }
 
+const DEF = `"Still trading" means at least 5 different wallets and $500 of volume in the hour before the mark. It does not mean the price went up. Not financial advice.`;
+const SORTS = { odds: [(a, b) => b.p_y5 - a.p_y5, "Highest chance"], edge: [(a, b) => b.p_y5 / (b.b0_y5 || 1) - a.p_y5 / (a.b0_y5 || 1), "Most above typical"], new: [(a, b) => b.t0 - a.t0, "Newest"] };
+const segBtns = (opts, cur, key) => `<div class="seg" role="group">${opts.map(([v, t]) => `<button type="button" data-${key}="${v}" aria-pressed="${v === cur}">${t}</button>`).join("")}</div>`;
+
 const pages = {
   async index() {
     const [card, themes, live, feed] = await Promise.all([get("scorecard.json"), get("themes.json").catch(() => null), get("live.json").catch(() => ({ forecasts: [] })), get("feed.json").catch(() => null)]);
-    shell("index", isSample(card), card.updated);
+    shell("index", isSample(card), card.updated, card);
     const f = card.facts, o = f.outcomes_among_live, a = f.alive_at_minute_15, s5 = card.silent_tokens.y5, s6 = card.silent_tokens.y6;
-    const all = (liveRate, silent) => 1000 * (a.rate * (liveRate || 0) + (1 - a.rate) * ((silent && silent.rate) || 0));
-    const at15 = 1000 * a.rate, at2 = all(o.y5.rate, s5), at6 = all(o.y6.rate, s6);
-    const funnel = barlist([
-      { name: "Launched", v: 1000, text: "1,000", tip: "1,000 launches" },
-      { name: "Trading at 15 min", v: at15, text: int(at15), small: `${int(a.k)} of ${int(a.n)} sampled`, tip: `${pct(a.rate, 1)} of sampled launches had a trade in minutes 10 to 15` },
-      { name: "Trading at 2 h", v: at2, text: at2.toFixed(0), small: `${int(o.y5.k + s5.survived)} seen`, tip: `About ${at2.toFixed(1)} per 1,000: ${pct(o.y5.rate, 1)} of those alive at minute 15, plus ${pct(s5.rate, 2)} of the silent ones` },
-      { name: "Trading at 6 h", v: at6, text: at6.toFixed(0), small: `${int(o.y6.k + s6.survived)} seen`, tip: `About ${at6.toFixed(1)} per 1,000` }], 1000);
+    const now = Date.now() / 1000, all = live.forecasts;
+    const open = all.filter((x) => x.outcome.y5 == null && x.t0 + 7200 > now);   // still before its 2-hour mark
+    const resolved = all.filter((x) => x.outcome.y5 != null).sort((x, y) => y.t0 - x.t0);
+    // the record in plain words, from the published calls themselves (counts shown, nothing estimated)
+    const band = (lo, hi) => { const g = resolved.filter((x) => x.counted && x.p_y5 >= lo && x.p_y5 < hi); return { n: g.length, k: g.filter((x) => x.outcome.y5 === 1).length }; };
+    const hiB = band(0.2, 1.01), loB = band(0, 0.05);
+    const record = hiB.n >= 5 && loB.n >= 5 ? `<div class="kpis">
+        <div><span>Calls at 20% or more</span><strong>${pct(hiB.k / hiB.n, 0)}</strong><small>${hiB.k} of ${hiB.n} still trading at 2 h</small></div>
+        <div><span>Calls under 5%</span><strong>${pct(loB.k / loB.n, 1)}</strong><small>${loB.k} of ${loB.n} still trading at 2 h</small></div>
+        <div><span>All live launches</span><strong>${pct(o.y5.rate, 1)}</strong><small>${int(o.y5.k)} of ${int(o.y5.n)}, the base rate</small></div>
+        <div><span>Each call</span><strong>On-chain</strong><small>memo'd before its outcome</small></div></div>` : "";
+    // funnel and price outcomes
+    const all1k = (liveRate, silent) => 1000 * (a.rate * (liveRate || 0) + (1 - a.rate) * ((silent && silent.rate) || 0));
+    const at15 = 1000 * a.rate, at2 = all1k(o.y5.rate, s5), at6 = all1k(o.y6.rate, s6);
+    const fate = `<div class="kpis"><div><span>Launched</span><strong>1,000</strong><small>every launch counted</small></div>
+      <div><span>Trading at 15 min</span><strong>${int(at15)}</strong><small>${int(a.k)} of ${int(a.n)} sampled</small></div>
+      <div><span>Trading at 2 h</span><strong>${at2.toFixed(0)}</strong><small>${int(o.y5.k + s5.survived)} seen</small></div>
+      <div><span>Trading at 6 h</span><strong>${at6.toFixed(0)}</strong><small>${int(o.y6.k + s6.survived)} seen</small></div></div>`;
     const pr = [rateRow("Lost half or more", o.r1, "within 2 hours"), rateRow("Fell 90% or more", o.r1b, "within 2 hours"), rateRow("At least doubled", o.r2, "at some point in 2 hours"), rateRow("Tripled, then gave back over half", o.r3, "within 6 hours")];
     const prMax = niceMax(Math.max(...pr.map((r) => r.hi || r.v)));
+    // launchpad quadrants
     const padPts = f.by_launchpad.filter((p) => p.alive_2h_among_live.n >= 20);
-    const allLive = { x: a.rate, y: o.y5.rate };
     const padQuad = padPts.length >= 2 ? safe(() => quad(padPts.map((p) => ({ label: PAD[p.launchpad] || p.launchpad, logo: LOGO[p.launchpad], x: p.alive_at_minute_15.rate, y: p.alive_2h_among_live.rate, n: p.alive_2h_among_live.n,
         tip: `${PAD[p.launchpad] || p.launchpad}: ${pct(p.alive_at_minute_15.rate, 1)} still trading at 15 min; of those, ${pct(p.alive_2h_among_live.rate, 1)} still trading at 2 h (${p.alive_2h_among_live.k} of ${p.alive_2h_among_live.n}, 95% range ${range(p.alive_2h_among_live.ci95)})` })),
-      { id: "pad", aria: "Launchpads by share still trading at 15 minutes and share of those still trading at 2 hours", x: { name: "still trading at 15 minutes", avg: allLive.x }, y: { name: "↑ of those, still trading at 2 hours", avg: allLive.y },
+      { id: "pad", aria: "Launchpads by share still trading at 15 minutes and share of those still trading at 2 hours", x: { name: "still trading at 15 minutes →", avg: a.rate }, y: { name: "↑ of those, still trading at 2 hours", avg: o.y5.rate },
         corners: ["Few start, more last", "Start strong and last", "Quiet and gone", "Start strong, then fade"], bad: "br", badName: "busy at first, gone by 2 hours", size: "launches graded" })) : "";
     const riskPts = padPts.filter((p) => p.r1_among_live && p.r2_among_live && p.r1_among_live.n >= 20 && p.r2_among_live.n >= 20);   // older data may lack these
     const riskQuad = riskPts.length >= 2 ? safe(() => quad(riskPts.map((p) => ({ label: PAD[p.launchpad] || p.launchpad, logo: LOGO[p.launchpad], x: p.r1_among_live.rate, y: p.r2_among_live.rate, n: p.r1_among_live.n,
         tip: `${PAD[p.launchpad] || p.launchpad}: ${pct(p.r1_among_live.rate, 1)} lost half or more within 2 h; ${pct(p.r2_among_live.rate, 1)} at least doubled (of ${p.r1_among_live.n} launches trading at 15 min)` })),
       { id: "risk", aria: "Launchpads by share that halved and share that doubled within 2 hours", x: { name: "lost half or more within 2 hours →", avg: o.r1.rate }, y: { name: "↑ at least doubled within 2 hours", avg: o.r2.rate },
         corners: ["Upside, little downside", "Wild both ways", "Calm", "Mostly downside"], bad: "br", badName: "more halve than double", size: "launches measured" })) : "";
-    const ph = f.launches_per_hour && f.launches_per_hour.counts;
+    // right column: narratives and launchpads
+    const surging = themes ? themes.surging.slice(0, 6) : [];
+    const nar = surging.length ? `<ul class="nar">${surging.map((t) => `<li><div class="w"><span>${esc(t.theme)}</span><span class="tag state-${esc(t.state)}">${esc(t.state)}</span></div>
+        <div class="x">${t.launches_prior_72h ? Math.round(t.lift_vs_own_history) + "×" : "new"}<div class="n">${int(t.launches_24h)} launches</div></div>
+        <div class="ex">${esc(t.examples.slice(0, 3).join(" · "))}</div></li>`).join("")}</ul>` : `<p class="empty">No word is running at twice its usual rate right now.</p>`;
+    const pads = f.by_launchpad.slice(0, 6);
+    const padTable = `<div class="scroll"><table class="tt"><thead><tr><th>Launchpad</th><th class="r">24 h</th><th class="r">At 15 min</th><th class="r">Then 2 h</th></tr></thead><tbody>${pads.map((p) =>
+      `<tr><td><span class="tok">${padIcon(p.launchpad)}${pad(p.launchpad)}</span></td><td class="r">${int(p.launches_24h)}</td><td class="r">${pct(p.alive_at_minute_15.rate, 1)}</td>
+       <td class="r" title="${p.alive_2h_among_live.k} of ${p.alive_2h_among_live.n} graded">${p.alive_2h_among_live.n >= 20 ? pct(p.alive_2h_among_live.rate, 1) : `<span class="muted">${p.alive_2h_among_live.n ? "few" : "–"}</span>`}</td></tr>`).join("")}</tbody></table></div>`;
+
+    const q = new URLSearchParams(location.search);
+    let sort = SORTS[q.get("sort")] ? q.get("sort") : "odds";
     $("#main").innerHTML = `
-      <h1>${pct(1 - a.rate, 0)} of new Solana tokens fall silent within 15 minutes.</h1>
-      <p class="lede">We forecast which of the rest survive, and fingerprint every forecast on Solana before the answer exists.</p>
-      <div class="actions"><a class="btn primary" href="live.html">See live forecasts</a><a class="btn" href="scorecard.html#verify">Verify one on Solana</a></div>
-      <div class="two" style="margin-top:26px">
-        <div class="panel">${chart("Out of every 1,000 launches", "How many are still trading as time passes.", funnel)}</div>
-        <div class="stat panel"><div class="value">${int(f.launches_24h)}</div><div class="label">tokens launched on Solana launchpads in the last 24 hours</div>
-          ${ph ? spark(ph) + `<div class="src">Launches per hour over 48 hours. Latest ${int(ph[ph.length - 1])}, peak ${int(Math.max(...ph))}.</div>` : ""}</div>
+      <div class="page-h"><div><h1>Hot Solana launches, ranked by our odds</h1>
+        <p class="lede">Fresh tokens still trading 15 minutes after launch, ranked by our chance they are still trading at 2 hours. Every call is written to Solana before the answer exists.</p></div>
+        <div style="display:flex;gap:8px"><a class="btn" href="scorecard.html">${ICON.proof}See the record</a><a class="btn primary" href="live.html">All launches</a></div></div>
+      <div class="grid home">
+        <div class="stack">
+          ${panel("Hot now", `${open.length} open calls`, `<div id="hot"></div>`, `<div id="sort"></div>`, `<span>${DEF}</span><a href="live.html">All ${all.length} recent calls →</a>`)}
+          ${panel("Just resolved", "what happened 2 hours after launch", tokenTable(resolved.slice(0, 8), { mult: false, six: false, empty: "No call has reached its 2-hour mark yet." }) + record, "", `<span>Late memos are shown but never graded.</span><a href="scorecard.html">Full scorecard →</a>`)}
+        </div>
+        <div class="stack">
+          ${panel("Narratives heating up", "words in new token names", nar, "", `<span>×: last 24 h against its usual day</span><a href="themes.html">All narratives →</a>`)}
+          <section class="panel pulse" id="pulse-mini"></section>
+          ${panel("Launchpads", "who lasts", padTable, "", `<span>Then 2 h: of those trading at 15 min</span>`)}
+        </div>
       </div>
-      <p class="note">"Still trading" means at least 5 different wallets and $500 of volume in the hour before the mark. A market still exists; it does not mean the price went up.</p>
-      <h2>If it is still trading at minute 15, what happens to the price?</h2>
-      ${o.r1.n ? chart("Share of launches alive at minute 15", `Measured from one-minute prices. Scale: 0 to ${pct(prMax, 0)}.`, barlist(pr, prMax, true) + legend(CI)) : `<p class="muted">Price outcomes are being measured; first results appear within hours.</p>`}
-      <h2>Which launchpads last?</h2>
-      ${padQuad ? `<p class="chart-sub">Each mark is a launchpad. Right means more of its launches are still trading 15 minutes in; up means more of those are still trading at 2 hours. Lines cross at the average.</p>${padQuad}` : `<p class="muted">Not enough graded launches yet.</p>`}
-      ${riskQuad ? `<h2>Where prices go after minute 15</h2><p class="chart-sub">Among launches still trading at 15 minutes, by launchpad. Right: more lost half their price within 2 hours. Up: more at least doubled.</p>${riskQuad}` : ""}
-      ${themes && themes.surging.length ? `<h2>What is surging</h2>${chart("Launches in the last 24 hours, by word in the token name", `Words running at twice their usual rate or more. <a href="themes.html">All themes</a>`,
-        barlist(themes.surging.slice(0, 5).map((t) => ({ name: `<strong>${esc(t.theme)}</strong>`, sub: esc(t.examples.slice(0, 2).join(", ")), v: t.launches_24h, tick: t.launches_prior_72h / 3, text: int(t.launches_24h),
-          small: `usually ${int(t.launches_prior_72h / 3)} a day`, tip: `${int(t.launches_24h)} launches in 24 h; ${int(t.launches_prior_72h / 3)} a day over the 3 days before` })), Math.max(...themes.surging.slice(0, 5).map((t) => t.launches_24h)), true) + legend(["k-tick", "its usual day"]))}` : ""}
-      <h2>Pulse</h2><section class="pulse" id="pulse-mini"></section>
-      <h2>Latest forecasts</h2>${live.forecasts.length ? forecastTable(live.forecasts, 6) + `<p><a href="live.html">All recent forecasts</a></p>` : `<p class="muted">No forecasts yet.</p>`}`;
-    if (feed) pulse(feed, $("#pulse-mini"), { w: 2, compact: true, limit: 6 });
+      <div class="section">${panel("Out of every 1,000 launches", "how many are still trading as time passes", fate)}</div>
+      <div class="grid halves section">
+        ${padQuad ? panel("Which launchpads last", "lines cross at the average", `<div class="panel-b">${padQuad}</div>`) : ""}
+        ${riskQuad ? panel("Where prices go after minute 15", "among launches still trading at 15 minutes", `<div class="panel-b">${riskQuad}</div>`) : ""}
+      </div>
+      ${o.r1.n ? `<div class="section">${panel("Price paths of live launches", `measured from one-minute prices, scale 0 to ${pct(prMax, 0)}`, `<div class="panel-b">${barlist(pr, prMax, true) + legend(CI)}</div>`)}</div>` : ""}`;
+    const drawHot = () => {
+      $("#hot").innerHTML = tokenTable(open.slice().sort(SORTS[sort][0]).slice(0, 12), { rank: true, six: false, empty: "No open calls right now. New launches are forecast 15 minutes after they start trading." });
+      $("#sort").innerHTML = segBtns(Object.entries(SORTS).map(([k, v]) => [k, v[1]]), sort, "sort");
+      $("#sort").querySelectorAll("[data-sort]").forEach((b) => b.onclick = () => { sort = b.dataset.sort; history.replaceState(null, "", location.pathname + (sort === "odds" ? "" : "?sort=" + sort)); drawHot(); });
+    };
+    drawHot();
+    if (feed) pulse(feed, $("#pulse-mini"), { w: 2, compact: true, limit: 6 }); else $("#pulse-mini").remove();
   },
   async pulse() {
     const [card, feed] = await Promise.all([get("scorecard.json"), get("feed.json")]);
-    shell("pulse", isSample(card), feed.updated);
-    $("#main").innerHTML = `<h1>What just happened on Solana launchpads.</h1>
-      <p class="lede">Forecasts as they go on-chain, outcomes as they are measured, themes and copycat names as they surge. Updated every few minutes.</p><section class="pulse" id="pulse"></section>`;
+    shell("pulse", isSample(card), feed.updated, card);
+    $("#main").innerHTML = `<div class="page-h"><div><h1>Pulse</h1><p class="lede">What just happened on Solana launchpads: calls as they land on-chain, outcomes as they are measured, narratives and copycat names as they surge.</p></div></div>
+      <section class="panel pulse" id="pulse"></section>`;
     pulse(feed, $("#pulse"), { w: 2 });
   },
   async live() {
     const [card, live] = await Promise.all([get("scorecard.json"), get("live.json")]);
-    shell("live", isSample(card), live.updated);
+    shell("live", isSample(card), live.updated, card);
     const q = new URLSearchParams(location.search), all = live.forecasts;
     const pads = [...new Set(all.map((f) => f.dex))].sort();
     const opt = (v, t, cur) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(t)}</option>`;
     const f0 = { pad: q.get("pad") || "", band: q.get("band") || "", out: q.get("out") || "", find: q.get("find") || "" };
-    $("#main").innerHTML = `<h1>Launches still trading at minute 15, and their odds.</h1>
-      <p class="lede">Each bar is our forecast, made 15 minutes after launch. The mark shows what is typical for that launchpad.</p>
-      <form class="filters" id="filters" role="search" aria-label="Filter forecasts" onsubmit="return false">
+    $("#main").innerHTML = `<div class="page-h"><div><h1>Launches</h1><p class="lede">Every recent call: launches still trading 15 minutes in, our chance they are still trading at 2 and 6 hours, and what happened.</p></div></div>
+      <section class="panel">
+      <form class="filters" id="filters" role="search" aria-label="Filter calls" onsubmit="return false">
         <label>Launchpad<select name="pad">${opt("", "All", f0.pad)}${pads.map((d) => opt(d, PAD[d] || d, f0.pad)).join("")}</select></label>
         <label>Chance at 2 h<select name="band">${opt("", "Any", f0.band)}${opt("5", "5% or more", f0.band)}${opt("20", "20% or more", f0.band)}${opt("50", "50% or more", f0.band)}</select></label>
-        <label>Outcome<select name="out">${opt("", "Any", f0.out)}${opt("awaiting", "Awaiting", f0.out)}${opt("alive", "Still trading", f0.out)}${opt("gone", "Gone", f0.out)}</select></label>
-        <label>Name<input name="find" type="search" value="${esc(f0.find)}" placeholder="Name or symbol" autocomplete="off"></label>
-        <button class="btn small" type="reset">Clear</button>
+        <label>Call<select name="out">${opt("", "Any", f0.out)}${opt("awaiting", "Open", f0.out)}${opt("alive", "Still trading", f0.out)}${opt("gone", "Gone", f0.out)}</select></label>
+        <label>Name<input name="find" type="search" value="${esc(f0.find)}" placeholder="Name, symbol or address" autocomplete="off"></label>
+        <button class="btn small" type="reset">Clear</button><span class="muted small" id="count" aria-live="polite" style="margin-left:auto;align-self:center"></span>
       </form>
-      <p class="muted small" id="count" aria-live="polite"></p><div id="table"></div>
-      <p class="muted small">Latest ${all.length} forecasts, from a 12% sample of launches. Proof links each Solana memo; only forecasts memo'd within 45 minutes of launch are graded.</p>`;
+      <div id="table"></div>
+      <div class="panel-f"><span>${DEF}</span><span>Latest ${all.length} calls, from a 12% sample of launches. Only calls memo'd within 45 minutes of launch are graded.</span></div></section>`;
     const form = $("#filters");
     const draw = () => {
       const v = Object.fromEntries(new FormData(form)), needle = v.find.trim().toLowerCase();
       const rows = all.filter((f) => (!v.pad || f.dex === v.pad) && (!v.band || (f.p_y5 || 0) >= v.band / 100)
         && (!v.out || (v.out === "awaiting" ? f.outcome.y5 == null : v.out === "alive" ? f.outcome.y5 === 1 : f.outcome.y5 === 0))
         && (!needle || `${f.name || ""} ${f.symbol || ""} ${f.mint}`.toLowerCase().includes(needle)));
-      $("#table").innerHTML = rows.length ? forecastTable(rows, 300) : `<p class="muted">No forecast matches these filters.</p>`;
-      $("#count").textContent = rows.length === all.length ? `${all.length} forecasts` : `${rows.length} of ${all.length} forecasts`;
+      $("#table").innerHTML = tokenTable(rows, { empty: "No call matches these filters." });
+      $("#count").textContent = rows.length === all.length ? `${all.length} calls` : `${rows.length} of ${all.length} calls`;
       const u = new URLSearchParams(Object.entries(v).filter(([, x]) => x)); history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : ""));
     };
     form.addEventListener("input", draw);
@@ -344,36 +411,37 @@ const pages = {
   },
   async scorecard() {
     const [card, live] = await Promise.all([get("scorecard.json"), get("live.json").catch(() => ({ forecasts: [] }))]);
-    shell("scorecard", isSample(card), card.updated);
+    shell("scorecard", isSample(card), card.updated, card);
     const skill = (a) => { const B = [["b0", "Launchpad base rate"], ["b1", "Simple model"], ["b1r", "Model that knows recency"]];
       const rows = B.map(([b, n]) => { const v = a["brier_skill_vs_" + b], c = a.ci95["brier_skill_vs_" + b];
         return { name: n, v: Math.max(0, v), lo: Math.max(0, c[0]), hi: Math.max(0, c[1]), text: (v >= 0 ? "+" : "") + v.toFixed(3), small: `${c[0].toFixed(3)} to ${c[1].toFixed(3)}`, dim: c[0] <= 0,
                  tip: `Brier skill ${v.toFixed(3)} against ${n.toLowerCase()}, 95% confidence range ${c[0].toFixed(3)} to ${c[1].toFixed(3)}` }; });
       return chart("How much better than each baseline", "Brier skill: 0 is no better than the baseline, 1 is perfect. Grey means the range includes zero.", barlist(rows, niceMax(Math.max(0.1, ...rows.map((r) => r.hi))), true) + legend(CI, ["k-dim", "not clearly above zero"])); };
-    const model = ([sha, v]) => `<h2>Model ${esc(sha)} ${v.sample ? '<span class="tag">sample</span>' : ""}</h2>
-      ${chart("Forecasts made, and how many count", "A forecast counts only if its Solana memo landed within 45 minutes of launch.", barlist([
+    const model = ([sha, v]) => panel(`Model ${esc(sha)}`, v.sample ? "sample, never counted" : sha === card.active_model ? "active" : "retired", `<div class="panel-b">
+      ${chart("Calls made, and how many count", "A call counts only if its Solana memo landed within 45 minutes of launch.", barlist([
         { name: "Made", v: v.forecasts, text: int(v.forecasts), small: `${int(v.batches)} batches`, tip: `${int(v.forecasts)} forecasts in ${int(v.batches)} batches` },
-        { name: "Counted", v: v.counted, text: int(v.counted), small: v.memo_lag_seconds_after_T ? `memo typically ${Math.round(v.memo_lag_seconds_after_T.p50 / 60)} min after forecast` : "", tip: `${int(v.counted)} memo'd before the deadline` },
+        { name: "Counted", v: v.counted, text: int(v.counted), small: v.memo_lag_seconds_after_T ? `memo typically ${Math.round(v.memo_lag_seconds_after_T.p50 / 60)} min after the call` : "", tip: `${int(v.counted)} memo'd before the deadline` },
         { name: "Excluded", v: v.excluded_memo_after_deadline + v.memo_pending, dim: true, text: int(v.excluded_memo_after_deadline + v.memo_pending), small: `${int(v.excluded_memo_after_deadline)} late, ${int(v.memo_pending)} pending`, tip: "memo after the deadline, or not yet confirmed" }], Math.max(v.forecasts, 1)))}
       ${[["y5", "Still trading at 2 hours"], ["y6", "Still trading at 6 hours"]].map(([t, title]) => { const x = v.targets[t], a = x.all || {};
         return `<h3>${title}</h3><p class="muted small">${int(x.scored)} graded, ${int(x.positives)} still trading, ${int(x.awaiting_outcome)} awaiting their outcome.${x.degraded ? ' <strong>Degraded: 7-day skill is no longer clearly above zero, or calibration left the 0.8 to 1.2 band.</strong>' : ""}</p>
-        ${a.ci95 ? skill(a) + `<p class="muted small">Calibration slope ${a.calibration_slope.toFixed(2)} (1.00 is perfect; the bar is 0.80 to 1.20). ${a.n_blocks} six-hour blocks behind the ranges. ${a.passes_bar ? "Meets the pre-registered bar." : "Does not meet the pre-registered bar."}</p>` : `<p class="muted small">${esc(a.note || "Not enough graded forecasts to measure skill yet.")}</p>`}
-        ${reliability(x.reliability)}`; }).join("")}`;
+        ${a.ci95 ? skill(a) + `<p class="muted small">Calibration slope ${a.calibration_slope.toFixed(2)} (1.00 is perfect; the bar is 0.80 to 1.20). ${a.n_blocks} six-hour blocks behind the ranges. ${a.passes_bar ? "Meets the pre-registered bar." : "Does not meet the pre-registered bar."}</p>` : `<p class="muted small">${esc(a.note || "Not enough graded calls to measure skill yet.")}</p>`}
+        ${reliability(x.reliability)}`; }).join("")}</div>`);
     const seen = new Set(), batches = live.forecasts.filter((f) => f.memo_sig && !seen.has(f.batch_id) && seen.add(f.batch_id)).slice(0, 25);
-    $("#main").innerHTML = `<h1>The report card.</h1>
-      <p class="lede">Every forecast is hashed into a Solana memo before its outcome exists. Late ones are counted and shown, never graded.</p>
-      <p class="muted small">${int(card.live_tokens_since_first_batch)} launches were eligible for a forecast since the first batch; ${int(card.live_tokens_without_counted_forecast)} got none that counts.</p>
-      ${Object.entries(card.models).map(model).join("") || `<p class="muted">No forecasts have been made yet.</p>`}
-      <h2 id="verify">Verify a batch yourself</h2>
-      <p>Your browser downloads the batch file, hashes it, then reads the memo straight from Solana. Nothing on this page is trusted for the check.</p>
-      <div class="scroll"><table><thead><tr><th>Batch</th><th>Memo landed</th><th>Check</th></tr></thead><tbody>${batches.map((f) => `<tr><td class="num">${esc(f.batch_id)}<div class="mono muted">${esc((f.batch_sha256 || "").slice(0, 20))}…</div></td><td class="num small">${f.block_time ? utc(f.block_time) : "–"}<div>${tx(f.memo_sig)}</div></td><td>${verifyBtn(f)}</td></tr>`).join("")}</tbody></table></div>`;
+    const models = Object.entries(card.models).sort(([a], [b]) => (b === card.active_model) - (a === card.active_model));
+    $("#main").innerHTML = `<div class="page-h"><div><h1>Proof: every call, graded in public</h1>
+        <p class="lede">Every batch of calls is hashed into a Solana memo before its outcome exists. Late ones are counted and shown, never graded.</p></div>
+        <a class="btn primary" href="#verify">Verify a batch yourself</a></div>
+      <p class="muted small">${int(card.live_tokens_since_first_batch)} launches were eligible for a call since the active model's first batch; ${int(card.live_tokens_without_counted_forecast)} got none that counts.</p>
+      <div class="stack">${models.map(model).join("") || `<p class="empty">No calls have been made yet.</p>`}
+      ${panel("Verify a batch yourself", "nothing on this page is trusted for the check", `<p class="panel-b" style="margin:0">Your browser downloads the batch file, hashes it, then reads the memo straight from Solana.</p>
+        <div class="scroll"><table class="tt"><thead><tr><th>Batch</th><th>Memo landed</th><th>Check</th></tr></thead><tbody>${batches.map((f) => `<tr><td class="num">${esc(f.batch_id)}<div class="mono muted">${esc((f.batch_sha256 || "").slice(0, 20))}…</div></td><td class="num small">${f.block_time ? utc(f.block_time) : "–"}<div>${tx(f.memo_sig)}</div></td><td>${verifyBtn(f)}</td></tr>`).join("")}</tbody></table></div>`, "", "", "verify")}</div>`;
     if (location.hash === "#verify") document.getElementById("verify").scrollIntoView();
   },
   async themes() {
     const [card, t] = await Promise.all([get("scorecard.json"), get("themes.json")]);
-    shell("themes", false, t.updated);
+    shell("themes", false, t.updated, card);
     const surge = (list) => barlist(list.map((x) => ({ name: `<strong>${esc(x.theme)}</strong> <span class="tag state-${esc(x.state)}">${esc(x.state)}</span>`, sub: esc(x.examples.slice(0, 2).join(", ")),
-      v: x.launches_24h, tick: x.launches_prior_72h / 3, text: int(x.launches_24h), small: `usually ${int(x.launches_prior_72h / 3)} a day`,
+      v: x.launches_24h, tick: x.launches_prior_72h / 3, text: int(x.launches_24h), small: x.launches_prior_72h ? `usually ${int(x.launches_prior_72h / 3)} a day` : "new word",
       tip: `${int(x.launches_24h)} launches in 24 h; ${int(x.launches_prior_72h / 3)} a day over the 3 days before; ${int(x.launches_1h)} in the last hour` })), Math.max(...list.map((x) => x.launches_24h), 1), true);
     const tp = t.surging.concat(t.biggest).filter((x, i, arr) => x.alive_2h.of_live_labelled >= 20 && arr.findIndex((y) => y.theme === x.theme) === i).slice(0, 12);
     const liveRate = card.facts.outcomes_among_live.y5.rate;
@@ -382,40 +450,46 @@ const pages = {
         tip: `${x.theme}: ${int(x.launches_24h)} launches in 24 h (${x.lift_vs_own_history}x its usual rate); ${x.alive_2h.survived} of ${x.alive_2h.of_live_labelled} graded launches still trading at 2 h` })),
       { id: "theme", marker: "pill", aria: "Themes by how fast they are surging and how many of their launches last two hours", x: { name: "surging harder →  (1x to 10x its usual rate)", avg: heat({ lift_vs_own_history: 2 }), max: 1, avgLabel: "2x usual" },
         y: { name: "↑ still trading at 2 hours", avg: liveRate }, corners: ["Steady and lasting", "Hot and lasting", "Steady and fading", "Hot air"], bad: "br", badName: "surging, but launches do not last", size: "launches graded" })) : "";
-    $("#main").innerHTML = `<h1>What Solana is launching right now.</h1>
-      <p class="lede">A theme is a word in new token names. ${int(t.launches_24h)} tokens launched in the last 24 hours.</p>
-      <h2>Surging</h2>
-      <form class="filters" id="tfilters" aria-label="Filter themes" onsubmit="return false">
-        <label>Trend<select name="state"><option value="">All</option><option value="born">Born</option><option value="rising">Rising</option><option value="peaking">Peaking</option><option value="fading">Fading</option></select></label>
-        <label>At least<select name="min"><option value="0">Any size</option><option value="100">100 launches</option><option value="500">500 launches</option></select></label>
-      </form>
-      <div id="surge"></div>
-      ${themeQuad ? `<h2>Hype or staying power?</h2><p class="chart-sub">Themes with at least 20 graded launches. Right: surging harder against their own usual rate. Up: more launches still trading at 2 hours. The vertical line is twice the usual rate.</p>${themeQuad}` : ""}
-      ${t.copycats_last_hour.length ? `<h2>Copycat storms, last hour</h2><p class="muted">The same name launched five times or more.</p><p>${t.copycats_last_hour.map((c) => `<span class="tag">${esc(c.name)} × ${int(c.launches)}</span>`).join(" ")}</p>` : ""}
-      <h2>Biggest</h2>${chart("Most common words, last 24 hours", "Regardless of trend.", surge(t.biggest.slice(0, 10)) + legend(["k-tick", "its usual day"]))}`;
+    $("#main").innerHTML = `<div class="page-h"><div><h1>Narratives</h1><p class="lede">Words in new token names, and which ones are surging. ${int(t.launches_24h)} tokens launched in the last 24 hours.</p></div></div>
+      <div class="grid split">
+        <div class="stack">
+          ${panel("Surging", "words at twice their usual rate or more", `<form class="filters" id="tfilters" aria-label="Filter narratives" onsubmit="return false">
+            <label>Trend<select name="state"><option value="">All</option><option value="born">Born</option><option value="rising">Rising</option><option value="peaking">Peaking</option><option value="fading">Fading</option></select></label>
+            <label>At least<select name="min"><option value="0">Any size</option><option value="100">100 launches</option><option value="500">500 launches</option></select></label></form>
+            <div class="panel-b" id="surge"></div>`, "", `<span>Born: almost never seen before. Rising, peaking, fading: the last 6 hours against the last 24.</span>`)}
+          ${themeQuad ? panel("Hype or staying power?", "narratives with at least 20 graded launches", `<div class="panel-b">${themeQuad}</div>`) : ""}
+        </div>
+        <div class="stack">
+          ${panel("Copycat storms", "same name, 5+ launches in the last hour", t.copycats_last_hour.length ? `<ul class="nar">${t.copycats_last_hour.map((c) => `<li><div class="w"><span>${esc(c.name)}</span></div><div class="x">× ${int(c.launches)}</div></li>`).join("")}</ul>` : `<p class="empty">No copycat storm in the last hour.</p>`)}
+          ${panel("Biggest", "most common words, last 24 hours", `<div class="panel-b">${surge(t.biggest.slice(0, 10)) + legend(["k-tick", "its usual day"])}</div>`)}
+        </div>
+      </div>`;
     const tf = $("#tfilters");
     const tdraw = () => { const v = Object.fromEntries(new FormData(tf)), list = t.surging.filter((x) => (!v.state || x.state === v.state) && x.launches_24h >= +v.min);
-      $("#surge").innerHTML = list.length ? chart("Launches in the last 24 hours", "Words at twice their usual rate or more. Born: almost never seen before. Rising, peaking, fading: the last 6 hours against the last 24.", surge(list.slice(0, 15)) + legend(["k-tick", "its usual day"])) : `<p class="muted">No surging theme matches.</p>`; };
+      $("#surge").innerHTML = list.length ? surge(list.slice(0, 15)) + legend(["k-tick", "its usual day"]) : `<p class="empty">No surging narrative matches.</p>`; };
     tf.addEventListener("input", tdraw); tdraw();
   },
   async t() {
     const [card, live] = await Promise.all([get("scorecard.json"), get("live.json")]);
-    shell("live", isSample(card), live.updated);
+    shell("live", isSample(card), live.updated, card);
     const mint = new URLSearchParams(location.search).get("mint"), f = live.forecasts.find((x) => x.mint === mint);
-    if (!f) { $("#main").innerHTML = `<h1>No recent forecast for this token.</h1><p class="lede">Hatchcast forecasts a 12% sample of launches, and only those still trading 15 minutes after launch. This page covers the latest ${live.forecasts.length} forecasts.</p>`; return; }
-    const o = f.outcome || {}, yn = (v, yes, no) => v == null ? `<span class="tag">not known yet</span>` : v ? `<span class="tag hit">${yes}</span>` : `<span class="tag miss">${no}</span>`;
+    if (!f) { $("#main").innerHTML = `<div class="page-h"><div><h1>No recent call for this token</h1><p class="lede">Hatchcast forecasts a 12% sample of launches, and only those still trading 15 minutes after launch. This page covers the latest ${live.forecasts.length} calls.</p></div><a class="btn" href="live.html">All launches</a></div>`; return; }
+    const o = f.outcome || {}, yn = (v, yes, no) => v == null ? `<span class="tag open">not known yet</span>` : v ? `<span class="tag hit">${yes}</span>` : `<span class="tag miss">${no}</span>`;
     const row = (name, p, b) => ({ name, v: p || 0, tick: b, text: pct(p), small: `typical ${pct(b)}`, tip: `forecast ${pct(p)}; typical for this launchpad ${pct(b)}` });
-    $("#main").innerHTML = `<h1>${esc(f.name || "Unnamed token")}</h1>
-      <p class="lede">${f.symbol ? esc(f.symbol) + ", " : ""}${pad(f.dex)}, launched ${utc(f.t0)}</p><p class="mono muted">${esc(f.mint)}</p>
-      ${chart("Chance it is still trading", `Forecast frozen 15 minutes after launch by model ${esc(f.model_sha)}${f.sample ? " (sample model)" : ""}. Scale: 0 to 100%.`, barlist([row("Two hours after launch", f.p_y5, f.b0_y5), row("Six hours after launch" + (Y6_BASELINE ? " <small>simple baseline, not yet validated</small>" : ""), f.p_y6, f.b0_y6)], 1) + legend(["k-fill", "our forecast"], ["k-tick", "typical for this launchpad"]))}
-      <p class="muted small">${f.counted ? "Its memo landed inside the 45-minute deadline, so it counts on the scorecard." : "Its memo did not land inside the 45-minute deadline, so it is not graded."}</p>
-      <h2>What happened</h2>
-      <table><tbody><tr><td>Two hours after launch</td><td>${yn(o.y5, "still trading", "no longer trading")}</td></tr><tr><td>Six hours after launch</td><td>${yn(o.y6, "still trading", "no longer trading")}</td></tr>
-      <tr><td>Price within two hours</td><td>${yn(o.r1, "lost half or more", "did not halve")} ${yn(o.r2, "at least doubled", "never doubled")}</td></tr>
-      <tr><td>Price within six hours</td><td>${yn(o.r3, "tripled, then gave back over half", "no pump-and-dump pattern")}</td></tr></tbody></table>
-      <h2>Proof</h2><p class="small">Batch ${esc(f.batch_id)}, hash <span class="mono">${esc(f.batch_sha256 || "")}</span><br>${f.block_time ? "Memo landed " + utc(f.block_time) + ", " : ""}${tx(f.memo_sig)}</p>${verifyBtn(f)}`;
+    $("#main").innerHTML = `<div class="page-h"><div class="tok" style="gap:14px">${avatar(f, true)}
+        <div><h1>${esc(f.name || "Unnamed token")} ${f.symbol ? `<span class="muted" style="font-weight:500">${esc(f.symbol)}</span>` : ""}</h1>
+        <div class="sub" style="font-size:var(--t-s)">${padIcon(f.dex)}${pad(f.dex)} · launched ${utc(f.t0)} · ${state(f)}</div></div></div>${acts(f, true)}</div>
+      <p class="mono muted small">${esc(f.mint)}</p>
+      <div class="grid halves">
+        ${panel("Our call", `frozen 15 minutes after launch by model ${esc(f.model_sha)}${f.sample ? " (sample)" : ""}`, `<div class="panel-b">${barlist([row("Still trading at 2 h", f.p_y5, f.b0_y5), row("Still trading at 6 h" + (Y6_BASELINE ? " <small>simple baseline, not yet validated</small>" : ""), f.p_y6, f.b0_y6)], 1) + legend(["k-fill", "our forecast"], ["k-tick", "typical for this launchpad"])}
+          <p class="note">${f.counted ? "Its memo landed inside the 45-minute deadline, so it counts on the scorecard." : "Its memo did not land inside the 45-minute deadline, so it is not graded."} ${DEF}</p></div>`)}
+        ${panel("What happened", "", `<table class="tt"><tbody><tr><td>2 hours after launch</td><td>${yn(o.y5, "still trading", "no longer trading")}</td></tr><tr><td>6 hours after launch</td><td>${yn(o.y6, "still trading", "no longer trading")}</td></tr>
+          <tr><td>Price within 2 hours</td><td>${yn(o.r1, "lost half or more", "did not halve")} ${yn(o.r2, "at least doubled", "never doubled")}</td></tr>
+          <tr><td>Price within 6 hours</td><td>${yn(o.r3, "tripled, then gave back over half", "no pump-and-dump pattern")}</td></tr></tbody></table>`)}
+      </div>
+      <div class="section">${panel("Proof", `batch ${esc(f.batch_id)}`, `<div class="panel-b"><p class="small">Hash <span class="mono">${esc(f.batch_sha256 || "")}</span><br>${f.block_time ? "Memo landed " + utc(f.block_time) + ", " : ""}${tx(f.memo_sig)}</p>${verifyBtn(f)}</div>`)}</div>`;
   },
-  async method() { const card = await get("scorecard.json").catch(() => ({ models: {} })); shell("method", false, card.updated); },
+  async method() { const card = await get("scorecard.json").catch(() => ({ models: {} })); shell("method", false, card.updated, card); },
 };
 const page = document.body.dataset.page;
 pages[page]().catch((e) => { $("#main").innerHTML = `<h1 class="long">The numbers did not load.</h1><p class="lede">They are published every few minutes. Try again shortly.</p><p class="muted small">${esc(e.message)}</p>`; });
