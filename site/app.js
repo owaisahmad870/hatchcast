@@ -41,6 +41,10 @@ const short = (a) => a ? a.slice(0, 4) + "…" + a.slice(-4) : "";
 const tx = (sig) => sig ? `<a href="https://solscan.io/tx/${esc(sig)}" target="_blank" rel="noopener">memo</a>` : `<span class="muted">pending</span>`;
 const PAD = { "pump-fun": "pump.fun", "meteora-dbc": "Meteora DBC", "raydium-launchlab": "Raydium LaunchLab", "letsbonk-fun": "LetsBonk", "bags-fm": "Bags", "stonkfun": "Stonk.fun", "moonshot": "Moonshot", "moonit": "Moonit" };
 const pad = (d) => esc(PAD[d] || d);
+// Launchpad marks: the CoinGecko-hosted logo of the launchpad's own token (from /search, 4 Dec 2026), where one exists.
+// Launchpads without their own token get their initials, never a borrowed or look-alike logo.
+const LOGO = {"pump-fun": "https://coin-images.coingecko.com/coins/images/67164/large/pump.jpg", "meteora-dbc": "https://coin-images.coingecko.com/coins/images/69110/large/meteora.png", "raydium-launchlab": "https://coin-images.coingecko.com/coins/images/13928/large/PSigc4ie_400x400.jpg"};
+const initials = (name) => name.replace(/[^A-Za-z ]/g, " ").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
 const label = (f) => esc(f.name || short(f.mint)) + (f.symbol ? ` <span class="muted">${esc(f.symbol)}</span>` : "");
 
 function shell(page, sample, updated) {
@@ -149,22 +153,25 @@ function quad(pts, o) {
   const xmax = o.x.max || nice(Math.max(...pts.map((p) => p.x), o.x.avg) * 1.12), ymax = o.y.max || nice(Math.max(...pts.map((p) => p.y), o.y.avg) * 1.12);
   const X = (v) => L + (v / xmax) * pw, Y = (v) => T + ph - (v / ymax) * ph;
   const cx = X(o.x.avg), cy = Y(o.y.avg), nmax = Math.max(...pts.map((p) => p.n), 1);
-  const rr = (n) => 5 + 11 * Math.sqrt(n / nmax);
+  const rr = o.marker === "pill" ? () => 0 : (n) => 11 + 9 * Math.sqrt(n / nmax);
   const box = { tl: [L, T, cx - L, cy - T], tr: [cx, T, L + pw - cx, cy - T], bl: [L, cy, cx - L, T + ph - cy], br: [cx, cy, L + pw - cx, T + ph - cy] }[o.bad];
   // labels: to the right of the dot, or to the left near the right edge; then push overlapping labels apart vertically
-  const lab = pts.map((p) => { const r = rr(p.n), right = X(p.x) + r + 6 + p.label.length * 7.4 < W - 4;
-    return { p, r, x: right ? X(p.x) + r + 6 : X(p.x) - r - 6, y: Y(p.y) + 4, anchor: right ? "start" : "end", w: p.label.length * 7.4 }; })
+  const lab = pts.map((p) => { const r = rr(p.n), w = p.label.length * 7.4;
+    if (o.marker === "pill") return { p, r, x: X(p.x), y: Y(p.y) + 4, anchor: "middle", w: w + 18, pill: true };
+    const right = X(p.x) + r + 6 + w < W - 4;
+    return { p, r, x: right ? X(p.x) + r + 6 : X(p.x) - r - 6, y: Y(p.y) + 4, anchor: right ? "start" : "end", w }; })
     .sort((a, b) => a.y - b.y);
   // corner names and the average label are fixed: point labels move around them, never the other way
   const fixed = [[L + 4, T + 12, "start", o.corners[0]], [L + pw - 4, T + 12, "end", o.corners[1]], [L + 4, T + ph - 6, "start", o.corners[2]],
     [L + pw - 4, T + ph - 6, "end", o.corners[3]], [L + pw, cy - 6, "end", "average " + pct(o.y.avg)]].map(([x, y, anchor, t]) => ({ x, y, anchor, w: t.length * 6.6, fixed: true }));
-  const span = (l) => l.anchor === "start" ? [l.x, l.x + l.w] : [l.x - l.w, l.x];
+  const span = (l) => l.anchor === "start" ? [l.x, l.x + l.w] : l.anchor === "middle" ? [l.x - l.w / 2, l.x + l.w / 2] : [l.x - l.w, l.x];
   const all = lab.concat(fixed);
   for (let pass = 0; pass < 60; pass++) for (const a of all) for (const b of all) {
     if (a === b || (a.fixed && b.fixed)) continue;
     const ax = span(a), bx = span(b);
-    if (ax[0] < bx[1] && bx[0] < ax[1] && Math.abs(a.y - b.y) < 16) {
-      const d = 16 - Math.abs(a.y - b.y) + 0.5, up = a.y <= b.y;
+    const gap = a.pill || b.pill ? 24 : 16;
+    if (ax[0] < bx[1] && bx[0] < ax[1] && Math.abs(a.y - b.y) < gap) {
+      const d = gap - Math.abs(a.y - b.y) + 0.5, up = a.y <= b.y;
       if (a.fixed) b.y += up ? d : -d; else if (b.fixed) a.y += up ? -d : d; else { a.y += up ? -d / 2 : d / 2; b.y += up ? d / 2 : -d / 2; }
     }
     if (!a.fixed) a.y = Math.max(T + 26, Math.min(T + ph - 18, a.y));
@@ -181,10 +188,17 @@ function quad(pts, o) {
     <text class="q-end" x="${L + 2}" y="${T - 14}">${esc(o.y.name)}</text>
     <text class="q-tick" x="${L}" y="${T + ph + 16}" text-anchor="middle">0</text><text class="q-tick" x="${L + pw}" y="${T + ph + 16}" text-anchor="end">${pct(xmax, 0)}</text>
     <text class="q-tick" x="${L - 6}" y="${T + ph}" text-anchor="end">0</text><text class="q-tick" x="${L - 6}" y="${T + 8}" text-anchor="end">${pct(ymax, 0)}</text>
-    ${pts.map((p) => `<g class="q-pt" tabindex="0"><title>${esc(p.tip)}</title><circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${rr(p.n) + 9}" class="q-hit"/>
-      <circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${rr(p.n)}" class="q-dot"/></g>`).join("")}
-    ${lab.map((l) => `<text class="q-label" x="${l.x}" y="${l.y}" text-anchor="${l.anchor}">${esc(l.p.label)}</text>`).join("")}
-  </svg><figcaption class="legend"><span><i class="k-dot"></i>dot size: ${esc(o.size)}</span><span><i class="k-hatch"></i>${esc(o.badName)}</span></figcaption></figure>`;
+    ${o.marker === "pill" ? lab.map((l, i) => { const px = X(l.p.x), py = Y(l.p.y), moved = Math.abs(l.y - 4 - py) > 6;
+        return `<g class="q-pt" tabindex="0"><title>${esc(l.p.tip)}</title>${moved ? `<line x1="${px}" y1="${py}" x2="${px}" y2="${l.y - 4}" class="q-lead"/><circle cx="${px}" cy="${py}" r="2.5" class="q-anchor"/>` : ""}
+          <rect x="${l.x - l.w / 2}" y="${l.y - 16}" width="${l.w}" height="22" rx="11" class="q-pill"/><text class="q-pill-t" x="${l.x}" y="${l.y}" text-anchor="middle">${esc(l.p.label)}</text></g>`; }).join("")
+      : pts.map((p, i) => { const r = rr(p.n), x = X(p.x), y = Y(p.y), id = `c-${o.id}-${i}`;
+        return `<g class="q-pt" tabindex="0"><title>${esc(p.tip)}</title><circle cx="${x}" cy="${y}" r="${r + 8}" class="q-hit"/>
+          ${p.logo ? `<clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath><circle cx="${x}" cy="${y}" r="${r}" class="q-badge"/>
+            <image href="${esc(p.logo)}" x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/>`
+          : `<circle cx="${x}" cy="${y}" r="${r}" class="q-badge"/><text class="q-init" x="${x}" y="${y + 4}" text-anchor="middle">${esc(initials(p.label))}</text>`}
+          <circle cx="${x}" cy="${y}" r="${r}" class="q-ring"/></g>`; }).join("")}
+    ${o.marker === "pill" ? "" : lab.map((l) => `<text class="q-label" x="${l.x}" y="${l.y}" text-anchor="${l.anchor}">${esc(l.p.label)}</text>`).join("")}
+  </svg><figcaption class="legend"><span>${o.marker === "pill" ? "" : "mark size: " + esc(o.size)}</span><span><i class="k-hatch"></i>${esc(o.badName)}</span></figcaption></figure>`;
 }
 
 // ---- Pulse: the live stream -------------------------------------------------------------------------------------
@@ -257,12 +271,12 @@ const pages = {
     const prMax = niceMax(Math.max(...pr.map((r) => r.hi || r.v)));
     const padPts = f.by_launchpad.filter((p) => p.alive_2h_among_live.n >= 20);
     const allLive = { x: a.rate, y: o.y5.rate };
-    const padQuad = padPts.length >= 2 ? safe(() => quad(padPts.map((p) => ({ label: PAD[p.launchpad] || p.launchpad, x: p.alive_at_minute_15.rate, y: p.alive_2h_among_live.rate, n: p.alive_2h_among_live.n,
+    const padQuad = padPts.length >= 2 ? safe(() => quad(padPts.map((p) => ({ label: PAD[p.launchpad] || p.launchpad, logo: LOGO[p.launchpad], x: p.alive_at_minute_15.rate, y: p.alive_2h_among_live.rate, n: p.alive_2h_among_live.n,
         tip: `${PAD[p.launchpad] || p.launchpad}: ${pct(p.alive_at_minute_15.rate, 1)} still trading at 15 min; of those, ${pct(p.alive_2h_among_live.rate, 1)} still trading at 2 h (${p.alive_2h_among_live.k} of ${p.alive_2h_among_live.n}, 95% range ${range(p.alive_2h_among_live.ci95)})` })),
       { id: "pad", aria: "Launchpads by share still trading at 15 minutes and share of those still trading at 2 hours", x: { name: "still trading at 15 minutes", avg: allLive.x }, y: { name: "↑ of those, still trading at 2 hours", avg: allLive.y },
         corners: ["Few start, more last", "Start strong and last", "Quiet and gone", "Start strong, then fade"], bad: "br", badName: "busy at first, gone by 2 hours", size: "launches graded" })) : "";
     const riskPts = padPts.filter((p) => p.r1_among_live && p.r2_among_live && p.r1_among_live.n >= 20 && p.r2_among_live.n >= 20);   // older data may lack these
-    const riskQuad = riskPts.length >= 2 ? safe(() => quad(riskPts.map((p) => ({ label: PAD[p.launchpad] || p.launchpad, x: p.r1_among_live.rate, y: p.r2_among_live.rate, n: p.r1_among_live.n,
+    const riskQuad = riskPts.length >= 2 ? safe(() => quad(riskPts.map((p) => ({ label: PAD[p.launchpad] || p.launchpad, logo: LOGO[p.launchpad], x: p.r1_among_live.rate, y: p.r2_among_live.rate, n: p.r1_among_live.n,
         tip: `${PAD[p.launchpad] || p.launchpad}: ${pct(p.r1_among_live.rate, 1)} lost half or more within 2 h; ${pct(p.r2_among_live.rate, 1)} at least doubled (of ${p.r1_among_live.n} launches trading at 15 min)` })),
       { id: "risk", aria: "Launchpads by share that halved and share that doubled within 2 hours", x: { name: "lost half or more within 2 hours →", avg: o.r1.rate }, y: { name: "↑ at least doubled within 2 hours", avg: o.r2.rate },
         corners: ["Upside, little downside", "Wild both ways", "Calm", "Mostly downside"], bad: "br", badName: "more halve than double", size: "launches measured" })) : "";
@@ -280,7 +294,7 @@ const pages = {
       <h2>If it is still trading at minute 15, what happens to the price?</h2>
       ${o.r1.n ? chart("Share of launches alive at minute 15", `Measured from one-minute prices. Scale: 0 to ${pct(prMax, 0)}.`, barlist(pr, prMax, true) + legend(CI)) : `<p class="muted">Price outcomes are being measured; first results appear within hours.</p>`}
       <h2>Which launchpads last?</h2>
-      ${padQuad ? `<p class="chart-sub">Each dot is a launchpad. Right means more of its launches are still trading 15 minutes in; up means more of those are still trading at 2 hours. Lines cross at the average.</p>${padQuad}` : `<p class="muted">Not enough graded launches yet.</p>`}
+      ${padQuad ? `<p class="chart-sub">Each mark is a launchpad. Right means more of its launches are still trading 15 minutes in; up means more of those are still trading at 2 hours. Lines cross at the average.</p>${padQuad}` : `<p class="muted">Not enough graded launches yet.</p>`}
       ${riskQuad ? `<h2>Where prices go after minute 15</h2><p class="chart-sub">Among launches still trading at 15 minutes, by launchpad. Right: more lost half their price within 2 hours. Up: more at least doubled.</p>${riskQuad}` : ""}
       ${themes && themes.surging.length ? `<h2>What is surging</h2>${chart("Launches in the last 24 hours, by word in the token name", `Words running at twice their usual rate or more. <a href="themes.html">All themes</a>`,
         barlist(themes.surging.slice(0, 5).map((t) => ({ name: `<strong>${esc(t.theme)}</strong>`, sub: esc(t.examples.slice(0, 2).join(", ")), v: t.launches_24h, tick: t.launches_prior_72h / 3, text: int(t.launches_24h),
@@ -366,7 +380,7 @@ const pages = {
     const heat = (x) => Math.min(1, (x.lift_vs_own_history - 1) / 9);   // 1x its usual rate = 0, 10x or more = the right edge
     const themeQuad = tp.length >= 2 ? safe(() => quad(tp.map((x) => ({ label: x.theme, x: heat(x), y: x.alive_2h.survived / x.alive_2h.of_live_labelled, n: x.alive_2h.of_live_labelled,
         tip: `${x.theme}: ${int(x.launches_24h)} launches in 24 h (${x.lift_vs_own_history}x its usual rate); ${x.alive_2h.survived} of ${x.alive_2h.of_live_labelled} graded launches still trading at 2 h` })),
-      { id: "theme", aria: "Themes by how fast they are surging and how many of their launches last two hours", x: { name: "surging harder →  (1x to 10x its usual rate)", avg: heat({ lift_vs_own_history: 2 }), max: 1, avgLabel: "2x usual" },
+      { id: "theme", marker: "pill", aria: "Themes by how fast they are surging and how many of their launches last two hours", x: { name: "surging harder →  (1x to 10x its usual rate)", avg: heat({ lift_vs_own_history: 2 }), max: 1, avgLabel: "2x usual" },
         y: { name: "↑ still trading at 2 hours", avg: liveRate }, corners: ["Steady and lasting", "Hot and lasting", "Steady and fading", "Hot air"], bad: "br", badName: "surging, but launches do not last", size: "launches graded" })) : "";
     $("#main").innerHTML = `<h1>What Solana is launching right now.</h1>
       <p class="lede">A theme is a word in new token names. ${int(t.launches_24h)} tokens launched in the last 24 hours.</p>
