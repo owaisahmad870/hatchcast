@@ -112,14 +112,15 @@ def run(data, priv, now, model=None, do_memo=True, max_age=D_SEC - T_SEC):
     # Refresh the hourly SOL price when its newest point is over 65 minutes old. (Keyed on the data, not the file's
     # modification time: a fresh checkout always looks "just modified", so the price would never refresh.)
     newest = max((r["ts"] for r in dataset.read_all(pathlib.Path(priv) / "context")), default=0)
-    if now_s - newest > 3900:
+    if newest < now_s // 3600 * 3600:          # the current hour's point is missing: batch rows will have it, so fetch
         try:
             dataset.fetch_sol(priv, now_s)
         except Exception as e:
             print("sol context fetch failed:", str(e)[:80])
     P = dataset.prepare(dataset.load(data, priv))
-    todo = [m for m in P["live"] if m not in done and now_s - (P["cohort"][m]["t0"] + T_SEC) <= max_age
-            and P["cohort"][m]["t0"] + T_SEC <= now_s]
+    wall = int(time.time())
+    todo = [m for m in P["live"] if m not in done and wall - (P["cohort"][m]["t0"] + T_SEC) <= max_age
+            and P["cohort"][m]["t0"] + T_SEC <= wall]
     if not todo:
         return 0, None
     rows = dataset.build(P, only=todo)
@@ -142,7 +143,9 @@ def run(data, priv, now, model=None, do_memo=True, max_age=D_SEC - T_SEC):
             "sample": model["sample"], "created": now_s, "memo_sig": None, "block_time": None,
             "served_as_baseline": sorted(t for t, a in model["targets"].items() if a.get("serve") == "b1r"),
             "memo_text": f"{'LTS' if model['sample'] else 'LT1'}|{batch_id}|{sha}|{model['sha256'][:8]}"}
+    side = folder / f"{now.strftime('%H%M%S')}.meta.json"
+    side.write_text(json.dumps(meta, sort_keys=True))
     if do_memo:
         meta = send(meta)
-    (folder / f"{now.strftime('%H%M%S')}.meta.json").write_text(json.dumps(meta, sort_keys=True))
+        side.write_text(json.dumps(meta, sort_keys=True))
     return len(out), meta

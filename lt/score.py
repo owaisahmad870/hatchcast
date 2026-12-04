@@ -41,7 +41,7 @@ def run(data, now):
     data, tr = pathlib.Path(data), harness()
     now_s = int(now.timestamp())
     labels = {t: {r["mint"]: r["y"] for r in read_all(data / f"labels_{t}", ["mint", "y"])} for t in ("y5", "y6")}
-    card = {"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "deadline_seconds_after_launch": D_SEC, "models": {}}
+    card = {"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "deadline_seconds_after_launch": D_SEC, "models": {}, "batch_hash_mismatches": 0}
     # typical minutes between pipeline updates (median gap of the last runs), so the site can say when the next is due
     cf = data / "credits.csv"
     if cf.exists():
@@ -50,8 +50,13 @@ def run(data, now):
         gaps = [(b - a) / 60 for a, b in zip(t, t[1:]) if b > a]
         card["typical_minutes_between_updates"] = round(statistics.median(gaps), 1) if gaps else None
     rows = []
+    import hashlib
+    tampered = 0
     for path, meta, fc in batches(data):
         rel = path.relative_to(data).as_posix().replace(".meta.json", ".jsonl")
+        if hashlib.sha256((data / rel).read_bytes()).hexdigest() != meta.get("sha256") or (meta.get("memo_text") and meta.get("sha256") not in meta["memo_text"]):
+            tampered += meta.get("n") or len(fc)                             # counted on the scorecard, never graded or shown
+            continue
         for r in fc:
             rows.append({**r, "batch_id": meta["batch_id"], "block_time": meta.get("block_time"), "model_name": meta["model_name"],
                          "created": meta.get("created", 0), "served_as_baseline": ",".join(meta.get("served_as_baseline") or []),
@@ -74,7 +79,7 @@ def run(data, now):
             for t in ("y5", "y6"):
                 o = v.assign(y=v["mint"].map(labels[t])).rename(columns={f"p_{t}": "p", f"b0_{t}": "b0", f"b1_{t}": "b1", f"b1r_{t}": "b1r"})
                 o = o[o["y"].notna()][["mint", "t0", "y", "p", "b0", "b1", "b1r", "active_at_T"]].copy()
-                o["b0"] = o["b0"].fillna(o["y"].mean() if len(o) else 0.0)
+                o["b0"] = o["b0"].ffill().bfill().fillna(0.0)       # never filled from the outcomes being graded
                 res = {"scored": int(len(o)), "positives": int(o["y"].sum()) if len(o) else 0,
                        "awaiting_outcome": int(len(v) - len(o)), "reliability": reliability(o) if len(o) else []}
                 for name, part in (("all", o), ("last_24h", o[o["t0"] >= now_s - 24 * H]), ("last_7d", o[o["t0"] >= now_s - 7 * 24 * H])):
@@ -89,6 +94,7 @@ def run(data, now):
     # tokens that were LIVE@T but got no counted forecast, since the first batch of any model
     feats = read_all(data / "features_T", ["mint", "t0", "secs_since_last_trade"])
     counted = set(pd.DataFrame(rows).loc[lambda d: d["block_time"].notna() & (d["block_time"] <= d["t0"] + D_SEC), "mint"]) if rows else set()
+    card["batch_hash_mismatches"] = tampered
     # the active model is the one that made the newest batch; the feed and the eligibility counts follow it alone
     active = max(rows, key=lambda r: r["created"])["model_sha"] if rows else None
     card["active_model"] = active

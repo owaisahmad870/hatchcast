@@ -47,9 +47,12 @@ def test_scorecard_counts_only_forecasts_memoed_before_the_deadline(tmp_path):
         rows = [{"mint": m, "t0": t0, "dex": "pump-fun", "active_at_T": True, "model": "abcdef12", "sample": True,
                  "p_y5": p, "b0_y5": 0.5, "b1_y5": 0.5, "b1r_y5": 0.5, "p_y6": p, "b0_y6": 0.5, "b1_y6": 0.5, "b1r_y6": 0.5} for m, p in zip(mints, ps)]
         (f / f"{name}.jsonl").write_bytes(predict.canonical(rows))
-        (f / f"{name}.meta.json").write_text(json.dumps({"batch_id": name, "model_sha256": "abcdef12" + "0" * 56, "model_name": "smoke",
-                                                         "sample": True, "created": now_s, "memo_sig": "s", "block_time": block_time}))
+        body = predict.canonical(rows); (f / f"{name}.jsonl").write_bytes(body); sha = hashlib.sha256(body).hexdigest()
+        (f / f"{name}.meta.json").write_text(json.dumps({"batch_id": name, "model_sha256": "abcdef12" + "0" * 56, "model_name": "smoke", "sha256": sha,
+                                                         "memo_text": f"LTS|{name}|{sha}|abcdef12", "sample": True, "created": now_s, "memo_sig": "s", "block_time": block_time}))
     batch("ontime", ["a", "b", "c", "d"], t0 + 2700, [0.9, 0.1, 0.8, 0.2])       # memo exactly at the deadline: counts
+    batch("edited", ["g"], t0 + 100, [0.9])                                        # file changed after its memo: never graded
+    (tmp_path / "predictions" / "2026-12-05" / "edited.jsonl").write_text("{}")
     batch("late", ["e"], t0 + 2701, [0.9])                                         # one second late: excluded
     batch("pending", ["f"], None, [0.9])                                           # memo not confirmed: excluded
     for t, ys in (("y5", {"a": 1, "b": 0, "c": 0, "e": 1, "f": 1}), ("y6", {"a": 1})):
@@ -59,7 +62,8 @@ def test_scorecard_counts_only_forecasts_memoed_before_the_deadline(tmp_path):
     pq.write_table(pa.Table.from_pylist([{"mint": m, "t0": t0, "secs_since_last_trade": 10} for m in "abcdef"]), f / "a.parquet")
     card = score.run(tmp_path, now)
     m = card["models"]["abcdef12"]
-    assert (m["forecasts"], m["counted"], m["excluded_memo_after_deadline"], m["memo_pending"], m["sample"]) == (6, 4, 1, 1, True)
+    assert (m["forecasts"], m["counted"], m["excluded_memo_after_deadline"], m["memo_pending"], m["sample"]) == (6, 4, 1, 1, True)   # the edited batch is not counted as a forecast at all
+    assert card["batch_hash_mismatches"] == 1
     y5 = m["targets"]["y5"]
     assert (y5["scored"], y5["positives"], y5["awaiting_outcome"]) == (3, 1, 1)      # d has no outcome yet
     assert m["memo_lag_seconds_after_T"]["max"] == 1800.0

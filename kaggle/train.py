@@ -318,6 +318,12 @@ def main():
                            "sklearn": __import__("sklearn").__version__, "python": __import__("platform").python_version()}}
     print("dataset", man["sha256"][:16], "rows", len(df), "features", len(feats), "| versions", report["versions"])
     if a.fit_final:
+        dj = out / "decisions.json"
+        if dj.exists():
+            for t, r in json.loads(dj.read_text())["decisions"].items():
+                extra = set(r.get("config", {})) - {"params"}
+                if extra:
+                    raise SystemExit(f"{t}: adopted {sorted(extra)}, which fit_final cannot build yet; implement it before freezing")
         art = {**fit_final(df, feats), "dataset_sha256": man["sha256"], "versions": report["versions"]}
         (out / "model.json").write_text(json.dumps(art, sort_keys=True))
         for t, v in art["targets"].items():
