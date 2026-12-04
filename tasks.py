@@ -37,7 +37,14 @@ def push(*dirs):
             sys.exit(f"push failed for {d}")
 
 
-TASKS = {"setup": setup, "capture-once": capture_once, "test": test, "push": push}
+def backup_notes():
+    """Copy the local-only working notes into the private repo checkout (pushed by the next `push private`)."""
+    import shutil
+    shutil.copytree("notes", "private/_notes/notes", dirs_exist_ok=True)
+    shutil.copy("CLAUDE.md", "private/_notes/CLAUDE.md")
+
+
+TASKS = {"setup": setup, "capture-once": capture_once, "test": test, "push": push, "backup-notes": backup_notes}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in TASKS:
