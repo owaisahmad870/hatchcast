@@ -137,6 +137,54 @@ window.hcVerify = (btn) => verify(btn.dataset.file, btn.dataset.sha, btn.dataset
 const verifyBtn = (f) => f.memo_sig ? `<button class="btn small" data-file="${esc(f.batch_file)}" data-sha="${esc(f.batch_sha256)}" data-sig="${esc(f.memo_sig)}" onclick="hcVerify(this)">Verify in your browser</button><div class="verify-out" aria-live="polite"></div>` : "";
 const chart = (title, sub, body) => `<div class="chart"><p class="chart-title">${title}</p>${sub ? `<p class="chart-sub">${sub}</p>` : ""}${body}</div>`;
 
+// ---- Quadrant chart: two measures at once, split at the average, each corner named in words ---------------------
+// pts: [{label, x, y, n, tip}]; o: {x: {name, lo, hi, avg, low, high}, y: {...}, corners: [tl, tr, bl, br], bad: "tl"|"tr"|"bl"|"br"}
+// Axes run from 0 to a clean maximum; the crossing lines sit at the all-launch average. Dot area = sample size.
+// Labels sit beside their dot and are nudged apart so no two overlap.
+function quad(pts, o) {
+  const narrow = innerWidth < 640, W = narrow ? 360 : 680, Hh = narrow ? 400 : 460, L = 34, R = narrow ? 10 : 26, T = 40, B = 46, pw = W - L - R, ph = Hh - T - B;
+  const nice = (v) => [0.05, 0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.8, 1].find((s) => s >= v) || 1;
+  const xmax = o.x.max || nice(Math.max(...pts.map((p) => p.x), o.x.avg) * 1.12), ymax = o.y.max || nice(Math.max(...pts.map((p) => p.y), o.y.avg) * 1.12);
+  const X = (v) => L + (v / xmax) * pw, Y = (v) => T + ph - (v / ymax) * ph;
+  const cx = X(o.x.avg), cy = Y(o.y.avg), nmax = Math.max(...pts.map((p) => p.n), 1);
+  const rr = (n) => 5 + 11 * Math.sqrt(n / nmax);
+  const box = { tl: [L, T, cx - L, cy - T], tr: [cx, T, L + pw - cx, cy - T], bl: [L, cy, cx - L, T + ph - cy], br: [cx, cy, L + pw - cx, T + ph - cy] }[o.bad];
+  // labels: to the right of the dot, or to the left near the right edge; then push overlapping labels apart vertically
+  const lab = pts.map((p) => { const r = rr(p.n), right = X(p.x) + r + 6 + p.label.length * 7.4 < W - 4;
+    return { p, r, x: right ? X(p.x) + r + 6 : X(p.x) - r - 6, y: Y(p.y) + 4, anchor: right ? "start" : "end", w: p.label.length * 7.4 }; })
+    .sort((a, b) => a.y - b.y);
+  // corner names and the average label are fixed: point labels move around them, never the other way
+  const fixed = [[L + 4, T + 12, "start", o.corners[0]], [L + pw - 4, T + 12, "end", o.corners[1]], [L + 4, T + ph - 6, "start", o.corners[2]],
+    [L + pw - 4, T + ph - 6, "end", o.corners[3]], [L + pw, cy - 6, "end", "average " + pct(o.y.avg)]].map(([x, y, anchor, t]) => ({ x, y, anchor, w: t.length * 6.6, fixed: true }));
+  const span = (l) => l.anchor === "start" ? [l.x, l.x + l.w] : [l.x - l.w, l.x];
+  const all = lab.concat(fixed);
+  for (let pass = 0; pass < 60; pass++) for (const a of all) for (const b of all) {
+    if (a === b || (a.fixed && b.fixed)) continue;
+    const ax = span(a), bx = span(b);
+    if (ax[0] < bx[1] && bx[0] < ax[1] && Math.abs(a.y - b.y) < 16) {
+      const d = 16 - Math.abs(a.y - b.y) + 0.5, up = a.y <= b.y;
+      if (a.fixed) b.y += up ? d : -d; else if (b.fixed) a.y += up ? -d : d; else { a.y += up ? -d / 2 : d / 2; b.y += up ? d / 2 : -d / 2; }
+    }
+    if (!a.fixed) a.y = Math.max(T + 26, Math.min(T + ph - 18, a.y));
+  }
+  const corner = (t, x, y, a) => `<text class="q-corner" x="${x}" y="${y}" text-anchor="${a}">${esc(t)}</text>`;
+  return `<figure class="quad"><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(o.aria)}">
+    <defs><pattern id="hatch-${o.id}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" class="q-hatch"/></pattern></defs>
+    <rect x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" fill="url(#hatch-${o.id})" class="q-bad"/>
+    <line x1="${L}" x2="${L + pw}" y1="${cy}" y2="${cy}" class="q-axis"/><line x1="${cx}" x2="${cx}" y1="${T}" y2="${T + ph}" class="q-axis"/>
+    <text class="q-avg" x="${L + pw}" y="${cy - 6}" text-anchor="end">average ${pct(o.y.avg)}</text>
+    <text class="q-avg" x="${cx}" y="${T + ph + 16}" text-anchor="middle">${esc(o.x.avgLabel || "average " + pct(o.x.avg))}</text>
+    ${corner(o.corners[0], L + 4, T + 12, "start")}${corner(o.corners[1], L + pw - 4, T + 12, "end")}${corner(o.corners[2], L + 4, T + ph - 6, "start")}${corner(o.corners[3], L + pw - 4, T + ph - 6, "end")}
+    <text class="q-end" x="${L + pw / 2}" y="${Hh - 10}" text-anchor="middle">${esc(o.x.name)}</text>
+    <text class="q-end" x="${L + 2}" y="${T - 14}">${esc(o.y.name)}</text>
+    <text class="q-tick" x="${L}" y="${T + ph + 16}" text-anchor="middle">0</text><text class="q-tick" x="${L + pw}" y="${T + ph + 16}" text-anchor="end">${pct(xmax, 0)}</text>
+    <text class="q-tick" x="${L - 6}" y="${T + ph}" text-anchor="end">0</text><text class="q-tick" x="${L - 6}" y="${T + 8}" text-anchor="end">${pct(ymax, 0)}</text>
+    ${pts.map((p) => `<g class="q-pt" tabindex="0"><title>${esc(p.tip)}</title><circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${rr(p.n) + 9}" class="q-hit"/>
+      <circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${rr(p.n)}" class="q-dot"/></g>`).join("")}
+    ${lab.map((l) => `<text class="q-label" x="${l.x}" y="${l.y}" text-anchor="${l.anchor}">${esc(l.p.label)}</text>`).join("")}
+  </svg><figcaption class="legend"><span><i class="k-dot"></i>dot size: ${esc(o.size)}</span><span><i class="k-hatch"></i>${esc(o.badName)}</span></figcaption></figure>`;
+}
+
 // ---- Pulse: the live stream -------------------------------------------------------------------------------------
 const WINDOWS = [[1, "1 h"], [2, "2 h"], [6, "6 h"], [24, "24 h"]];
 const KINDS = { forecast: "Forecasts", outcome: "Outcomes", theme: "Themes", copycat: "Copycats", launchpad: "Launchpads" };
@@ -205,9 +253,17 @@ const pages = {
       { name: "Trading at 6 h", v: at6, text: at6.toFixed(0), small: `${int(o.y6.k + s6.survived)} seen`, tip: `About ${at6.toFixed(1)} per 1,000` }], 1000);
     const pr = [rateRow("Lost half or more", o.r1, "within 2 hours"), rateRow("Fell 90% or more", o.r1b, "within 2 hours"), rateRow("At least doubled", o.r2, "at some point in 2 hours"), rateRow("Tripled, then gave back over half", o.r3, "within 6 hours")];
     const prMax = niceMax(Math.max(...pr.map((r) => r.hi || r.v)));
-    const pads = f.by_launchpad.filter((p) => p.alive_2h_among_live.n >= 20).sort((x, y) => y.alive_2h_among_live.rate - x.alive_2h_among_live.rate)
-      .map((p) => rateRow(pad(p.launchpad), p.alive_2h_among_live, `${int(p.launches_24h)} launches in 24 h`));
-    const padMax = niceMax(Math.max(...pads.map((r) => r.hi || r.v), 0.05));
+    const padPts = f.by_launchpad.filter((p) => p.alive_2h_among_live.n >= 20);
+    const allLive = { x: a.rate, y: o.y5.rate };
+    const padQuad = padPts.length >= 2 ? quad(padPts.map((p) => ({ label: PAD[p.launchpad] || p.launchpad, x: p.alive_at_minute_15.rate, y: p.alive_2h_among_live.rate, n: p.alive_2h_among_live.n,
+        tip: `${PAD[p.launchpad] || p.launchpad}: ${pct(p.alive_at_minute_15.rate, 1)} still trading at 15 min; of those, ${pct(p.alive_2h_among_live.rate, 1)} still trading at 2 h (${p.alive_2h_among_live.k} of ${p.alive_2h_among_live.n}, 95% range ${range(p.alive_2h_among_live.ci95)})` })),
+      { id: "pad", aria: "Launchpads by share still trading at 15 minutes and share of those still trading at 2 hours", x: { name: "still trading at 15 minutes", avg: allLive.x }, y: { name: "↑ of those, still trading at 2 hours", avg: allLive.y },
+        corners: ["Few start, more last", "Start strong and last", "Quiet and gone", "Start strong, then fade"], bad: "br", badName: "busy at first, gone by 2 hours", size: "launches graded" }) : "";
+    const riskPts = padPts.filter((p) => p.r1_among_live.n >= 20 && p.r2_among_live.n >= 20);
+    const riskQuad = riskPts.length >= 2 ? quad(riskPts.map((p) => ({ label: PAD[p.launchpad] || p.launchpad, x: p.r1_among_live.rate, y: p.r2_among_live.rate, n: p.r1_among_live.n,
+        tip: `${PAD[p.launchpad] || p.launchpad}: ${pct(p.r1_among_live.rate, 1)} lost half or more within 2 h; ${pct(p.r2_among_live.rate, 1)} at least doubled (of ${p.r1_among_live.n} launches trading at 15 min)` })),
+      { id: "risk", aria: "Launchpads by share that halved and share that doubled within 2 hours", x: { name: "lost half or more within 2 hours →", avg: o.r1.rate }, y: { name: "↑ at least doubled within 2 hours", avg: o.r2.rate },
+        corners: ["Upside, little downside", "Wild both ways", "Calm", "Mostly downside"], bad: "br", badName: "more halve than double", size: "launches measured" }) : "";
     const ph = f.launches_per_hour && f.launches_per_hour.counts;
     $("#main").innerHTML = `
       <h1>${pct(1 - a.rate, 0)} of new Solana tokens fall silent within 15 minutes.</h1>
@@ -222,7 +278,8 @@ const pages = {
       <h2>If it is still trading at minute 15, what happens to the price?</h2>
       ${o.r1.n ? chart("Share of launches alive at minute 15", `Measured from one-minute prices. Scale: 0 to ${pct(prMax, 0)}.`, barlist(pr, prMax, true) + legend(CI)) : `<p class="muted">Price outcomes are being measured; first results appear within hours.</p>`}
       <h2>Which launchpads last?</h2>
-      ${pads.length ? chart("Still trading at 2 hours, among launches alive at minute 15", `By launchpad, highest first. Scale: 0 to ${pct(padMax, 0)}. Wide ranges mean few launches.`, barlist(pads, padMax, true) + legend(CI)) : `<p class="muted">Not enough graded launches yet.</p>`}
+      ${padQuad ? `<p class="chart-sub">Each dot is a launchpad. Right means more of its launches are still trading 15 minutes in; up means more of those are still trading at 2 hours. Lines cross at the average.</p>${padQuad}` : `<p class="muted">Not enough graded launches yet.</p>`}
+      ${riskQuad ? `<h2>Where prices go after minute 15</h2><p class="chart-sub">Among launches still trading at 15 minutes, by launchpad. Right: more lost half their price within 2 hours. Up: more at least doubled.</p>${riskQuad}` : ""}
       ${themes && themes.surging.length ? `<h2>What is surging</h2>${chart("Launches in the last 24 hours, by word in the token name", `Words running at twice their usual rate or more. <a href="themes.html">All themes</a>`,
         barlist(themes.surging.slice(0, 5).map((t) => ({ name: `<strong>${esc(t.theme)}</strong>`, sub: esc(t.examples.slice(0, 2).join(", ")), v: t.launches_24h, tick: t.launches_prior_72h / 3, text: int(t.launches_24h),
           small: `usually ${int(t.launches_prior_72h / 3)} a day`, tip: `${int(t.launches_24h)} launches in 24 h; ${int(t.launches_prior_72h / 3)} a day over the 3 days before` })), Math.max(...themes.surging.slice(0, 5).map((t) => t.launches_24h)), true) + legend(["k-tick", "its usual day"]))}` : ""}
@@ -302,10 +359,13 @@ const pages = {
     const surge = (list) => barlist(list.map((x) => ({ name: `<strong>${esc(x.theme)}</strong> <span class="tag state-${esc(x.state)}">${esc(x.state)}</span>`, sub: esc(x.examples.slice(0, 2).join(", ")),
       v: x.launches_24h, tick: x.launches_prior_72h / 3, text: int(x.launches_24h), small: `usually ${int(x.launches_prior_72h / 3)} a day`,
       tip: `${int(x.launches_24h)} launches in 24 h; ${int(x.launches_prior_72h / 3)} a day over the 3 days before; ${int(x.launches_1h)} in the last hour` })), Math.max(...list.map((x) => x.launches_24h), 1), true);
-    const surv = t.surging.concat(t.biggest).filter((x, i, arr) => x.alive_2h.of_live_labelled >= 20 && arr.findIndex((y) => y.theme === x.theme) === i)
-      .sort((x, y) => y.alive_2h.survived / y.alive_2h.of_live_labelled - x.alive_2h.survived / x.alive_2h.of_live_labelled).slice(0, 10)
-      .map((x) => rateRow(`<strong>${esc(x.theme)}</strong>`, { k: x.alive_2h.survived, n: x.alive_2h.of_live_labelled, rate: x.alive_2h.survived / x.alive_2h.of_live_labelled, ci95: x.alive_2h.ci95 }));
-    const sMax = niceMax(Math.max(0.05, ...surv.map((r) => r.hi || r.v)));
+    const tp = t.surging.concat(t.biggest).filter((x, i, arr) => x.alive_2h.of_live_labelled >= 20 && arr.findIndex((y) => y.theme === x.theme) === i).slice(0, 12);
+    const liveRate = card.facts.outcomes_among_live.y5.rate;
+    const heat = (x) => Math.min(1, (x.lift_vs_own_history - 1) / 9);   // 1x its usual rate = 0, 10x or more = the right edge
+    const themeQuad = tp.length >= 2 ? quad(tp.map((x) => ({ label: x.theme, x: heat(x), y: x.alive_2h.survived / x.alive_2h.of_live_labelled, n: x.alive_2h.of_live_labelled,
+        tip: `${x.theme}: ${int(x.launches_24h)} launches in 24 h (${x.lift_vs_own_history}x its usual rate); ${x.alive_2h.survived} of ${x.alive_2h.of_live_labelled} graded launches still trading at 2 h` })),
+      { id: "theme", aria: "Themes by how fast they are surging and how many of their launches last two hours", x: { name: "surging harder →  (1x to 10x its usual rate)", avg: heat({ lift_vs_own_history: 2 }), max: 1, avgLabel: "2x usual" },
+        y: { name: "↑ still trading at 2 hours", avg: liveRate }, corners: ["Steady and lasting", "Hot and lasting", "Steady and fading", "Hot air"], bad: "br", badName: "surging, but launches do not last", size: "launches graded" }) : "";
     $("#main").innerHTML = `<h1>What Solana is launching right now.</h1>
       <p class="lede">A theme is a word in new token names. ${int(t.launches_24h)} tokens launched in the last 24 hours.</p>
       <h2>Surging</h2>
@@ -314,7 +374,7 @@ const pages = {
         <label>At least<select name="min"><option value="0">Any size</option><option value="100">100 launches</option><option value="500">500 launches</option></select></label>
       </form>
       <div id="surge"></div>
-      ${surv.length ? `<h2>Which themes last?</h2>${chart("Still trading at 2 hours, among launches alive at minute 15", `Themes with at least 20 graded launches. Scale: 0 to ${pct(sMax, 0)}. Small numbers: read the ranges.`, barlist(surv, sMax, true) + legend(CI))}` : ""}
+      ${themeQuad ? `<h2>Hype or staying power?</h2><p class="chart-sub">Themes with at least 20 graded launches. Right: surging harder against their own usual rate. Up: more launches still trading at 2 hours. The vertical line is twice the usual rate.</p>${themeQuad}` : ""}
       ${t.copycats_last_hour.length ? `<h2>Copycat storms, last hour</h2><p class="muted">The same name launched five times or more.</p><p>${t.copycats_last_hour.map((c) => `<span class="tag">${esc(c.name)} × ${int(c.launches)}</span>`).join(" ")}</p>` : ""}
       <h2>Biggest</h2>${chart("Most common words, last 24 hours", "Regardless of trend.", surge(t.biggest.slice(0, 10)) + legend(["k-tick", "its usual day"]))}`;
     const tf = $("#tfilters");

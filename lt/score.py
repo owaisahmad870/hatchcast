@@ -120,6 +120,7 @@ def run(data, now):
     fdex = {f["mint"]: firstp.get(f["mint"], (0, "?"))[1] for f in feats}
     livem = {f["mint"] for f in feats if is_live(f["secs_since_last_trade"])}
     risk = read_all(data / "labels_r", ["mint", "r1", "r1b", "r2", "r3"])
+    rmap = {r["mint"]: r for r in risk}
     outcomes = {t: rate(sum(1 for m, y in labels[t].items() if m in livem and y == 1),
                         sum(1 for m, y in labels[t].items() if m in livem and y is not None)) for t in ("y5", "y6")}
     for k in ("r1", "r1b", "r2", "r3"):
@@ -132,7 +133,9 @@ def run(data, now):
         lab = [m for m in lv if labels["y5"].get(m) is not None]
         pads.append({"launchpad": dex, "launches_24h": sum(1 for t, d, _, _ in firstp.values() if d == dex and t >= now_s - 24 * H),
                      "sample_tokens": len(samp), "alive_at_minute_15": rate(len(lv), len(samp)),
-                     "alive_2h_among_live": rate(sum(labels["y5"][m] for m in lab), len(lab))})
+                     "alive_2h_among_live": rate(sum(labels["y5"][m] for m in lab), len(lab)),
+                     **{f"{k}_among_live": rate(sum(rmap[m][k] for m in lv if m in rmap and rmap[m][k] is not None),
+                                                sum(1 for m in lv if m in rmap and rmap[m][k] is not None)) for k in ("r1", "r2", "r3")}})
     hour0 = now_s // H * H                                    # launches per clock hour, last 48 complete hours
     per_hour = [0] * 48
     for t, _, _, _ in firstp.values():

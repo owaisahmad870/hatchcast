@@ -90,6 +90,22 @@ ul { max-width: var(--measure); padding-left: 20px; } li { margin-bottom: 6px; }
 .stat .src { font-size: var(--t-xs); color: var(--muted); margin-top: 6px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: stretch; }
 
+/* ---- quadrant charts ---- */
+.quad { margin: 6px 0 0; }
+.quad svg { display: block; width: 100%; height: auto; max-width: 760px; }
+.q-axis { stroke: var(--ink); stroke-width: 1.5; }
+.q-bad { opacity: 1; } .q-hatch { stroke: var(--bad); stroke-width: 1.2; opacity: .22; }
+.q-corner { font: 500 12px var(--font-display); fill: var(--muted); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+.q-end { font: 600 13px var(--font-display); fill: var(--ink); }
+.q-avg, .q-tick { font: 400 11.5px var(--font-body); fill: var(--muted); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; }
+.q-dot { fill: var(--accent); stroke: var(--paper); stroke-width: 2; transition: opacity .1s; }
+.q-hit { fill: transparent; }
+.q-pt:hover .q-dot, .q-pt:focus .q-dot { opacity: .75; }
+.q-pt:focus { outline: none; } .q-pt:focus-visible .q-dot { stroke: var(--ink); }
+.q-label { font: 600 13px var(--font-display); fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+.legend .k-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.legend .k-hatch { width: 14px; height: 10px; background: repeating-linear-gradient(45deg, transparent 0 3px, var(--bad) 3px 4px); opacity: .5; }
+
 /* ---- Pulse: a chat-style stream ---- */
 .pulse { background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r); overflow: hidden; margin-top: 14px; }
 .pulse-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--rule); background: var(--paper); }
