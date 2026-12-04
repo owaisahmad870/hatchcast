@@ -3,16 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Method · Hatchcast</title>
-<meta name="description" content="Calibrated survival odds for new Solana tokens, fingerprinted on Solana before the outcome and graded in public.">
-<meta property="og:title" content="Method · Hatchcast">
-<meta property="og:description" content="Calibrated survival odds for new Solana tokens, fingerprinted on Solana before the outcome and graded in public.">
+<title>Method, Hatchcast</title>
+<meta name="description" content="Survival odds for new Solana tokens, fingerprinted on Solana before the outcome and graded in public.">
+<meta property="og:title" content="Method, Hatchcast">
+<meta property="og:description" content="Survival odds for new Solana tokens, fingerprinted on Solana before the outcome and graded in public.">
 <meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=gambetta@500,600&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-page="method">
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+<aside class="side" id="side">
+  <div class="bar"><a class="wordmark" href="index.html">Hatchcast</a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="side-nav" onclick="var s=document.getElementById('side'),o=s.classList.toggle('open');this.setAttribute('aria-expanded',o);this.textContent=o?'Close':'Menu'">Menu</button></div>
+  <nav id="side-nav" aria-label="Pages"><a href="index.html">Today</a><a href="live.html">Live</a><a href="scorecard.html">Scorecard</a><a href="themes.html">Themes</a><a href="method.html" aria-current="page">Method</a></nav>
+  <div class="meta"><span id="updated"></span>On-chain data by <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a>, via the <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a>.</div>
+</aside>
+<div class="content">
+<div id="notice"></div>
 <main class="wrap" id="main">
-<h1 class="long">How Hatchcast works, and what it does not claim.</h1>
+<h1 class="long enter">How Hatchcast works, and what it does not claim.</h1>
 <p class="lede">Every rule below was written down and fingerprinted on Solana before the data it governs was looked at. The design changed three times on the first day, after the first outcomes came in. Each change is its own file with its own memo, and none was edited afterwards.</p>
 
 <h2>What is forecast</h2>
@@ -63,6 +79,14 @@
 <li><a href="https://github.com/owaisahmad870/hatchcast/blob/main/prereg/labels_v1_3.md">labels_v1_3</a>: the price outcomes.</li>
 </ul>
 </main>
+<footer>
+<p>On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a>. Powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a>. Forecasts and scores are our own model, not CoinGecko fields.</p>
+<p>Launch counts cover GeckoTerminal's index. Anything involving trades uses a 12% sample. Not financial advice.</p>
+<p><a href="https://github.com/owaisahmad870/hatchcast" target="_blank" rel="noopener">Source and pre-registrations</a></p>
+</footer>
+</div>
+</div>
+<noscript><p style="padding:20px">This page shows live numbers and needs JavaScript to load them. The method is readable without it on the Method page.</p></noscript>
 <script src="app.js"></script>
 </body>
 </html>
