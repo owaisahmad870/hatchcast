@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Method · Hatchcast</title>
+<meta name="description" content="Calibrated survival odds for new Solana tokens, fingerprinted on Solana before the outcome and graded in public.">
+<meta property="og:title" content="Method · Hatchcast">
+<meta property="og:description" content="Calibrated survival odds for new Solana tokens, fingerprinted on Solana before the outcome and graded in public.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="method">
+<main class="wrap" id="main">
+<h1 class="long">How Hatchcast works, and what it does not claim.</h1>
+<p class="lede">Every rule below was written down and fingerprinted on Solana before the data it governs was looked at. The design changed three times on the first day, after the first outcomes came in. Each change is its own file with its own memo, and none was edited afterwards.</p>
+
+<h2>What is forecast</h2>
+<p>Fifteen minutes after a token's first pool is created on one of eight Solana launchpads, Hatchcast looks at its trades. If at least one ordinary trade happened in the last five of those minutes, the token gets two forecasts: the chance it is still trading one to two hours after launch, and four to six hours after launch.</p>
+<p>"Still trading" means at least 5 different wallets, not counting wallets that traded in the token's launch block, and at least 500 US dollars of volume inside that window.</p>
+<p>Tokens with no trade in those last five minutes get no model forecast. Their measured survival rate is published instead, from a 1% monitor sample.</p>
+
+<h2>The sample</h2>
+<p>Trade data is fetched for 12% of launches, chosen by a hash of the token address, so nobody picks which tokens are in. Counts of launches cover every launch in GeckoTerminal's index, which is not the same as every token on Solana.</p>
+
+<h2>Proof before outcome</h2>
+<p>Each batch of forecasts is written as a file, hashed with SHA-256, and the hash is posted in a Solana memo. A forecast is graded only if that memo landed within 45 minutes of launch, which is before the earliest outcome window opens. Late ones are counted and shown, never graded. Anyone can <a href="scorecard.html#verify">re-hash a batch in their browser</a> and compare it with the chain.</p>
+
+<h2>What counts as skill</h2>
+<p>A forecast must beat three baselines on forecasts graded after the fact: the recent base rate for that launchpad; a simple model on buyers, flow and imbalance; and a model that also knows how recently the token traded. It must also be calibrated: when it says 30%, about 30% should happen. A target that misses this bar stays on the scorecard and is labelled as not validated.</p>
+
+<h2>Price outcomes</h2>
+<p>For the same tokens Hatchcast measures three price patterns from one-minute prices on the launch pool and its official destination pool: lost half or more within two hours; at least doubled within two hours; tripled and then gave back more than half within six hours. These are published as measured rates. They become forecasts only if they pass the same bar. No token is ever labelled a rug or a scam.</p>
+
+<h2>Themes</h2>
+<p>A theme is a word in token names. It is surging when its launches in the last 24 hours run at twice its own rate over the three days before, or more. No language model is involved.</p>
+
+<h2>Things we found and had to handle</h2>
+<ul>
+<li>Most tokens are over within minutes. Our first targets, graduating after 45 minutes and still trading at 24 hours, happened 0.5% and 0.25% of the time: too rare to test a model. The targets were changed, by memo, before any of the new outcomes were measured.</li>
+<li>A token on a bonding curve cannot trade below the curve's starting price. At minute 15 the typical live token already sits near that floor, so "falls 90%" is nearly impossible from there. The headline price outcome is therefore "halves".</li>
+<li>The token-level trade feed mixes pools. For about one token in six the last trade before minute 15 came from another pool at a very different price. Price outcomes use candles of the launch and destination pools only. The model's own price inputs still come from the trade feed; that defect is disclosed and will be fixed in a later version.</li>
+<li>Reported reserves of dead bonding-curve pools do not mean real liquidity, so reserves are never used as a sign of life.</li>
+<li>GeckoTerminal's pool search drops old dead pools after about a week, so history was backfilled only 72 hours.</li>
+</ul>
+
+<h2>Limits</h2>
+<ul>
+<li>The evidence is young: a few thousand tokens over a few days, in a falling market.</li>
+<li>Survival is not profit. A token can still be trading and be worth far less.</li>
+<li>Trades on pools other than the launch pool and its official destination are not seen in price outcomes.</li>
+<li>Nothing here is financial advice.</li>
+</ul>
+
+<h2>The frozen rules</h2>
+<p>Each file's hash is in a Solana memo from wallet <span class="mono">2cTh276s6om5dxaZkLaWn4DRzxNQiTLiE4Nn1d5i8oQd</span>. The memo list, with signatures and times, is in <a href="https://github.com/owaisahmad870/hatchcast/blob/main/prereg/memos.md">prereg/memos.md</a>.</p>
+<ul>
+<li><a href="https://github.com/owaisahmad870/hatchcast/blob/main/prereg/labels_v1.md">labels_v1</a>: cohort, sample, the first two targets, pass bar, scoring rule.</li>
+<li><a href="https://github.com/owaisahmad870/hatchcast/blob/main/prereg/y4_v1.md">y4_v1</a>: a 72-hour pump-and-dump measure.</li>
+<li><a href="https://github.com/owaisahmad870/hatchcast/blob/main/prereg/labels_v1_1.md">labels_v1_1</a>: the two-hour and six-hour targets, a harder baseline, the wind-down.</li>
+<li><a href="https://github.com/owaisahmad870/hatchcast/blob/main/prereg/labels_v1_2.md">labels_v1_2</a>: forecast only tokens still trading at minute 15; 12% sample.</li>
+<li><a href="https://github.com/owaisahmad870/hatchcast/blob/main/prereg/model_protocol_v1.md">model_protocol_v1</a>: how the model is chosen and frozen.</li>
+<li><a href="https://github.com/owaisahmad870/hatchcast/blob/main/prereg/labels_v1_3.md">labels_v1_3</a>: the price outcomes.</li>
+</ul>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
