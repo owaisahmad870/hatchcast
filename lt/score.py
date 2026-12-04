@@ -113,7 +113,14 @@ def run(data, now):
         pads.append({"launchpad": dex, "launches_24h": sum(1 for t, d, _, _ in firstp.values() if d == dex and t >= now_s - 24 * H),
                      "sample_tokens": len(samp), "alive_at_minute_15": rate(len(lv), len(samp)),
                      "alive_2h_among_live": rate(sum(labels["y5"][m] for m in lab), len(lab))})
+    hour0 = now_s // H * H                                    # launches per clock hour, last 48 complete hours
+    per_hour = [0] * 48
+    for t, _, _, _ in firstp.values():
+        k = (t - (hour0 - 48 * H)) // H
+        if 0 <= k < 48:
+            per_hour[k] += 1
     card["facts"] = {"launches_24h": sum(1 for t, _, _, _ in firstp.values() if t >= now_s - 24 * H),
+                     "launches_per_hour": {"first_hour_start": hour0 - 48 * H, "counts": per_hour},
                      "sample_percent": 12, "sample_tokens": len(feats), "alive_at_minute_15": rate(len(livem), len(feats)),
                      "outcomes_among_live": outcomes, "by_launchpad": sorted(pads, key=lambda p: -p["launches_24h"])}
     (data / "scorecard.json").write_text(json.dumps(card, indent=1, sort_keys=True), newline="\n")
