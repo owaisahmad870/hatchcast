@@ -5,12 +5,12 @@
  "facts": {
   "alive_at_minute_15": {
    "ci95": [
-    0.13535,
-    0.14559
+    0.1355,
+    0.14574
    ],
-   "k": 2483,
-   "n": 17686,
-   "rate": 0.14039
+   "k": 2487,
+   "n": 17696,
+   "rate": 0.14054
   },
   "by_launchpad": [
    {
@@ -25,14 +25,14 @@
     },
     "alive_at_minute_15": {
      "ci95": [
-      0.11628,
-      0.12631
+      0.11645,
+      0.12648
      ],
-     "k": 1972,
-     "n": 16270,
-     "rate": 0.1212
+     "k": 1976,
+     "n": 16280,
+     "rate": 0.12138
     },
-    "launches_24h": 38989,
+    "launches_24h": 38980,
     "launchpad": "pump-fun",
     "r1_among_live": {
      "ci95": [
@@ -61,7 +61,7 @@
      "n": 1877,
      "rate": 0.02504
     },
-    "sample_tokens": 16270
+    "sample_tokens": 16280
    },
    {
     "alive_2h_among_live": {
@@ -82,7 +82,7 @@
      "n": 635,
      "rate": 0.61417
     },
-    "launches_24h": 1938,
+    "launches_24h": 1939,
     "launchpad": "meteora-dbc",
     "r1_among_live": {
      "ci95": [
@@ -132,7 +132,7 @@
      "n": 388,
      "rate": 0.17268
     },
-    "launches_24h": 716,
+    "launches_24h": 714,
     "launchpad": "stonkfun",
     "r1_among_live": {
      "ci95": [
@@ -232,7 +232,7 @@
      "n": 49,
      "rate": 0.22449
     },
-    "launches_24h": 197,
+    "launches_24h": 196,
     "launchpad": "bags-fm",
     "r1_among_live": {
      "ci95": [
@@ -402,7 +402,7 @@
     "sample_tokens": 4
    }
   ],
-  "launches_24h": 42326,
+  "launches_24h": 42315,
   "launches_per_hour": {
    "counts": [
     2108,
@@ -513,21 +513,21 @@
    }
   },
   "sample_percent": 12,
-  "sample_tokens": 17686
+  "sample_tokens": 17696
  },
- "live_tokens_since_first_batch": 69,
+ "live_tokens_since_first_batch": 73,
  "live_tokens_without_counted_forecast": 0,
  "models": {
   "4c86878c": {
-   "batches": 39,
-   "counted": 69,
+   "batches": 40,
+   "counted": 73,
    "excluded_memo_after_deadline": 0,
    "first_batch_utc": 1796382834,
-   "forecasts": 69,
+   "forecasts": 73,
    "memo_lag_seconds_after_T": {
     "max": 1556.0,
     "p50": 229.0,
-    "p90": 361.6000000000006
+    "p90": 319.19999999999993
    },
    "memo_pending": 0,
    "name": "v0",
@@ -543,7 +543,7 @@
       "note": "too few positives to evaluate",
       "positives": 1
      },
-     "awaiting_outcome": 44,
+     "awaiting_outcome": 48,
      "degraded": false,
      "last_24h": {
       "base_rate": 0.04,
@@ -632,7 +632,7 @@
      "all": {
       "n": 0
      },
-     "awaiting_outcome": 69,
+     "awaiting_outcome": 73,
      "degraded": false,
      "last_24h": {
       "n": 0
@@ -777,11 +777,11 @@
     0.00037,
     0.00318
    ],
-   "n": 2770,
+   "n": 2771,
    "rate": 0.00108,
    "survived": 3
   }
  },
  "typical_minutes_between_updates": 2.9,
- "updated": "2026-12-04T14:49:43Z"
+ "updated": "2026-12-04T14:52:42Z"
 }
