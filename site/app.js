@@ -59,10 +59,10 @@ const ICON = {
 // Outbound links: pump.fun only for pump.fun launches; GeckoTerminal for every token; the forecast's memo on Solscan.
 const acts = (f, full) => `<div class="acts">${f.dex === "pump-fun" ? `<a class="act pump" href="https://pump.fun/coin/${encodeURIComponent(f.mint)}" target="_blank" rel="noopener" title="Open ${esc(f.symbol || "this token")} on pump.fun"><img src="${LOGO["pump-fun"]}" alt=""><span class="lbl">pump.fun</span></a>` : ""}
   <a class="act" href="https://www.geckoterminal.com/solana/tokens/${encodeURIComponent(f.mint)}" target="_blank" rel="noopener" title="Price chart on GeckoTerminal">${ICON.chart}<span class="lbl">${full ? "GeckoTerminal" : "Chart"}</span></a>
-  ${f.memo_sig ? `<a class="act${full ? "" : " hide-s"}" href="https://solscan.io/tx/${encodeURIComponent(f.memo_sig)}" target="_blank" rel="noopener" title="This forecast's memo on Solana, written before the outcome" aria-label="Forecast memo on Solana">${ICON.proof}${full ? "Memo on Solana" : ""}</a>` : ""}</div>`;
+  ${f.memo_sig ? `<a class="act" href="https://solscan.io/tx/${encodeURIComponent(f.memo_sig)}" target="_blank" rel="noopener" title="This forecast's memo on Solana, written before the outcome" aria-label="Forecast memo on Solana">${ICON.proof}${full ? "Memo on Solana" : ""}</a>` : ""}</div>`;
 const tokCell = (f) => `<div class="tok">${avatar(f)}<div class="nm"><div><a href="t.html?mint=${encodeURIComponent(f.mint)}">${esc(f.name || short(f.mint))}</a>${f.symbol ? `<span class="sym">${esc(f.symbol)}</span>` : ""}</div>
   <div class="sub" title="${pad(f.dex)}">${padIcon(f.dex)}<span class="hide-s">${pad(f.dex)} ·</span> ${ago(f.t0)}</div></div></div>`;
-const odds = (p, typical) => `<div class="odds"><div class="track" role="img" aria-label="chance ${pct(p)}, typical ${pct(typical)}" title="our forecast ${pct(p)}; typical for this launchpad ${pct(typical)}"><div class="fill" style="width:${w(p || 0)}%"></div>${typical != null ? `<div class="tick" style="left:calc(${w(typical)}% - 1px)"></div>` : ""}</div><strong>${pct(p)}</strong></div>`;
+const odds = (p, typical) => `<div class="odds"><div class="track" role="img" aria-label="chance ${pct(p)}, typical ${pct(typical)}" title="our forecast ${pct(p)}; typical for this launchpad ${pct(typical)}"><div class="fill" style="width:${w(p || 0)}%"></div>${typical != null ? `<div class="tick" style="left:calc(${w(typical)}% - 1px)"></div>` : ""}</div><strong${typical && p / typical >= 3 ? ' class="hi"' : ""}>${pct(p)}</strong></div>`;
 const mult = (p, b) => { if (!b || p == null) return `<span class="mult">–</span>`; const m = p / b; return `<span class="mult${m >= 3 ? " hi" : ""}" title="our forecast divided by the launchpad's typical rate">${m >= 10 ? Math.round(m) : m.toFixed(1)}×</span>`; };
 // Status of the 2-hour call: open (outcome pending) with the time left, or what happened.
 const state = (f) => { const y = (f.outcome || {}).y5;
@@ -74,7 +74,7 @@ const state = (f) => { const y = (f.outcome || {}).y5;
 function tokenTable(fs, o = {}) {
   if (!fs.length) return `<p class="empty">${o.empty || "No forecasts match."}</p>`;
   return `<div class="scroll"><table class="tt"><thead><tr>${o.rank ? `<th class="rank">#</th>` : ""}<th>Token</th><th class="r"><span class="hide-s">Chance still trading at </span><span class="show-s">Chance at </span>2 h</th>${o.mult === false ? "" : `<th class="r hide-s" title="our chance divided by the launchpad's typical rate">× typical</th>`}${o.six === false ? "" : `<th class="r hide-s">At 6 h${Y6_BASELINE ? " <span title=\"served by the simple recency baseline; not yet validated\">(baseline)</span>" : ""}</th>`}<th${o.rank ? ' class="hide-s"' : ""}>Call</th><th class="r">Go to</th></tr></thead><tbody>
-    ${fs.map((f, i) => `<tr>${o.rank ? `<td class="rank">${i + 1}</td>` : ""}<td>${tokCell(f)}</td><td class="r">${odds(f.p_y5, f.b0_y5)}</td>${o.mult === false ? "" : `<td class="r hide-s">${mult(f.p_y5, f.b0_y5)}</td>`}
+    ${fs.map((f, i) => `<tr>${o.rank ? `<td class="rank">${i + 1}</td>` : ""}<td>${tokCell(f)}</td><td class="r">${odds(f.p_y5, f.b0_y5)}<div class="show-s">${state(f)}</div></td>${o.mult === false ? "" : `<td class="r hide-s">${mult(f.p_y5, f.b0_y5)}</td>`}
       ${o.six === false ? "" : `<td class="r num hide-s">${pct(f.p_y6)}</td>`}<td${o.rank ? ' class="hide-s"' : ""}>${state(f)}${f.counted ? "" : ` <span class="tag" title="memo landed after the 45-minute deadline, so this call is not graded">not graded</span>`}</td><td>${acts(f)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 const panel = (title, sub, body, tools, foot, id) => `<section class="panel"${id ? ` id="${id}"` : ""}><div class="panel-h"><h2>${title}${sub ? ` <small>${sub}</small>` : ""}</h2>${tools || ""}</div>${body}${foot ? `<div class="panel-f">${foot}</div>` : ""}</section>`;
@@ -192,13 +192,14 @@ function quad(pts, o) {
     .sort((a, b) => a.y - b.y);
   // corner names and the average label are fixed: point labels move around them, never the other way
   const fixed = [[L + 4, T + 12, "start", o.corners[0]], [L + pw - 4, T + 12, "end", o.corners[1]], [L + 4, T + ph - 6, "start", o.corners[2]],
-    [L + pw - 4, T + ph - 6, "end", o.corners[3]], [L + pw, cy - 6, "end", "average " + pct(o.y.avg)]].map(([x, y, anchor, t]) => ({ x, y, anchor, w: t.length * 6.6, fixed: true }));
+    [L + pw - 4, T + ph - 6, "end", o.corners[3]], [L + pw, cy - 6, "end", "average " + pct(o.y.avg)]].map(([x, y, anchor, t]) => ({ x, y, anchor, w: t.length * 6.6, fixed: true }))
+    .concat(o.marker === "pill" ? [] : lab.map((l) => ({ x: X(l.p.x) - l.r, y: Y(l.p.y) + 4, anchor: "start", w: 2 * l.r, h: l.r, fixed: true })));
   const span = (l) => l.anchor === "start" ? [l.x, l.x + l.w] : l.anchor === "middle" ? [l.x - l.w / 2, l.x + l.w / 2] : [l.x - l.w, l.x];
   const all = lab.concat(fixed);
   for (let pass = 0; pass < 60; pass++) for (const a of all) for (const b of all) {
     if (a === b || (a.fixed && b.fixed)) continue;
     const ax = span(a), bx = span(b);
-    const gap = a.pill || b.pill ? 24 : 16;
+    const gap = a.pill || b.pill ? 24 : Math.max(16, (a.h || b.h || 0) + 10);   // a marker needs its radius of clearance
     if (ax[0] < bx[1] && bx[0] < ax[1] && Math.abs(a.y - b.y) < gap) {
       const d = gap - Math.abs(a.y - b.y) + 0.5, up = a.y <= b.y;
       if (a.fixed) b.y += up ? d : -d; else if (b.fixed) a.y += up ? -d : d; else { a.y += up ? -d / 2 : d / 2; b.y += up ? d / 2 : -d / 2; }
@@ -249,7 +250,7 @@ function message(e) {
     meta.push(`<a href="https://www.geckoterminal.com/solana/tokens/${encodeURIComponent(e.mint)}" target="_blank" rel="noopener">chart</a>`);
   } else if (e.kind === "outcome") {
     head = e.hit ? `${tok(e)} is still trading 2 h after launch` : `${tok(e)} stopped trading within 2 h`;
-    body = `We said ${pct(e.p)}. In the hour before the 2 h mark: ${int(e.wallets)} wallets, $${int(e.usd)} of volume.`;
+    body = `We said ${pct(e.p)}. In the hour before the 2 h mark: ${int(e.wallets)} wallet${e.wallets === 1 ? "" : "s"}, $${int(e.usd)} of volume.`;
   } else if (e.kind === "theme") {
     head = `<strong>${esc(e.theme)}</strong> is surging in new token names`;
     body = `${int(e.launches_24h)} launches in 24 h, ${e.usual < 1 ? "a word almost never used before" : "usually " + int(e.usual) + " a day"}. For example ${e.examples.map(esc).join(", ")}.`;
@@ -304,30 +305,20 @@ const pages = {
     // the record in plain words, from the published calls themselves (counts shown, nothing estimated)
     const band = (lo, hi) => { const g = resolved.filter((x) => x.counted && x.p_y5 >= lo && x.p_y5 < hi); return { n: g.length, k: g.filter((x) => x.outcome.y5 === 1).length }; };
     const hiB = band(0.2, 1.01), loB = band(0, 0.05);
-    const record = hiB.n >= 5 && loB.n >= 5 ? `<div class="kpis">
-        <div><span>Calls at 20% or more</span><strong>${pct(hiB.k / hiB.n, 0)}</strong><small>${hiB.k} of ${hiB.n} still trading at 2 h</small></div>
-        <div><span>Calls under 5%</span><strong>${pct(loB.k / loB.n, 1)}</strong><small>${loB.k} of ${loB.n} still trading at 2 h</small></div>
-        <div><span>All live launches</span><strong>${pct(o.y5.rate, 1)}</strong><small>${int(o.y5.k)} of ${int(o.y5.n)}, the base rate</small></div>
-        <div><span>Each call</span><strong>On-chain</strong><small>memo'd before its outcome</small></div></div>` : "";
-    // funnel and price outcomes
-    const all1k = (liveRate, silent) => 1000 * (a.rate * (liveRate || 0) + (1 - a.rate) * ((silent && silent.rate) || 0));
-    const at15 = 1000 * a.rate, at2 = all1k(o.y5.rate, s5), at6 = all1k(o.y6.rate, s6);
-    const fate = `<div class="kpis"><div><span>Launched</span><strong>1,000</strong><small>every launch counted</small></div>
-      <div><span>Trading at 15 min</span><strong>${int(at15)}</strong><small>${int(a.k)} of ${int(a.n)} sampled</small></div>
-      <div><span>Trading at 2 h</span><strong>${at2.toFixed(0)}</strong><small>${int(o.y5.k + s5.survived)} seen</small></div>
-      <div><span>Trading at 6 h</span><strong>${at6.toFixed(0)}</strong><small>${int(o.y6.k + s6.survived)} seen</small></div></div>`;
+    const record = hiB.n >= 5 && loB.n >= 5 ? `Calls at 20% or more: <strong>${hiB.k} of ${hiB.n}</strong> still trading at 2 h. Under 5%: <strong>${loB.k} of ${loB.n}</strong>. Base rate ${pct(o.y5.rate, 1)}.` : "Late memos are shown but never graded.";
+    // price outcomes
     const pr = [rateRow("Lost half or more", o.r1, "within 2 hours"), rateRow("Fell 90% or more", o.r1b, "within 2 hours"), rateRow("At least doubled", o.r2, "at some point in 2 hours"), rateRow("Tripled, then gave back over half", o.r3, "within 6 hours")];
     const prMax = niceMax(Math.max(...pr.map((r) => r.hi || r.v)));
     // launchpad quadrants
     const padPts = f.by_launchpad.filter((p) => p.alive_2h_among_live.n >= 20);
     const padQuad = padPts.length >= 2 ? safe(() => quad(padPts.map((p) => ({ label: PAD[p.launchpad] || p.launchpad, logo: LOGO[p.launchpad], x: p.alive_at_minute_15.rate, y: p.alive_2h_among_live.rate, n: p.alive_2h_among_live.n,
         tip: `${PAD[p.launchpad] || p.launchpad}: ${pct(p.alive_at_minute_15.rate, 1)} still trading at 15 min; of those, ${pct(p.alive_2h_among_live.rate, 1)} still trading at 2 h (${p.alive_2h_among_live.k} of ${p.alive_2h_among_live.n}, 95% range ${range(p.alive_2h_among_live.ci95)})` })),
-      { id: "pad", aria: "Launchpads by share still trading at 15 minutes and share of those still trading at 2 hours", x: { name: "still trading at 15 minutes →", avg: a.rate }, y: { name: "↑ of those, still trading at 2 hours", avg: o.y5.rate },
+      { id: "pad", aria: "Launchpads by share still trading at 15 minutes and share of those still trading at 2 hours", x: { name: "still trading at 15 minutes", avg: a.rate }, y: { name: "of those, still trading at 2 hours", avg: o.y5.rate },
         corners: ["Few start, more last", "Start strong and last", "Quiet and gone", "Start strong, then fade"], bad: "br", badName: "busy at first, gone by 2 hours", size: "launches graded" })) : "";
     const riskPts = padPts.filter((p) => p.r1_among_live && p.r2_among_live && p.r1_among_live.n >= 20 && p.r2_among_live.n >= 20);   // older data may lack these
     const riskQuad = riskPts.length >= 2 ? safe(() => quad(riskPts.map((p) => ({ label: PAD[p.launchpad] || p.launchpad, logo: LOGO[p.launchpad], x: p.r1_among_live.rate, y: p.r2_among_live.rate, n: p.r1_among_live.n,
         tip: `${PAD[p.launchpad] || p.launchpad}: ${pct(p.r1_among_live.rate, 1)} lost half or more within 2 h; ${pct(p.r2_among_live.rate, 1)} at least doubled (of ${p.r1_among_live.n} launches trading at 15 min)` })),
-      { id: "risk", aria: "Launchpads by share that halved and share that doubled within 2 hours", x: { name: "lost half or more within 2 hours →", avg: o.r1.rate }, y: { name: "↑ at least doubled within 2 hours", avg: o.r2.rate },
+      { id: "risk", aria: "Launchpads by share that halved and share that doubled within 2 hours", x: { name: "lost half or more within 2 hours", avg: o.r1.rate }, y: { name: "at least doubled within 2 hours", avg: o.r2.rate },
         corners: ["Upside, little downside", "Wild both ways", "Calm", "Mostly downside"], bad: "br", badName: "more halve than double", size: "launches measured" })) : "";
     // right column: narratives and launchpads
     const surging = themes ? themes.surging.slice(0, 6) : [];
@@ -342,21 +333,18 @@ const pages = {
     const q = new URLSearchParams(location.search);
     let sort = SORTS[q.get("sort")] ? q.get("sort") : "odds";
     $("#main").innerHTML = `
-      <div class="page-h"><div><h1>Hot Solana launches, ranked by our odds</h1>
-        <p class="lede">Fresh tokens still trading 15 minutes after launch, ranked by our chance they are still trading at 2 hours. Every call is written to Solana before the answer exists.</p></div>
-        <div style="display:flex;gap:8px"><a class="btn" href="scorecard.html">${ICON.proof}See the record</a><a class="btn primary" href="live.html">All launches</a></div></div>
+      <h1 class="vh">Hatchcast radar: hot Solana launches, ranked by our chance they are still trading at 2 hours</h1>
       <div class="grid home">
         <div class="stack">
-          ${panel("Hot now", `${open.length} open calls`, `<div id="hot"></div>`, `<div id="sort"></div>`, `<span>${DEF}</span><a href="live.html">All ${all.length} recent calls →</a>`)}
-          ${panel("Just resolved", "what happened 2 hours after launch", tokenTable(resolved.slice(0, 8), { mult: false, six: false, empty: "No call has reached its 2-hour mark yet." }) + record, "", `<span>Late memos are shown but never graded.</span><a href="scorecard.html">Full scorecard →</a>`)}
+          ${panel("Hot now", `${open.length} open calls, ranked by our chance they are still trading at 2 h. Each call is on Solana before its outcome.`, `<div id="hot"></div>`, `<div class="tools"><div id="sort"></div><a class="btn primary small" href="live.html">All launches</a></div>`, `<span>${DEF}</span><a href="live.html">All ${all.length} recent calls${ICON.out}</a>`)}
+          ${panel("Just resolved", "what happened 2 hours after launch", tokenTable(resolved.slice(0, 8), { mult: false, six: false, empty: "No call has reached its 2-hour mark yet." }), "", `<span>${record}</span><a href="scorecard.html">Full scorecard${ICON.out}</a>`)}
         </div>
         <div class="stack">
-          ${panel("Narratives heating up", "words in new token names", nar, "", `<span>×: last 24 h against its usual day</span><a href="themes.html">All narratives →</a>`)}
+          ${panel("Narratives heating up", "words in new token names", nar, "", `<span>×: last 24 h against its usual day</span><a href="themes.html">All narratives${ICON.out}</a>`)}
           <section class="panel pulse" id="pulse-mini"></section>
           ${panel("Launchpads", "who lasts", padTable, "", `<span>Then 2 h: of those trading at 15 min</span>`)}
         </div>
       </div>
-      <div class="section">${panel("Out of every 1,000 launches", "how many are still trading as time passes", fate)}</div>
       <div class="grid halves section">
         ${padQuad ? panel("Which launchpads last", "lines cross at the average", `<div class="panel-b">${padQuad}</div>`) : ""}
         ${riskQuad ? panel("Where prices go after minute 15", "among launches still trading at 15 minutes", `<div class="panel-b">${riskQuad}</div>`) : ""}
@@ -431,6 +419,13 @@ const pages = {
     $("#main").innerHTML = `<div class="page-h"><div><h1>Proof: every call, graded in public</h1>
         <p class="lede">Every batch of calls is hashed into a Solana memo before its outcome exists. Late ones are counted and shown, never graded.</p></div>
         <a class="btn primary" href="#verify">Verify a batch yourself</a></div>
+      ${(() => { const f = card.facts, o = f.outcomes_among_live, a = f.alive_at_minute_15, s5 = card.silent_tokens.y5, s6 = card.silent_tokens.y6;
+        const k = (liveRate, silent) => 1000 * (a.rate * (liveRate || 0) + (1 - a.rate) * ((silent && silent.rate) || 0));
+        return `<div class="section" style="margin:0 0 14px">${panel("Out of every 1,000 launches", "how many are still trading as time passes", barlist([
+          { name: "Launched", v: 1000, text: "1,000", tip: "1,000 launches" },
+          { name: "Trading at 15 min", v: 1000 * a.rate, text: int(1000 * a.rate), small: `${int(a.k)} of ${int(a.n)} sampled`, tip: `${pct(a.rate, 1)} of sampled launches had a trade in minutes 10 to 15` },
+          { name: "Trading at 2 h", v: k(o.y5.rate, s5), text: k(o.y5.rate, s5).toFixed(0), small: `${int(o.y5.k + s5.survived)} seen`, tip: `${pct(o.y5.rate, 1)} of those alive at minute 15, plus ${pct(s5.rate, 2)} of the silent ones` },
+          { name: "Trading at 6 h", v: k(o.y6.rate, s6), text: k(o.y6.rate, s6).toFixed(0), small: `${int(o.y6.k + s6.survived)} seen`, tip: "per 1,000 launches" }], 1000).replace('<div class="rows">', '<div class="rows panel-b">'))}</div>`; })()}
       <p class="muted small">${int(card.live_tokens_since_first_batch)} launches were eligible for a call since the active model's first batch; ${int(card.live_tokens_without_counted_forecast)} got none that counts.</p>
       <div class="stack">${models.map(model).join("") || `<p class="empty">No calls have been made yet.</p>`}
       ${panel("Verify a batch yourself", "nothing on this page is trusted for the check", `<p class="panel-b" style="margin:0">Your browser downloads the batch file, hashes it, then reads the memo straight from Solana.</p>
@@ -448,8 +443,8 @@ const pages = {
     const heat = (x) => Math.min(1, (x.lift_vs_own_history - 1) / 9);   // 1x its usual rate = 0, 10x or more = the right edge
     const themeQuad = tp.length >= 2 ? safe(() => quad(tp.map((x) => ({ label: x.theme, x: heat(x), y: x.alive_2h.survived / x.alive_2h.of_live_labelled, n: x.alive_2h.of_live_labelled,
         tip: `${x.theme}: ${int(x.launches_24h)} launches in 24 h (${x.lift_vs_own_history}x its usual rate); ${x.alive_2h.survived} of ${x.alive_2h.of_live_labelled} graded launches still trading at 2 h` })),
-      { id: "theme", marker: "pill", aria: "Themes by how fast they are surging and how many of their launches last two hours", x: { name: "surging harder →  (1x to 10x its usual rate)", avg: heat({ lift_vs_own_history: 2 }), max: 1, avgLabel: "2x usual" },
-        y: { name: "↑ still trading at 2 hours", avg: liveRate }, corners: ["Steady and lasting", "Hot and lasting", "Steady and fading", "Hot air"], bad: "br", badName: "surging, but launches do not last", size: "launches graded" })) : "";
+      { id: "theme", marker: "pill", aria: "Themes by how fast they are surging and how many of their launches last two hours", x: { name: "surging harder (1x to 10x its usual rate)", avg: heat({ lift_vs_own_history: 2 }), max: 1, avgLabel: "2x usual" },
+        y: { name: "still trading at 2 hours", avg: liveRate }, corners: ["Steady and lasting", "Hot and lasting", "Steady and fading", "Hot air"], bad: "br", badName: "surging, but launches do not last", size: "launches graded" })) : "";
     $("#main").innerHTML = `<div class="page-h"><div><h1>Narratives</h1><p class="lede">Words in new token names, and which ones are surging. ${int(t.launches_24h)} tokens launched in the last 24 hours.</p></div></div>
       <div class="grid split">
         <div class="stack">

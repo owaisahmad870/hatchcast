@@ -3,7 +3,7 @@ site = pathlib.Path(__file__).resolve().parent.parent / "site"
 D = "Survival odds for new Solana tokens, fingerprinted on Solana before the outcome and graded in public."
 FONTS = """<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 """
 # file names stay (old links keep working); labels and icons are the owner's chosen names. Icons: 24px grid, 1.6 stroke.
 NAV = [("index.html", "Radar", '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/><circle cx="12" cy="12" r="1"/>'),
