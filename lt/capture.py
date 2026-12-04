@@ -17,7 +17,7 @@ LAUNCHPADS = {"pump-fun", "meteora-dbc", "stonkfun", "letsbonk-fun", "raydium-la
               "moonshot", "moonit"}  # verified 4 Dec: pools on these return launchpad_details (prereg/labels_v1.md)
 DAILY_CAP = 18_000   # our own ok calls per UTC day (all jobs); the plan is <= 18k/day through 22 Dec
 RESERVE = 30_000     # never spend the key's last credits
-P = 10            # sample percent, fixed by prereg; changing it needs a new memo
+P = 8             # sample percent, fixed by prereg/labels_v1.md; changing it needs a new memo
 T_SEC = 900       # decision time T = t0 + 15 min
 SETTLE = 120      # fetch trades no earlier than T + 2 min (indexing lag)
 MAX_LATE = 6 * 3600   # a token whose T passed longer ago is not an "as-live" fetch: skipped here, left to backfill

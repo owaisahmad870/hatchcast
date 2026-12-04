@@ -58,6 +58,7 @@ def feats(mint, t0, trades, launch_pool=None):
         byw[t["tx_from_address"]] += t["volume_in_usd"]
     top = sorted(byw.values(), reverse=True)
     nondev_buys = [t for t in buys if t["tx_from_address"] != dev]
+    launch_w = {t["tx_from_address"] for t in tr if t["block_number"] == b0}
 
     # tempo and timing
     early5 = [t for t in tr if t["block_timestamp"] < t0 + 300]
@@ -137,7 +138,9 @@ def feats(mint, t0, trades, launch_pool=None):
         # developer proxy
         "dev_buys": len(dev_b), "dev_sells": len(dev_s), "dev_buy_usd": usd(dev_b), "dev_sell_usd": usd(dev_s),
         "dev_sold": bool(dev_s), "dev_tokens_kept_share": div(dev_tok_b - dev_tok_s, dev_tok_b),
-        "active_at_T": bool(nondev_buys),
+        # prereg/labels_v1.md section 8: a buy by a wallet that did not trade in the launch block
+        "active_at_T": any(t["tx_from_address"] not in launch_w for t in buys),
+        "launch_block_wallets": len(launch_w),
         # graduation
         "net_sol_in": net_sol,
         "migrated_before_T": any(t["pool_address"] != launch_pool for t in tr) if launch_pool else None,
