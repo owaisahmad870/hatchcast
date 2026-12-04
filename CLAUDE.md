@@ -35,6 +35,20 @@ Product: calibrated probabilities for every Solana token launch 15 min after bir
 - `lt/cg.py` HTTP wrapper (throttle, receipts) · `lt/capture.py` enumerate + as-live T-window trades · `tasks.py` task runner
 - `data/` = checkout of the public `data` branch · `private/` = checkout of the private raw repo (both gitignored on main)
 
+## Agent skills
+
+### Issue tracker
+
+Local markdown: issues are files under `.scratch/<feature>/` (gitignored; the repo is public). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five roles: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root, created lazily. See `docs/agents/domain.md`.
+
 ## Rejected (don't retry)
 | Date | Idea | Why |
 |---|---|---|
