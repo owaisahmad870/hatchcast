@@ -60,3 +60,18 @@ def test_feature_sync_public_rows_and_private_wallets(tmp_path):
     assert "tx_from_address" not in f["m"] and not any("wallets" == k for k in f["m"])
     assert {r["mint"]: r["wallets"] for r in read_all(priv / "launch_w")} == {"m": ["dev"], "empty": []}
     assert features.sync(data, priv, now) == 0
+
+
+def test_y4_pump_and_dump_from_candles():
+    from lt.labels import measure_y4
+    T0 = 0; T = 900; end = T + 72 * H
+    mk = lambda rows: (lambda path, params: ({"data": {"attributes": {"ohlcv_list": rows}}}, {}))
+    c = lambda s, high, close: [s, 1, high, 0, close, 1]
+    pump_dump = [c(end - 900, 2, 0.9), c(1800, 12, 10), c(0, 99, 99), c(end, 99, 99)]   # last two are outside the window
+    assert measure_y4("m", T0, 1.0, ["P"], mk(pump_dump))["y4"] == 1
+    assert measure_y4("m", T0, 1.0, ["P"], mk([c(1800, 12, 10), c(end - 900, 11, 5)]))["y4"] == 0    # pumped, did not dump
+    assert measure_y4("m", T0, 1.0, ["P"], mk([c(1800, 9.9, 0.1)]))["y4"] == 0                       # never reached 10x
+    r = measure_y4("m", T0, 1.0, ["P", "DEST"], mk([c(1800, 12, 1.2)]))
+    assert (r["y4"], r["n_candles"], r["n_pools"], r["peak"], r["last"]) == (1, 2, 2, 12, 1.2)
+    assert measure_y4("m", T0, 1.0, ["P"], mk([]))["y4"] == 0                                          # no trading after T
+    assert measure_y4("m", T0, None, ["P"], mk(pump_dump))["y4"] is None                               # no price at T

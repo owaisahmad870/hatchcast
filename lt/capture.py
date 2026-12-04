@@ -272,8 +272,8 @@ def main():
 
     from . import features, labels            # imported here: both import this module
     n_feat = features.sync(data, priv, now) if not a.no_trades else 0
-    n_y1, n_y2 = labels.run(data, priv, now) if not (a.no_trades or capped) else (0, 0)
-    print(f"features {n_feat} | labels y1 {n_y1} y2 {n_y2}")
+    n_y1, n_y2, n_y4 = labels.run(data, priv, now) if not (a.no_trades or capped) else (0, 0, 0)
+    print(f"features {n_feat} | labels y1 {n_y1} y2 {n_y2} y4 {n_y4}")
 
     write_rows([{**c, "params": json.dumps(c["params"], sort_keys=True)} for c in cg.CALLS if c["path"] != "/key"],
                data / "receipts", now)

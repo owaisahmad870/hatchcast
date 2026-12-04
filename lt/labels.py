@@ -6,7 +6,7 @@ Public outputs: data/labels_y1, data/labels_y2.  Reads private/launch_w (launch-
 """
 import datetime as dt, time
 from . import cg
-from .capture import NET, T_SEC, read_all, ts, write_rows
+from .capture import NET, T_SEC, in_sample, read_all, ts, write_rows
 
 D_SEC = 2700           # D = t0 + 45 min
 H = 3600
@@ -62,13 +62,27 @@ def measure_y2(mint, t0, launch_w, get=None):
     return row
 
 
+def measure_y4(mint, t0, price_T, pools, get=None):
+    """Pump-and-dump outcome from 15-minute candles (prereg/y4_v1.md)."""
+    get = get or cg.get
+    T, end, candles = t0 + T_SEC, t0 + T_SEC + 72 * H, []
+    for pool in pools:
+        d, _ = get(f"{NET}/pools/{pool}/ohlcv/minute", {"aggregate": 15, "limit": 1000, "before_timestamp": end, "token": mint})
+        candles += [c for c in d["data"]["attributes"]["ohlcv_list"] if T <= c[0] < end]
+    peak = max((c[2] for c in candles), default=None)
+    last = max(candles, key=lambda c: c[0])[4] if candles else None
+    y4 = None if not price_T else int(bool(candles) and peak >= 10 * price_T and last <= 0.10 * peak)
+    return {"mint": mint, "t0": t0, "price_T": price_T, "peak": peak, "last": last, "n_candles": len(candles),
+            "n_pools": len(pools), "y4": y4, "fetched_utc": int(dt.datetime.now(dt.timezone.utc).timestamp())}
+
+
 def run(data, priv, now, max_seconds=480):
     """Label every sample token whose windows have closed. Returns (n_y1, n_y2)."""
     now_s, started = int(now.timestamp()), time.monotonic()
     idx = [r for r in read_all(data / "trades_index", ["mint", "t0", "pool", "n_trades"])
            if now_s >= r["t0"] + 24 * H + SETTLE]
     if not idx:
-        return 0, 0
+        return 0, 0, 0
     idx.sort(key=lambda r: r["t0"])
 
     have1 = {r["mint"] for r in read_all(data / "labels_y1", ["mint"])}
@@ -110,4 +124,20 @@ def run(data, priv, now, max_seconds=480):
         except RuntimeError as e:
             print("y2 error", r["mint"][:6], str(e)[:80])
     write_rows(y2, data / "labels_y2", now.replace(microsecond=0))
-    return len(y1), len(y2)
+
+    # Y4 on the 2% sub-sample, once T + 72 h has passed and the Y1 row (destination pool) exists
+    have4 = {r["mint"] for r in read_all(data / "labels_y4", ["mint"])}
+    dest = {r["mint"]: r for r in read_all(data / "labels_y1", ["mint", "pool", "destination_pool"])}
+    y4 = []
+    for f in read_all(data / "features_T", ["mint", "t0", "price_T"]):
+        if time.monotonic() - started > max_seconds + 60:
+            break
+        m = f["mint"]
+        if m in have4 or m not in dest or not in_sample(m, 2) or now_s < f["t0"] + T_SEC + 72 * H + SETTLE:
+            continue
+        try:
+            y4.append(measure_y4(m, f["t0"], f["price_T"], [p for p in (dest[m]["pool"], dest[m]["destination_pool"]) if p]))
+        except RuntimeError as e:
+            print("y4 error", m[:6], str(e)[:80])
+    write_rows(y4, data / "labels_y4", now)
+    return len(y1), len(y2), len(y4)
