@@ -5,34 +5,34 @@
  "facts": {
   "alive_at_minute_15": {
    "ci95": [
-    0.13517,
-    0.14543
+    0.13513,
+    0.14539
    ],
    "k": 2470,
-   "n": 17615,
-   "rate": 0.14022
+   "n": 17620,
+   "rate": 0.14018
   },
   "by_launchpad": [
    {
     "alive_2h_among_live": {
      "ci95": [
-      0.05982,
-      0.08267
+      0.05976,
+      0.08259
      ],
      "k": 136,
-     "n": 1932,
-     "rate": 0.07039
+     "n": 1934,
+     "rate": 0.07032
     },
     "alive_at_minute_15": {
      "ci95": [
-      0.11602,
-      0.12606
+      0.11598,
+      0.12602
      ],
      "k": 1960,
-     "n": 16205,
-     "rate": 0.12095
+     "n": 16210,
+     "rate": 0.12091
     },
-    "launches_24h": 38914,
+    "launches_24h": 38886,
     "launchpad": "pump-fun",
     "r1_among_live": {
      "ci95": [
@@ -61,7 +61,7 @@
      "n": 1872,
      "rate": 0.02511
     },
-    "sample_tokens": 16205
+    "sample_tokens": 16210
    },
    {
     "alive_2h_among_live": {
@@ -86,30 +86,30 @@
     "launchpad": "meteora-dbc",
     "r1_among_live": {
      "ci95": [
-      0.71171,
-      0.79938
+      0.70959,
+      0.7974
      ],
      "k": 276,
-     "n": 364,
-     "rate": 0.75824
+     "n": 365,
+     "rate": 0.75616
     },
     "r2_among_live": {
      "ci95": [
-      0.1352,
-      0.21234
+      0.13482,
+      0.21178
      ],
      "k": 62,
-     "n": 364,
-     "rate": 0.17033
+     "n": 365,
+     "rate": 0.16986
     },
     "r3_among_live": {
      "ci95": [
-      0.06528,
-      0.12459
+      0.0651,
+      0.12425
      ],
      "k": 33,
-     "n": 364,
-     "rate": 0.09066
+     "n": 365,
+     "rate": 0.09041
     },
     "sample_tokens": 631
    },
@@ -182,7 +182,7 @@
      "n": 183,
      "rate": 0.11475
     },
-    "launches_24h": 371,
+    "launches_24h": 372,
     "launchpad": "raydium-launchlab",
     "r1_among_live": {
      "ci95": [
@@ -232,7 +232,7 @@
      "n": 49,
      "rate": 0.22449
     },
-    "launches_24h": 200,
+    "launches_24h": 198,
     "launchpad": "bags-fm",
     "r1_among_live": {
      "ci95": [
@@ -402,7 +402,7 @@
     "sample_tokens": 4
    }
   ],
-  "launches_24h": 42237,
+  "launches_24h": 42208,
   "launches_per_hour": {
    "counts": [
     2108,
@@ -459,61 +459,61 @@
   "outcomes_among_live": {
    "r1": {
     "ci95": [
-     0.18787,
-     0.22041
+     0.18779,
+     0.22032
     ],
     "k": 479,
-    "n": 2352,
-    "rate": 0.20366
+    "n": 2353,
+    "rate": 0.20357
    },
    "r1b": {
     "ci95": [
-     0.10456,
-     0.13054
+     0.10451,
+     0.13048
     ],
     "k": 275,
-    "n": 2352,
-    "rate": 0.11692
+    "n": 2353,
+    "rate": 0.11687
    },
    "r2": {
     "ci95": [
-     0.05381,
-     0.07347
+     0.05378,
+     0.07344
     ],
     "k": 148,
-    "n": 2352,
-    "rate": 0.06293
+    "n": 2353,
+    "rate": 0.0629
    },
    "r3": {
     "ci95": [
-     0.02932,
-     0.04447
+     0.02931,
+     0.04445
     ],
     "k": 85,
-    "n": 2352,
-    "rate": 0.03614
+    "n": 2353,
+    "rate": 0.03612
    },
    "y5": {
     "ci95": [
-     0.05921,
-     0.07932
+     0.05916,
+     0.07925
     ],
     "k": 167,
-    "n": 2435,
-    "rate": 0.06858
+    "n": 2437,
+    "rate": 0.06853
    },
    "y6": {
     "ci95": [
-     0.02585,
-     0.04019
+     0.02584,
+     0.04017
     ],
     "k": 76,
-    "n": 2356,
-    "rate": 0.03226
+    "n": 2357,
+    "rate": 0.03224
    }
   },
   "sample_percent": 12,
-  "sample_tokens": 17615
+  "sample_tokens": 17620
  },
  "live_tokens_since_first_batch": 56,
  "live_tokens_without_counted_forecast": 0,
@@ -539,21 +539,21 @@
     "y5": {
      "all": {
       "base_rate": 0.0,
-      "n": 21,
+      "n": 23,
       "note": "too few positives to evaluate",
       "positives": 0
      },
-     "awaiting_outcome": 35,
+     "awaiting_outcome": 33,
      "degraded": false,
      "last_24h": {
       "base_rate": 0.0,
-      "n": 21,
+      "n": 23,
       "note": "too few positives to evaluate",
       "positives": 0
      },
      "last_7d": {
       "base_rate": 0.0,
-      "n": 21,
+      "n": 23,
       "note": "too few positives to evaluate",
       "positives": 0
      },
@@ -561,12 +561,12 @@
      "reliability": [
       {
        "ci95": [
-        0.0,
-        0.2281
+        -0.0,
+        0.20389
        ],
        "from": 0,
-       "mean_forecast": 0.01125,
-       "n": 13,
+       "mean_forecast": 0.01101,
+       "n": 15,
        "observed": 0.0,
        "to": 0.02
       },
@@ -626,7 +626,7 @@
        "to": 1.0
       }
      ],
-     "scored": 21
+     "scored": 23
     },
     "y6": {
      "all": {
@@ -768,20 +768,20 @@
     0.00051,
     0.0034
    ],
-   "n": 3023,
+   "n": 3024,
    "rate": 0.00132,
    "survived": 4
   },
   "y6": {
    "ci95": [
     0.00037,
-    0.00319
+    0.00318
    ],
-   "n": 2765,
+   "n": 2767,
    "rate": 0.00108,
    "survived": 3
   }
  },
  "typical_minutes_between_updates": 2.8,
- "updated": "2026-12-04T14:26:44Z"
+ "updated": "2026-12-04T14:29:34Z"
 }
