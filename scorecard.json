@@ -1,17 +1,17 @@
 {
  "deadline_seconds_after_launch": 2700,
- "live_tokens_since_first_batch": 20,
+ "live_tokens_since_first_batch": 22,
  "live_tokens_without_counted_forecast": 0,
  "models": {
   "86af2d70": {
-   "batches": 4,
-   "counted": 20,
+   "batches": 5,
+   "counted": 22,
    "excluded_memo_after_deadline": 0,
-   "forecasts": 20,
+   "forecasts": 22,
    "memo_lag_seconds_after_T": {
     "max": 1601.0,
-    "p50": 699.0,
-    "p90": 1520.4
+    "p50": 407.5,
+    "p90": 1506.8000000000002
    },
    "memo_pending": 0,
    "name": "smoke",
@@ -21,7 +21,7 @@
      "all": {
       "n": 0
      },
-     "awaiting_outcome": 20,
+     "awaiting_outcome": 22,
      "degraded": false,
      "last_24h": {
       "n": 0
@@ -37,7 +37,7 @@
      "all": {
       "n": 0
      },
-     "awaiting_outcome": 20,
+     "awaiting_outcome": 22,
      "degraded": false,
      "last_24h": {
       "n": 0
@@ -58,7 +58,7 @@
     0.00053,
     0.00347
    ],
-   "n": 2961,
+   "n": 2962,
    "rate": 0.00135,
    "survived": 4
   },
@@ -72,5 +72,5 @@
    "survived": 3
   }
  },
- "updated": "2026-12-04T09:26:51Z"
+ "updated": "2026-12-04T09:29:38Z"
 }
