@@ -1,4 +1,4 @@
-# Launch forecast (working title)
+# Hatchcast
 
 Calibrated probabilities for every Solana token launch, 15 minutes after birth. Each forecast batch is fingerprinted on Solana before the outcome and graded in public.
 

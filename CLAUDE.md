@@ -1,4 +1,4 @@
-# Launch forecast (name TBD) — win "Long Tail: Analytics, Data & Media" (CoinGecko × Superteam Earn)
+# Hatchcast — win "Long Tail: Analytics, Data & Media" (CoinGecko × Superteam Earn)
 
 Goal: 1st place. Deadline 2026-12-15 23:59 UTC (internal: 15 Dec 20:00 UTC). Full brief: `D:\Coingecko\MASTER_PROMPT.md`.
 Product: calibrated probabilities for every Solana token launch 15 min after birth, memo'd on Solana before the outcome, graded in public.
@@ -17,11 +17,13 @@ Product: calibrated probabilities for every Solana token launch 15 min after bir
 - Concise replies: result, numbers vs prediction, what was logged, 3–4 options.
 
 ## Now (update every step)
-- **FROZEN 4 Dec 03:42 UTC**: `prereg/labels_v1.md` (p=8, D=t0+45 min, launch-block wallets, Y1+Y2, Y3 on 2%). Never edit it; memos in `prereg/memos.md`. Labels may now be fetched.
-- **Live**: capture chain on Actions (trades at T+2 min, snap_T, info_T 2%, daily compaction, governor 18k/day + 30k reserve).
-- **Running locally**: `lt.backfill` enumeration to 120 h; `lt.backfill_trades` (72 h, p=8). Logs in `../secrets/`. When done: commit in `data/` and `private/`, `git pull --rebase`, push (never stash); apply the 60% clock-hour rule; rerun `backfill_trades` to pick up stragglers.
-- **Next**: label job (Y1 via pools/multi, Y2 via trades with early stop) for matured backfilled tokens → features parquet → baselines → Kaggle run 6 Dec → freeze 7 Dec 12:00 UTC.
-- **Open**: ToS unread; external watchdog; name pick; Vercel login; restatement check 6 Dec.
+- **Name**: Hatchcast. Repos `owaisahmad870/hatchcast` (public) and `hatchcast-raw` (private).
+- **FROZEN**: `prereg/labels_v1.md` (p=8, D=t0+45 min, Y1, Y2, Y3 on 2%) and `prereg/y4_v1.md` (pump-and-dump, descriptive, 2%). Never edit; memos in `prereg/memos.md`.
+- **Live pipeline (one Actions run every ~5 min)**: enumerate → snap_T/info_T → live trades → `features_T` (public) + `launch_w` (private) → labels y1/y2/y4 → receipts → compaction. Governor: reserve 30k stops trades; 18k/day pauses labels+info.
+- **Running locally**: `lt.backfill` (launch list to 120 h), `lt.backfill_trades` (72 h, p=8, oldest first), and a push loop every 15 min. Logs in `../secrets/`. Local `data/` is dirty while they run: inspect the remote with `git -C data archive origin/data <table>`, never stash.
+- **After backfills end**: rerun `lt.backfill_trades` (stragglers, 21:00-21:45 3 Dec gap); apply the 60% clock-hour rule and publish rejected hours.
+- **Next build**: dataset builder (features + labels + wallet registry + name/meta + context) → Kaggle dataset + notebook → baselines → model. Then site (Vercel), predict/score jobs, monitoring.
+- **Open**: ToS unread; external watchdog; Vercel login; Y3 job (first matures 8 Dec); restatement check.
 - **Budget**: ~350k for us; p=8 plan ≈ 338k incl. one-offs.
 
 ## Notes map (read the summary first)
