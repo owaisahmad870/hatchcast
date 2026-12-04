@@ -52,7 +52,7 @@ def test_snapshots_once_per_token_in_age_window(tmp_path, monkeypatch):
 
 
 def test_read_all_merges_whole_number_and_decimal_columns(tmp_path):
-    write(tmp_path / "t" / "d" / "a.parquet", [{"mint": "a", "dev_sell_usd": 0}])       # an all-zero file is typed as integer
-    write(tmp_path / "t" / "d" / "b.parquet", [{"mint": "b", "dev_sell_usd": 1.5}])
+    write(tmp_path / "t" / "2026-01-01" / "a.parquet", [{"mint": "a", "dev_sell_usd": 0}])       # an all-zero file is typed as integer
+    write(tmp_path / "t" / "2026-01-01" / "b.parquet", [{"mint": "b", "dev_sell_usd": 1.5}])
     assert sorted(r["dev_sell_usd"] for r in read_all(tmp_path / "t")) == [0.0, 1.5]
     assert compact(tmp_path / "t", "9999-01-01") == 2 and len(read_all(tmp_path / "t")) == 2
