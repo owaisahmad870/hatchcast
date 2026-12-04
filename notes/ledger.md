@@ -14,6 +14,7 @@
 | 4 Dec 01:45 | E5 steady-state enumeration cost (new_pools every 5 min + hourly megafilter sweep) | ≤4.5k credits/day | >6k/day → sweep every 3 h | projected ~5.4k/day from measured rates (2.7k + 2.7k); 24 h actuals pending | pending |
 | 4 Dec 01:45 | E6 K4 send: devnet memo sent and read back from logs | works if devnet airdrop succeeds from this IP; else blocked on faucet | — | Devnet `requestAirdrop` → HTTP 410. Not sent. Signed 247-byte tx simulates to `AccountNotFound` (unfunded) on mainnet; a real mainnet memo read back from logs matches; both mainnet RPCs answer. | send still open |
 | 4 Dec 01:45 | E7 K5 on real code: two clean runs of features on recorded trades give identical SHA-256 | identical | any diff → fix before prereg | Identical: `93d87692…d2482d` (197,779 bytes) from two runs of `lt.features`; order-invariance and no-read-after-T unit tests pass | yes |
+| 4 Dec 03:35 | E8 backfill T-window trades, 72 h, p=8 | ~11.5k tokens (72 h × ~2,000 launchpad tokens/h × 8%), ~17k calls at 1.45/token, ~6 h runtime | >30k calls → stop (hard cap in code) | | |
 
 ## Learning log
 | Date | Decision | Why | Result |
@@ -34,3 +35,6 @@
 | 4 Dec 03:20 | Snapshots for a later model: `snap_T` (pools/multi, every sample token once at age 10–25 min) and `info_T` (token info, 2% of all tokens = a fifth of the sample); raw attributes as JSON in the private repo | owner request; info costs 1 credit/token so the full sample (~4.8k/day) does not fit the budget | live test: 40 snaps at age ~19 min, 521 B/row; info 2.6 KB/row. Predicted cost ≤300 + ~1k credits/day |
 | 4 Dec 03:20 | Daily compaction inside the capture job: finished UTC days merged to ≤400k-row parts, row-count checked before deleting | thousands of per-run files/day | unit-tested; first real compaction after 00:00 UTC 5 Dec |
 | 4 Dec 03:20 | `read_all` reads files one by one and unifies schemas | compaction test exposed a crash when one small file has an all-null column | fixed |
+| 4 Dec 03:35 | Owner: backfill of trades and labels limited to 72 h (enumeration still runs to 120 h for earliest-pool lookup and launch counts) | each backfilled day ≈ 12k credits; budget has no slack | prereg draft updated |
+| 4 Dec 03:35 | Y3/Y4 descriptive outcomes on the 2% sub-sample only; restatement check moved to 6 Dec | budget; check must precede the freeze | prereg draft updated |
+| 4 Dec 03:35 | p stays 10 in live capture until the memo; final p is set at memo time from measured costs (p=8 likely). Backfill trades fetched at p=8, topped up if p stays 10 | measured, not assumed; mod<8 is a subset of mod<10 | |

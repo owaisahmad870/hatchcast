@@ -12,8 +12,9 @@ changes go in a new file with a new memo. Written 4 Dec 2026, before this projec
 A token is in the cohort iff all hold:
 1. Its earliest known pool is on one of these dexes, each verified on 4 Dec 2026 to return `launchpad_details`:
    `pump-fun`, `meteora-dbc`, `stonkfun`, `letsbonk-fun`, `raydium-launchlab`, `bags-fm`, `moonshot`, `moonit`.
-2. That pool was either first seen by forward capture (started 2026-12-04T01:35:22Z), or was created inside a
-   backfill clock hour accepted by the rule in section 7.
+2. That pool was either first seen by forward capture (started 2026-12-04T01:35:22Z), or was created at or after
+   2026-12-01T01:35:22Z (72 hours earlier) inside a backfill clock hour accepted by the rule in section 7.
+   Pools are enumerated back to 120 hours only to find each token's earliest pool and to count launches.
 3. Tokens whose earliest known pool is on any other dex are left-censored and excluded. They are counted.
 
 ## 3. Sample
@@ -47,6 +48,7 @@ The training set, the wallet registry and the live forecasts all use this one ru
   undetermined for the token: excluded and counted.
 
 ## 6. Descriptive outcomes (shown, not forecast in v1)
+Measured on the sub-sample `int(sha256(mint_utf8).hexdigest(), 16) % 100 < 2` only, to stay inside the API credit budget.
 - Y3 `alive_7d`: the Y2 rule on the window `t0 + 6 d` to `t0 + 7 d`.
 - Y4 `pump_and_dump_72h`: token USD price per trade is `price_from_in_usd` when the token is sold and
   `price_to_in_usd` when it is bought. `price_T` is the price of the last non-anomalous trade at or before T.
