@@ -199,7 +199,8 @@ def main():
     df = pd.read_parquet(data / "v1.parquet")
     man = json.loads((data / "manifest.json").read_text())
     drop = tuple(p for p in a.drop_prefix.split(",") if p)
-    feats = [f for f in man["features"] if not (drop and f.startswith(drop))]
+    # weekday is excluded by rule (prereg/model_protocol_v1.md): under seven days of data it is a day label
+    feats = [f for f in man["features"] if f != "weekday" and not (drop and f.startswith(drop))]
     report = {"dataset_sha256": man["sha256"], "rows": int(len(df)), "n_features": len(feats), "dropped_prefixes": list(drop),
               "params": PARAMS, "seeds": SEEDS, "targets": {},
               "versions": {"lightgbm": lgb.__version__, "numpy": np.__version__, "pandas": pd.__version__,
@@ -218,7 +219,7 @@ def main():
                   f" | Brier skill vs B0 {m['brier_skill_vs_b0']:.3f} [{c['brier_skill_vs_b0'][0]:.3f}, {c['brier_skill_vs_b0'][1]:.3f}]"
                   f" | log-loss gain vs B1 {m['logloss_gain_vs_b1']:.4f} [{c['logloss_gain_vs_b1'][0]:.4f}, {c['logloss_gain_vs_b1'][1]:.4f}]"
                   f" vs B1r {m['logloss_gain_vs_b1r']:.4f} [{c['logloss_gain_vs_b1r'][0]:.4f}, {c['logloss_gain_vs_b1r'][1]:.4f}]"
-                  f" | slope {m['calibration_slope']:.2f} | top-decile lift {m['top_decile_lift']:.1f} | PASS {res['passes_bar']}")
+                  f" | slope {m['calibration_slope']:.2f} | top-decile lift {m['top_decile_lift']:.1f} | blocks {m['n_blocks']} | PASS {res['passes_bar']}")
     (out / ("metrics_shuffled.json" if a.shuffle_test else "metrics.json")).write_text(json.dumps(report, indent=1, sort_keys=True))
 
 
