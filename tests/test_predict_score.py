@@ -66,3 +66,8 @@ def test_scorecard_counts_only_forecasts_memoed_before_the_deadline(tmp_path):
     rel = {(b["from"], b["to"]): b for b in y5["reliability"]}
     assert rel[(0.4, 1.0)]["n"] == 2 and rel[(0.4, 1.0)]["observed"] == 0.5 and rel[(0.05, 0.1)]["n"] == 1
     assert json.loads((tmp_path / "scorecard.json").read_text())["models"]["abcdef12"]["counted"] == 4
+    f = card["facts"]
+    assert f["alive_at_minute_15"]["n"] == 6 and (f["outcomes_among_live"]["y5"]["k"], f["outcomes_among_live"]["y5"]["n"]) == (3, 5)
+    feed = {x["mint"]: x for x in json.loads((tmp_path / "live.json").read_text())["forecasts"]}
+    assert feed["a"]["counted"] and not feed["e"]["counted"] and feed["a"]["outcome"]["y5"] == 1 and feed["d"]["outcome"]["y5"] is None
+    assert feed["a"]["batch_file"] == "predictions/2026-12-05/ontime.jsonl"

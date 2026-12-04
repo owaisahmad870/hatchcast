@@ -5,7 +5,7 @@ as amended). Everything else is counted and shown, never scored. Output: data/sc
 """
 import datetime as dt, importlib.util, json, math, pathlib
 import numpy as np, pandas as pd
-from .capture import T_SEC, in_sample, read_all
+from .capture import LAUNCHPADS, T_SEC, in_sample, read_all, ts
 from .labels import is_live
 from .predict import D_SEC, batches
 
@@ -43,10 +43,12 @@ def run(data, now):
     labels = {t: {r["mint"]: r["y"] for r in read_all(data / f"labels_{t}", ["mint", "y"])} for t in ("y5", "y6")}
     card = {"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "deadline_seconds_after_launch": D_SEC, "models": {}}
     rows = []
-    for _, meta, fc in batches(data):
+    for path, meta, fc in batches(data):
+        rel = path.relative_to(data).as_posix().replace(".meta.json", ".jsonl")
         for r in fc:
             rows.append({**r, "batch_id": meta["batch_id"], "block_time": meta.get("block_time"), "model_name": meta["model_name"],
-                         "model_sha": meta["model_sha256"][:8]})
+                         "model_sha": meta["model_sha256"][:8], "batch_file": rel, "batch_sha256": meta["sha256"],
+                         "memo_sig": meta.get("memo_sig"), "memo_text": meta.get("memo_text")})
     first = {}
     if rows:
         df = pd.DataFrame(rows)
@@ -87,5 +89,45 @@ def run(data, now):
     card["silent_tokens"] = {t: {"n": (n := sum(m in silent and y is not None for m, y in labels[t].items())),
                                  "survived": (k := sum(1 for m, y in labels[t].items() if m in silent and y == 1)),
                                  "rate": round(k / n, 5) if n else None, "ci95": wilson(k, n)} for t in ("y5", "y6")}
+    # ---- facts for the Today page: measured rates, every one with its counts ----
+    rate = lambda k, n: {"k": int(k), "n": int(n), "rate": round(k / n, 5) if n else None, "ci95": wilson(k, n)}
+    launches = read_all(data / "launches", ["token", "dex", "pool_created_at", "token_name", "token_symbol"])
+    firstp = {}
+    for r in launches:
+        t = ts(r["pool_created_at"])
+        if r["dex"] in LAUNCHPADS and (r["token"] not in firstp or t < firstp[r["token"]][0]):
+            firstp[r["token"]] = (t, r["dex"], r["token_name"], r["token_symbol"])
+    fdex = {f["mint"]: firstp.get(f["mint"], (0, "?"))[1] for f in feats}
+    livem = {f["mint"] for f in feats if is_live(f["secs_since_last_trade"])}
+    risk = read_all(data / "labels_r", ["mint", "r1", "r1b", "r2", "r3"])
+    outcomes = {t: rate(sum(1 for m, y in labels[t].items() if m in livem and y == 1),
+                        sum(1 for m, y in labels[t].items() if m in livem and y is not None)) for t in ("y5", "y6")}
+    for k in ("r1", "r1b", "r2", "r3"):
+        v = [r[k] for r in risk if r[k] is not None]
+        outcomes[k] = rate(sum(v), len(v))
+    pads = []
+    for dex in sorted({d for _, d, _, _ in firstp.values()}):
+        samp = [m for m, d in fdex.items() if d == dex]
+        lv = [m for m in samp if m in livem]
+        lab = [m for m in lv if labels["y5"].get(m) is not None]
+        pads.append({"launchpad": dex, "launches_24h": sum(1 for t, d, _, _ in firstp.values() if d == dex and t >= now_s - 24 * H),
+                     "sample_tokens": len(samp), "alive_at_minute_15": rate(len(lv), len(samp)),
+                     "alive_2h_among_live": rate(sum(labels["y5"][m] for m in lab), len(lab))})
+    card["facts"] = {"launches_24h": sum(1 for t, _, _, _ in firstp.values() if t >= now_s - 24 * H),
+                     "sample_percent": 12, "sample_tokens": len(feats), "alive_at_minute_15": rate(len(livem), len(feats)),
+                     "outcomes_among_live": outcomes, "by_launchpad": sorted(pads, key=lambda p: -p["launches_24h"])}
     (data / "scorecard.json").write_text(json.dumps(card, indent=1, sort_keys=True), newline="\n")
+    # ---- feed of recent forecasts for the Live and token pages ----
+    rk = {r["mint"]: r for r in risk}
+    feed = []
+    for r in sorted(rows, key=lambda r: -r["t0"])[:300]:
+        nm = firstp.get(r["mint"], (0, "", None, None))
+        feed.append({**{k: r.get(k) for k in ("mint", "t0", "dex", "p_y5", "p_y6", "b0_y5", "b0_y6", "sample", "model_sha", "batch_id",
+                                              "batch_file", "batch_sha256", "memo_sig", "block_time")},
+                     "name": nm[2], "symbol": nm[3],
+                     "counted": bool(r.get("block_time") and r["block_time"] <= r["t0"] + D_SEC),
+                     "outcome": {"y5": labels["y5"].get(r["mint"]), "y6": labels["y6"].get(r["mint"]),
+                                 **{k: (rk.get(r["mint"]) or {}).get(k) for k in ("r1", "r1b", "r2", "r3")}}})
+    (data / "live.json").write_text(json.dumps({"updated": card["updated"], "forecasts": feed}, sort_keys=True, ensure_ascii=False),
+                                    encoding="utf-8", newline="\n")
     return card
