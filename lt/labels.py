@@ -93,6 +93,33 @@ def measure_y4(mint, t0, price_T, pools, get=None):
             "n_pools": len(pools), "y4": y4, "fetched_utc": int(dt.datetime.now(dt.timezone.utc).timestamp())}
 
 
+def measure_risk(mint, t0, pools, get=None):
+    """Price-path outcomes from 1-minute candle closes (prereg/labels_v1_3.md), launch pool + official destination only.
+    price_ref = close of the last candle that ended at or before T. R1 halves_2h, R1b collapse_2h, R2 doubles_2h,
+    R3 pump_dump_6h. All undefined (None) when there is no candle before T."""
+    get = get or cg.get
+    T, end, candles = t0 + T_SEC, t0 + T_SEC + 6 * H, {}
+    for pool in pools:
+        d, _ = get(f"{NET}/pools/{pool}/ohlcv/minute", {"aggregate": 1, "limit": 1000, "before_timestamp": end, "token": mint})
+        for c in d["data"]["attributes"]["ohlcv_list"]:
+            if c[0] < end and c[4]:
+                candles[(c[0], pool)] = c[4]                       # close price in USD
+    order = sorted(candles.items())
+    before = [v for (s, _), v in order if s + 60 <= T]
+    seq = [v for (s, _), v in order if s >= T]
+    two = [v for (s, _), v in order if T <= s < T + 2 * H]
+    ref = before[-1] if before else None
+    row = {"mint": mint, "t0": t0, "price_ref": ref, "n_candles": len(seq), "n_pools": len(pools),
+           "close_2h": two[-1] if two else None, "max_2h": max(two, default=None),
+           "close_6h": seq[-1] if seq else None, "max_6h": max(seq, default=None),
+           "fetched_utc": int(dt.datetime.now(dt.timezone.utc).timestamp())}
+    row["r1"] = int(bool(two) and two[-1] <= 0.50 * ref) if ref else None
+    row["r1b"] = int(bool(two) and two[-1] <= 0.10 * ref) if ref else None
+    row["r2"] = int(bool(two) and max(two) >= 2 * ref) if ref else None
+    row["r3"] = int(bool(seq) and max(seq) >= 3 * ref and seq[-1] <= 0.5 * max(seq)) if ref else None
+    return row
+
+
 def run(data, priv, now, max_seconds=480):
     """Label every sample token whose windows have closed. Returns {table: rows written}."""
     now_s, started, done = int(now.timestamp()), time.monotonic(), {}
@@ -152,6 +179,34 @@ def run(data, priv, now, max_seconds=480):
             y1.append(row)
     write_rows(y1, data / "labels_y1", now)
     done["labels_y1"] = len(y1)
+
+    # Price-path outcomes R1-R3 for every LIVE@T sample token, once T + 6 h has passed. One pools/multi call per 50
+    # tokens finds a graduated token's destination pool; then one candle call per pool.
+    haver = {r["mint"] for r in read_all(data / "labels_r", ["mint"])}
+    todo = [r for r in idx if r["mint"] in live and r["mint"] not in haver and in_sample(r["mint"], P)
+            and now_s >= r["t0"] + T_SEC + 6 * H + SETTLE]
+    risk = []
+    for i in range(0, len(todo), 50):
+        if spent() > max_seconds + 90:
+            break
+        chunk = todo[i:i + 50]
+        try:
+            d, _ = cg.get(f"{NET}/pools/multi/" + ",".join(r["pool"] for r in chunk))
+            dest = {p["attributes"]["address"]: (p["attributes"].get("launchpad_details") or {}).get("migrated_destination_pool_address")
+                    for p in d["data"]}
+        except RuntimeError as e:
+            print("risk error", str(e)[:80])
+            continue
+        for r in chunk:
+            if spent() > max_seconds + 90:
+                break
+            try:
+                row = measure_risk(r["mint"], r["t0"], [p for p in (r["pool"], dest.get(r["pool"])) if p])
+                risk.append({**row, "destination_pool": dest.get(r["pool"])})
+            except RuntimeError as e:
+                print("risk error", r["mint"][:6], str(e)[:80])
+    write_rows(risk, data / "labels_r", now)
+    done["labels_r"] = len(risk)
 
     # Y4 on the 2% sub-sample, once T + 72 h has passed and the Y1 row (destination pool) exists
     have4 = {r["mint"] for r in read_all(data / "labels_y4", ["mint"])}

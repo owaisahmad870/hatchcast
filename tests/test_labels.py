@@ -107,3 +107,21 @@ def test_run_labels_only_live_tokens_and_the_monitor_sample(tmp_path, monkeypatc
     assert sorted(r["mint"] for r in read_all(data / "labels_y5")) == sorted([live_m, monitor])
     assert done["labels_y5"] == 2 and done["labels_y6"] == 0 and len(calls) == 2    # silent and out-of-sample tokens cost nothing
     assert labels.run(data, priv, now)["labels_y5"] == 0                             # never measured twice
+
+
+def test_price_risk_outcomes_from_minute_closes():
+    from lt.labels import measure_risk
+    T0, T = 0, 900
+    mk = lambda by_pool: (lambda path, params: ({"data": {"attributes": {"ohlcv_list": by_pool[path.split("/pools/")[1].split("/")[0]]}}}, {}))
+    c = lambda minutes_after_T, close: [T + minutes_after_T * 60, 9, 9, 9, close, 1]       # highs (9) must be ignored
+    # reference = last candle that ENDED by T: the one starting 1 min before T (close 1.0), not the one starting at T
+    r = measure_risk("m", T0, ["P"], mk({"P": [c(-5, 50), c(-1, 1.0), c(0, 1.5), c(119, 0.09), c(121, 4.0), c(359, 1.0), c(360, 0.0)]}))
+    assert (r["price_ref"], r["close_2h"], r["max_2h"], r["close_6h"], r["max_6h"], r["n_candles"]) == (1.0, 0.09, 1.5, 1.0, 4.0, 4)
+    assert (r["r1"], r["r1b"], r["r2"], r["r3"]) == (1, 1, 0, 1)   # halved and down 91% at 2 h; never doubled; 4x then gave back 75%
+    r = measure_risk("m", T0, ["P", "DEST"], mk({"P": [c(-3, 1.0), c(5, 1.2)], "DEST": [c(30, 2.0), c(110, 0.6), c(300, 2.9)]}))
+    assert (r["r1"], r["r1b"], r["r2"], r["r3"], r["n_pools"], r["max_6h"]) == (0, 0, 1, 0, 2, 2.9)   # doubled on the destination pool
+    r = measure_risk("m", T0, ["P", "DEST"], mk({"P": [c(-9, 5.0)], "DEST": [c(-2, 1.0), c(10, 0.4)]}))
+    assert (r["price_ref"], r["r1"], r["r1b"]) == (1.0, 1, 0)       # graduated before T: the reference comes from the destination pool
+    r = measure_risk("m", T0, ["P"], mk({"P": [c(-2, 1.0)]}))
+    assert (r["r1"], r["r2"], r["r3"], r["close_2h"]) == (0, 0, 0, None)                 # no trade after T: no price move
+    assert measure_risk("m", T0, ["P"], mk({"P": [c(5, 1.2)]}))["r1"] is None             # no candle before T: undefined
