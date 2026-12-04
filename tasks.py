@@ -107,7 +107,13 @@ def kaggle_train(data="build/dataset", out="build/kaggle_out"):
     subprocess.run(["kaggle", "kernels", "output", f"{KAGGLE_USER}/{KAGGLE_KERNEL}", "-p", out], env=env, check=True)
 
 
-TASKS = {"setup": setup, "capture-once": capture_once, "test": test, "push": push, "backup-notes": backup_notes,
+def site_deploy():
+    """Deploy site/ to Vercel production (the project is linked in .vercel/; needs `npx vercel login` once)."""
+    import shutil
+    sh(shutil.which("npx") or "npx", "--yes", "vercel", "deploy", "--prod", "--yes")
+
+
+TASKS = {"site-deploy": site_deploy, "setup": setup, "capture-once": capture_once, "test": test, "push": push, "backup-notes": backup_notes,
          "dataset": dataset, "train": train, "kaggle-train": kaggle_train}
 
 if __name__ == "__main__":
