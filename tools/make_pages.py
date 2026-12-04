@@ -5,7 +5,7 @@ FONTS = """<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono&display=swap" rel="stylesheet">
 """
-NAV = [("index.html", "Today"), ("live.html", "Live"), ("scorecard.html", "Scorecard"), ("themes.html", "Themes"), ("method.html", "Method")]
+NAV = [("index.html", "Today"), ("pulse.html", "Pulse"), ("live.html", "Live"), ("scorecard.html", "Scorecard"), ("themes.html", "Themes"), ("method.html", "Method")]
 
 def page(name, title, body, current):
     nav = "".join(f'<a href="{h}"{" aria-current=\"page\"" if h == current else ""}>{t}</a>' for h, t in NAV)
@@ -51,8 +51,8 @@ def page(name, title, body, current):
 
 LOADING = '<div aria-busy="true" aria-label="Loading"><div class="skel h"></div><div class="skel w80"></div><div class="skel w50"></div><div class="skel w80"></div></div>'
 for name, title in (("index", "Hatchcast, the Solana launch forecast"), ("live", "Live forecasts, Hatchcast"), ("scorecard", "Scorecard, Hatchcast"),
-                    ("themes", "Themes, Hatchcast"), ("t", "Token forecast, Hatchcast")):
-    cur = {"index": "index.html", "live": "live.html", "scorecard": "scorecard.html", "themes": "themes.html", "t": "live.html"}[name]
+                    ("themes", "Themes, Hatchcast"), ("pulse", "Pulse, Hatchcast"), ("t", "Token forecast, Hatchcast")):
+    cur = {"index": "index.html", "live": "live.html", "scorecard": "scorecard.html", "themes": "themes.html", "pulse": "pulse.html", "t": "live.html"}[name]
     (site / f"{name}.html").write_text(page(name, title, LOADING, cur), encoding="utf-8", newline="\n")
 old = (site / "method.html").read_text(encoding="utf-8")
 body = re.search(r'<main class="wrap" id="main">\n(.*?)\n</main>', old, re.S).group(1)

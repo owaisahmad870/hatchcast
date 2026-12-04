@@ -34,7 +34,7 @@ setInterval(async () => {
 }, 60000);
 const pct = (x, d) => x == null ? "–" : (100 * x).toFixed(d ?? (x < 0.1 ? 1 : 0)) + "%";
 const int = (n) => n == null ? "–" : Math.round(Number(n)).toLocaleString("en-US");
-const ago = (s) => { const m = Math.max(0, Math.round((Date.now() / 1000 - s) / 60)); return m < 90 ? m + " min ago" : m < 2880 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
+const ago = (s) => { const m = Math.max(0, Math.round((Date.now() / 1000 - s) / 60)); return m < 1 ? "just now" : m < 90 ? m + " min ago" : m < 2880 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
 const utc = (s) => new Date(s * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 const range = (c, d) => c ? `${pct(c[0], d ?? 1)} to ${pct(c[1], d ?? 1)}` : "–";
 const short = (a) => a ? a.slice(0, 4) + "…" + a.slice(-4) : "";
@@ -137,9 +137,63 @@ window.hcVerify = (btn) => verify(btn.dataset.file, btn.dataset.sha, btn.dataset
 const verifyBtn = (f) => f.memo_sig ? `<button class="btn small" data-file="${esc(f.batch_file)}" data-sha="${esc(f.batch_sha256)}" data-sig="${esc(f.memo_sig)}" onclick="hcVerify(this)">Verify in your browser</button><div class="verify-out" aria-live="polite"></div>` : "";
 const chart = (title, sub, body) => `<div class="chart"><p class="chart-title">${title}</p>${sub ? `<p class="chart-sub">${sub}</p>` : ""}${body}</div>`;
 
+// ---- Pulse: the live stream -------------------------------------------------------------------------------------
+const WINDOWS = [[1, "1 h"], [2, "2 h"], [6, "6 h"], [24, "24 h"]];
+const KINDS = { forecast: "Forecasts", outcome: "Outcomes", theme: "Themes", copycat: "Copycats", launchpad: "Launchpads" };
+const MARK = { forecast: "F", outcome: "O", theme: "T", copycat: "C", launchpad: "L" };
+const tok = (e) => `<a href="t.html?mint=${encodeURIComponent(e.mint)}">${esc(e.name || short(e.mint))}</a>${e.symbol ? ` <span class="muted">${esc(e.symbol)}</span>` : ""}`;
+const themeTags = (e) => (e.themes || []).map((t) => `<a class="chip" href="themes.html">${esc(t)}</a>`).join("");
+function message(e) {
+  let head = "", body = "", meta = [];
+  if (e.kind === "forecast") {
+    head = `${tok(e)} on ${pad(e.dex)}: <strong>${pct(e.p)}</strong> chance of still trading at 2 h`;
+    body = `Typical for ${pad(e.dex)} is ${pct(e.typical)}.${e.p >= 3 * (e.typical || 1) ? " Well above typical." : ""}`;
+    meta.push(`<a href="https://solscan.io/tx/${esc(e.sig)}" target="_blank" rel="noopener">memo on Solana</a>`);
+  } else if (e.kind === "outcome") {
+    head = e.hit ? `${tok(e)} is still trading 2 h after launch` : `${tok(e)} stopped trading within 2 h`;
+    body = `We said ${pct(e.p)}. In the hour before the 2 h mark: ${int(e.wallets)} wallets, $${int(e.usd)} of volume.`;
+  } else if (e.kind === "theme") {
+    head = `<strong>${esc(e.theme)}</strong> is surging in new token names`;
+    body = `${int(e.launches_24h)} launches in 24 h, ${e.usual < 1 ? "a word almost never used before" : "usually " + int(e.usual) + " a day"}. For example ${e.examples.map(esc).join(", ")}.`;
+  } else if (e.kind === "copycat") {
+    head = `The name <strong>${esc(e.name)}</strong> launched ${int(e.launches)} times in the last hour`;
+  } else if (e.kind === "launchpad") {
+    head = `${pad(e.dex)} took <strong>${pct(e.share_1h, 0)}</strong> of launches in the last hour`;
+    body = `${int(e.launches_1h)} launches. Its share over the day before was ${pct(e.share_day, 0)}.`;
+  }
+  return `<li class="msg k-${e.kind}" data-id="${esc(e.id)}"><span class="mark" aria-hidden="true">${MARK[e.kind]}</span>
+    <div class="msg-main"><div class="msg-head">${head}</div>${body ? `<div class="msg-body">${body}</div>` : ""}
+    <div class="msg-meta"><time datetime="${new Date(e.ts * 1000).toISOString()}" title="${utc(e.ts)}">${ago(e.ts)}</time>${e.dex && e.kind !== "launchpad" ? `<span>${pad(e.dex)}</span>` : ""}${themeTags(e)}${meta.join("")}</div></div></li>`;
+}
+let SEEN = null;   // ids already on screen, so fresh ones can be marked as they arrive
+function pulse(feed, el, opts) {
+  const now = Date.now() / 1000, q = new URLSearchParams(location.search);
+  const st = { w: +(q.get("w") || opts.w || 2), kind: q.get("kind") || "", pad: q.get("pad") || "" };
+  const pads = [...new Set(feed.events.map((e) => e.dex).filter(Boolean))].sort();
+  const render = () => {
+    const inWin = feed.events.filter((e) => e.ts >= now - st.w * 3600);
+    const counts = Object.fromEntries(Object.keys(KINDS).map((k) => [k, inWin.filter((e) => e.kind === k).length]));
+    const list = inWin.filter((e) => (!st.kind || e.kind === st.kind) && (!st.pad || e.dex === st.pad)).slice(0, opts.limit || 400);
+    const fresh = SEEN ? new Set(list.map((e) => e.id).filter((id) => !SEEN.has(id))) : new Set();
+    SEEN = new Set(feed.events.map((e) => e.id));
+    el.innerHTML = `<div class="pulse-head"><div class="pulse-title"><span class="dot" aria-hidden="true"></span>Pulse<span class="muted small"> ${int(inWin.length)} events in the last ${st.w} h</span></div>
+      <div class="seg" role="group" aria-label="Time window">${WINDOWS.map(([h, t]) => `<button type="button" data-w="${h}" aria-pressed="${h === st.w}">${t}</button>`).join("")}</div></div>
+      ${opts.compact ? "" : `<div class="pulse-tools"><div class="seg wrap" role="group" aria-label="Kind"><button type="button" data-k="" aria-pressed="${!st.kind}">All</button>${Object.entries(KINDS).map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${st.kind === k}">${t} <span class="n">${counts[k]}</span></button>`).join("")}</div>
+        <label class="pad-pick">Launchpad<select name="pad"><option value="">All</option>${pads.map((d) => `<option value="${esc(d)}"${d === st.pad ? " selected" : ""}>${esc(PAD[d] || d)}</option>`).join("")}</select></label></div>`}
+      ${list.length ? `<ol class="stream" aria-live="polite">${list.map(message).join("")}</ol>` : `<p class="empty">Nothing in the last ${st.w} h${st.kind || st.pad ? " for this filter" : ""}. Events appear as launches are forecast and graded.</p>`}
+      ${opts.compact ? `<a class="more" href="pulse.html">Open the full stream</a>` : ""}`;
+    el.querySelectorAll(".stream .msg").forEach((m) => fresh.has(m.dataset.id) && m.classList.add("fresh"));
+    el.querySelectorAll("[data-w]").forEach((b) => b.onclick = () => { st.w = +b.dataset.w; sync(); });
+    el.querySelectorAll("[data-k]").forEach((b) => b.onclick = () => { st.kind = b.dataset.k; sync(); });
+    const sel = el.querySelector("select[name=pad]"); if (sel) sel.onchange = () => { st.pad = sel.value; sync(); };
+  };
+  const sync = () => { if (!opts.compact) { const u = new URLSearchParams(Object.entries({ w: st.w, kind: st.kind, pad: st.pad }).filter(([, v]) => v)); history.replaceState(null, "", location.pathname + "?" + u); } render(); };
+  render();
+}
+
 const pages = {
   async index() {
-    const [card, themes, live] = await Promise.all([get("scorecard.json"), get("themes.json").catch(() => null), get("live.json").catch(() => ({ forecasts: [] }))]);
+    const [card, themes, live, feed] = await Promise.all([get("scorecard.json"), get("themes.json").catch(() => null), get("live.json").catch(() => ({ forecasts: [] })), get("feed.json").catch(() => null)]);
     shell("index", isSample(card), card.updated);
     const f = card.facts, o = f.outcomes_among_live, a = f.alive_at_minute_15, s5 = card.silent_tokens.y5, s6 = card.silent_tokens.y6;
     const all = (liveRate, silent) => 1000 * (a.rate * (liveRate || 0) + (1 - a.rate) * ((silent && silent.rate) || 0));
@@ -172,7 +226,16 @@ const pages = {
       ${themes && themes.surging.length ? `<h2>What is surging</h2>${chart("Launches in the last 24 hours, by word in the token name", `Words running at twice their usual rate or more. <a href="themes.html">All themes</a>`,
         barlist(themes.surging.slice(0, 5).map((t) => ({ name: `<strong>${esc(t.theme)}</strong>`, sub: esc(t.examples.slice(0, 2).join(", ")), v: t.launches_24h, tick: t.launches_prior_72h / 3, text: int(t.launches_24h),
           small: `usually ${int(t.launches_prior_72h / 3)} a day`, tip: `${int(t.launches_24h)} launches in 24 h; ${int(t.launches_prior_72h / 3)} a day over the 3 days before` })), Math.max(...themes.surging.slice(0, 5).map((t) => t.launches_24h)), true) + legend(["k-tick", "its usual day"]))}` : ""}
+      <h2>Pulse</h2><section class="pulse" id="pulse-mini"></section>
       <h2>Latest forecasts</h2>${live.forecasts.length ? forecastTable(live.forecasts, 6) + `<p><a href="live.html">All recent forecasts</a></p>` : `<p class="muted">No forecasts yet.</p>`}`;
+    if (feed) pulse(feed, $("#pulse-mini"), { w: 2, compact: true, limit: 6 });
+  },
+  async pulse() {
+    const [card, feed] = await Promise.all([get("scorecard.json"), get("feed.json")]);
+    shell("pulse", isSample(card), feed.updated);
+    $("#main").innerHTML = `<h1>What just happened on Solana launchpads.</h1>
+      <p class="lede">Forecasts as they go on-chain, outcomes as they are measured, themes and copycat names as they surge. Updated every few minutes.</p><section class="pulse" id="pulse"></section>`;
+    pulse(feed, $("#pulse"), { w: 2 });
   },
   async live() {
     const [card, live] = await Promise.all([get("scorecard.json"), get("live.json")]);

@@ -299,6 +299,12 @@ def main():
             print("themes: surging", [t["theme"] for t in doc["surging"][:5]])
         except Exception as e:
             print("themes job failed:", repr(e)[:300])
+    try:
+        from . import feed
+        ev = feed.run(data, now)
+        print("pulse events (24 h):", len(ev))
+    except Exception as e:
+        print("pulse job failed:", repr(e)[:300])
 
     write_rows([{**c, "params": json.dumps(c["params"], sort_keys=True)} for c in cg.CALLS if c["path"] != "/key"],
                data / "receipts", now)
