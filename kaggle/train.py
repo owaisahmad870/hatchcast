@@ -1,8 +1,9 @@
 """Walk-forward training and evaluation. Self-contained: runs locally and as a Kaggle script (CPU, no internet).
 
 Input : v1.parquet + manifest.json from lt/dataset.py (public features and labels only).
-Output: metrics.json, oof.parquet (out-of-fold predictions), and with --fit-final the model files.
-Usage : python kaggle/train.py --data <dir with v1.parquet> --out <dir> [--targets y5,y6] [--fit-final]
+Output: metrics.json and oof_<target>.parquet (out-of-fold predictions).
+Usage : python kaggle/train.py --data <dir with v1.parquet> --out <dir> [--targets y5,y6] [--shuffle-test] [--drop-prefix wh_]
+        On Kaggle it takes no arguments: the dataset is found under /kaggle/input and outputs go to /kaggle/working.
 
 Design (fixed before any result was seen; see the model pre-registration):
 - Folds: expanding window by t0. Cuts at 40/60/80% of the labelled time span; validation = the next slice, starting
@@ -186,19 +187,24 @@ def evaluate(df, target, feats, shuffle=False, seed=0):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", required=True); ap.add_argument("--out", required=True)
+    ap.add_argument("--data", default=None, help="folder with v1.parquet (default: found under /kaggle/input)")
+    ap.add_argument("--out", default="/kaggle/working" if pathlib.Path("/kaggle/working").exists() else "out")
     ap.add_argument("--targets", default="y5,y6"); ap.add_argument("--shuffle-test", action="store_true")
     ap.add_argument("--drop-prefix", default="", help="ablation: comma-separated feature prefixes to leave out, e.g. wh_")
     a = ap.parse_args()
     warnings.filterwarnings("ignore")
-    data, out = pathlib.Path(a.data), pathlib.Path(a.out)
+    found = sorted(pathlib.Path("/kaggle/input").rglob("v1.parquet")) if pathlib.Path("/kaggle/input").exists() else []
+    data, out = pathlib.Path(a.data) if a.data else found[0].parent, pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     df = pd.read_parquet(data / "v1.parquet")
     man = json.loads((data / "manifest.json").read_text())
     drop = tuple(p for p in a.drop_prefix.split(",") if p)
     feats = [f for f in man["features"] if not (drop and f.startswith(drop))]
     report = {"dataset_sha256": man["sha256"], "rows": int(len(df)), "n_features": len(feats), "dropped_prefixes": list(drop),
-              "params": PARAMS, "seeds": SEEDS, "targets": {}}
+              "params": PARAMS, "seeds": SEEDS, "targets": {},
+              "versions": {"lightgbm": lgb.__version__, "numpy": np.__version__, "pandas": pd.__version__,
+                           "sklearn": __import__("sklearn").__version__, "python": __import__("platform").python_version()}}
+    print("dataset", man["sha256"][:16], "rows", len(df), "features", len(feats), "| versions", report["versions"])
     for t in a.targets.split(","):
         o, res = evaluate(df, t, feats, shuffle=a.shuffle_test)
         report["targets"][t] = res
