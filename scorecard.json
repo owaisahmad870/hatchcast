@@ -5,12 +5,12 @@
  "facts": {
   "alive_at_minute_15": {
    "ci95": [
-    0.13563,
-    0.14598
+    0.13558,
+    0.14592
    ],
    "k": 2442,
-   "n": 17353,
-   "rate": 0.14072
+   "n": 17360,
+   "rate": 0.14067
   },
   "by_launchpad": [
    {
@@ -25,14 +25,14 @@
     },
     "alive_at_minute_15": {
      "ci95": [
-      0.1165,
-      0.12663
+      0.11645,
+      0.12659
      ],
      "k": 1938,
-     "n": 15954,
-     "rate": 0.12147
+     "n": 15960,
+     "rate": 0.12143
     },
-    "launches_24h": 39418,
+    "launches_24h": 39384,
     "launchpad": "pump-fun",
     "r1_among_live": {
      "ci95": [
@@ -61,28 +61,28 @@
      "n": 1850,
      "rate": 0.02486
     },
-    "sample_tokens": 15954
+    "sample_tokens": 15960
    },
    {
     "alive_2h_among_live": {
      "ci95": [
-      0.00726,
-      0.03402
+      0.00724,
+      0.03393
      ],
      "k": 6,
-     "n": 380,
-     "rate": 0.01579
+     "n": 381,
+     "rate": 0.01575
     },
     "alive_at_minute_15": {
      "ci95": [
-      0.57759,
-      0.65373
+      0.57662,
+      0.65274
      ],
      "k": 384,
-     "n": 623,
-     "rate": 0.61637
+     "n": 624,
+     "rate": 0.61538
     },
-    "launches_24h": 1971,
+    "launches_24h": 1970,
     "launchpad": "meteora-dbc",
     "r1_among_live": {
      "ci95": [
@@ -111,7 +111,7 @@
      "n": 352,
      "rate": 0.09375
     },
-    "sample_tokens": 623
+    "sample_tokens": 624
    },
    {
     "alive_2h_among_live": {
@@ -402,7 +402,7 @@
     "sample_tokens": 4
    }
   ],
-  "launches_24h": 42796,
+  "launches_24h": 42761,
   "launches_per_hour": {
    "counts": [
     1385,
@@ -495,25 +495,25 @@
    },
    "y5": {
     "ci95": [
-     0.05978,
-     0.08007
+     0.05975,
+     0.08004
     ],
     "k": 167,
-    "n": 2412,
-    "rate": 0.06924
+    "n": 2413,
+    "rate": 0.06921
    },
    "y6": {
     "ci95": [
-     0.02549,
-     0.03987
+     0.02586,
+     0.04032
     ],
-    "k": 74,
-    "n": 2319,
-    "rate": 0.03191
+    "k": 75,
+    "n": 2321,
+    "rate": 0.03231
    }
   },
   "sample_percent": 12,
-  "sample_tokens": 17353
+  "sample_tokens": 17360
  },
  "live_tokens_since_first_batch": 28,
  "live_tokens_without_counted_forecast": 0,
@@ -588,22 +588,22 @@
    "targets": {
     "y5": {
      "all": {
-      "base_rate": 0.022727272727272728,
-      "n": 44,
+      "base_rate": 0.022222222222222223,
+      "n": 45,
       "note": "too few positives to evaluate",
       "positives": 1
      },
-     "awaiting_outcome": 9,
+     "awaiting_outcome": 8,
      "degraded": false,
      "last_24h": {
-      "base_rate": 0.022727272727272728,
-      "n": 44,
+      "base_rate": 0.022222222222222223,
+      "n": 45,
       "note": "too few positives to evaluate",
       "positives": 1
      },
      "last_7d": {
-      "base_rate": 0.022727272727272728,
-      "n": 44,
+      "base_rate": 0.022222222222222223,
+      "n": 45,
       "note": "too few positives to evaluate",
       "positives": 1
      },
@@ -611,13 +611,13 @@
      "reliability": [
       {
        "ci95": [
-        0.00537,
-        0.15319
+        0.00521,
+        0.14916
        ],
        "from": 0,
-       "mean_forecast": 0.0088,
-       "n": 33,
-       "observed": 0.0303,
+       "mean_forecast": 0.00865,
+       "n": 34,
+       "observed": 0.02941,
        "to": 0.02
       },
       {
@@ -665,7 +665,7 @@
        "to": 1.0
       }
      ],
-     "scored": 44
+     "scored": 45
     },
     "y6": {
      "all": {
@@ -692,7 +692,7 @@
     0.00052,
     0.00342
    ],
-   "n": 3005,
+   "n": 3006,
    "rate": 0.00133,
    "survived": 4
   },
@@ -707,5 +707,5 @@
   }
  },
  "typical_minutes_between_updates": 2.7,
- "updated": "2026-12-04T12:51:25Z"
+ "updated": "2026-12-04T12:54:08Z"
 }
