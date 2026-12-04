@@ -6,7 +6,7 @@ Private outputs (private repo): trades_T/  (compact per-trade rows; never publis
 
 Usage: python -m lt.capture [--sweep] [--no-trades] [--data data] [--private private]
 """
-import argparse, csv, hashlib, json, time, datetime as dt, pathlib
+import argparse, csv, hashlib, json, os, time, datetime as dt, pathlib
 import pyarrow as pa, pyarrow.parquet as pq
 from . import cg
 
@@ -273,8 +273,23 @@ def main():
 
     from . import features, labels            # imported here: both import this module
     n_feat = features.sync(data, priv, now) if not a.no_trades else 0
-    n_lab = labels.run(data, priv, now) if not (a.no_trades or capped) else {}
+    # Forecasts go out before the slower label work: each must be on Solana within 45 minutes of launch.
+    n_fc, meta = 0, None
+    if not a.no_trades and (pathlib.Path(__file__).resolve().parent.parent / "models" / "ACTIVE").exists():
+        try:
+            from . import predict
+            n_fc, meta = predict.run(data, priv, now, do_memo=bool(os.environ.get("SOLANA_MEMO_KEY")))
+        except Exception as e:                    # a forecast failure must not stop capture or labels
+            print("forecast job failed:", repr(e)[:300])
+    print(f"forecasts {n_fc} | memo {(meta or {}).get('memo_sig') and meta['memo_sig'][:12]} blockTime {(meta or {}).get('block_time')}")
+    n_lab = labels.run(data, priv, now, max_seconds=300) if not (a.no_trades or capped) else {}
     print(f"features {n_feat} | labels {n_lab}")
+    try:
+        from . import score
+        card = score.run(data, now)
+        print("scorecard:", {k: (v["forecasts"], v["counted"]) for k, v in card["models"].items()})
+    except Exception as e:
+        print("scoring job failed:", repr(e)[:300])
 
     write_rows([{**c, "params": json.dumps(c["params"], sort_keys=True)} for c in cg.CALLS if c["path"] != "/key"],
                data / "receipts", now)

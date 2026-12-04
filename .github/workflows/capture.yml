@@ -34,6 +34,7 @@ jobs:
       - run: python -m lt.capture
         env:
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+          SOLANA_MEMO_KEY: ${{ secrets.SOLANA_MEMO_KEY }}
       - run: python tasks.py push private data
         if: always()
   # GitHub's schedule can stay silent for long stretches, so every run starts the next one.

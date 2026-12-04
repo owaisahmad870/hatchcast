@@ -219,6 +219,36 @@ def evaluate(df, target, feats, shuffle=False, seed=0, params=None, calib="platt
     return o, res
 
 
+def fit_final(df, feats, config=None):
+    """The model that gets frozen: one per target, fitted on every non-vault LIVE@T row with a label and at least
+    24 h of history (trees on the first 80% by time, Platt calibration on the last 20%), plus the logistic baselines.
+    Returns a JSON-serialisable artifact that lt/predict.py can score without scikit-learn."""
+    art = {"features": feats, "seeds": SEEDS, "params": PARAMS, "targets": {}}
+    for t in ("y5", "y6"):
+        d = df[df[t].notna() & ~df["vault"].astype(bool) & df["live_at_T"].astype(bool)]
+        if "hist_hours" in d:
+            d = d[d["hist_hours"] >= 24]
+        d = d.sort_values("t0").reset_index(drop=True)
+        y, x = d[t].to_numpy(float), prep(d, feats)
+        cats = [c for c in x.columns if str(x[c].dtype) == "category"]
+        k = int(len(x) * 0.8)
+        pr = {**PARAMS, **((config or {}).get(t, {}).get("params") or {})}
+        models = [lgb.LGBMClassifier(**pr, random_state=s).fit(x.iloc[:k], y[:k], categorical_feature=cats) for s in SEEDS]
+        raw = np.mean([m.predict_proba(x.iloc[k:])[:, 1] for m in models], axis=0)
+        cal = LogisticRegression(C=1e6, max_iter=1000).fit(logit(raw).reshape(-1, 1), y[k:])
+        base = {}
+        for name, cols in (("b1", B1), ("b1r", B1R)):
+            m = Logit(cols).fit(d, y)
+            base[name] = {"cols": cols, "med": m.med.tolist(), "mu": m.mu.tolist(), "sd": m.sd.tolist(),
+                          "coef": m.m.coef_[0].tolist(), "intercept": float(m.m.intercept_[0])}
+        art["targets"][t] = {"boosters": [m.booster_.model_to_string() for m in models],
+                             "platt": [float(cal.coef_[0, 0]), float(cal.intercept_[0])], "baselines": base,
+                             "categories": {c: [str(v) for v in x[c].cat.categories] for c in cats},
+                             "rows": int(len(d)), "positives": int(y.sum()),
+                             "t0_min": float(d["t0"].min()), "t0_max": float(d["t0"].max())}
+    return art
+
+
 def decide(df, feats, extra=None):
     """Champion against each candidate of the closed list, in order; a candidate is adopted only if its paired
     log-loss gain has a 95% CI above 0. `extra`: feature-version-2 column names present in df (candidate 2)."""
@@ -269,6 +299,7 @@ def main():
     ap.add_argument("--out", default="/kaggle/working" if pathlib.Path("/kaggle/working").exists() else "out")
     ap.add_argument("--targets", default="y5,y6"); ap.add_argument("--shuffle-test", action="store_true")
     ap.add_argument("--decide", action="store_true", help="run the closed candidate list (decision dataset only)")
+    ap.add_argument("--fit-final", action="store_true", help="fit the model artifact (model.json) on all non-vault rows")
     ap.add_argument("--extra", default=None, help="parquet of feature-version-2 columns keyed by mint (candidate 2)")
     ap.add_argument("--drop-prefix", default="", help="ablation: comma-separated feature prefixes to leave out, e.g. wh_")
     a = ap.parse_args()
@@ -286,6 +317,12 @@ def main():
               "versions": {"lightgbm": lgb.__version__, "numpy": np.__version__, "pandas": pd.__version__,
                            "sklearn": __import__("sklearn").__version__, "python": __import__("platform").python_version()}}
     print("dataset", man["sha256"][:16], "rows", len(df), "features", len(feats), "| versions", report["versions"])
+    if a.fit_final:
+        art = {**fit_final(df, feats), "dataset_sha256": man["sha256"], "versions": report["versions"]}
+        (out / "model.json").write_text(json.dumps(art, sort_keys=True))
+        for t, v in art["targets"].items():
+            print(t, "fitted on", v["rows"], "rows,", v["positives"], "positives")
+        return
     if a.decide:
         extra = None
         if a.extra:

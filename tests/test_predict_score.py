@@ -1,0 +1,68 @@
+"""Serving must reproduce training exactly, batches must hash deterministically, and scoring must apply the deadline."""
+import datetime as dt, hashlib, json
+import numpy as np, pandas as pd, lightgbm as lgb
+import pyarrow as pa, pyarrow.parquet as pq
+from lt import predict, score
+from tests.test_train import FEATS, train, world
+
+
+def artifact(monkeypatch, n=1500):
+    monkeypatch.setattr(train, "SEEDS", [11, 23])
+    df = world(n, seed=2)
+    df["hist_hours"] = 48.0
+    df["y6"] = ((df["y5"] == 1) & (np.random.default_rng(1).random(n) < 0.6)).astype(float)
+    art = json.loads(json.dumps(train.fit_final(df, FEATS)))            # exactly what is written to model.json
+    for t in art["targets"].values():
+        t["_boosters"] = [lgb.Booster(model_str=s) for s in t["boosters"]]
+    return df, art
+
+
+def test_serving_matches_training(monkeypatch):
+    df, art = artifact(monkeypatch)
+    rows = df.head(200).to_dict("records")
+    got = predict.score(rows, art)
+    x = train.prep(df, FEATS)                                           # the frame the trees were fitted on
+    for t in ("y5", "y6"):
+        raw = np.mean([b.predict(x.head(200)) for b in art["targets"][t]["_boosters"]], axis=0)
+        a, b = art["targets"][t]["platt"]
+        assert np.allclose(got[t]["p"], 1 / (1 + np.exp(-(a * train.logit(raw) + b))), atol=1e-12)
+        d = df[df[t].notna()].sort_values("t0")
+        ref = train.Logit(train.B1R).fit(d, d[t].to_numpy(float)).predict(df.head(200))
+        assert np.allclose(got[t]["b1r"], ref, atol=1e-9)
+    assert 0 < got["y5"]["p"].min() and got["y5"]["p"].max() < 1 and got["y5"]["p"].std() > 0.01
+
+
+def test_batch_bytes_are_canonical():
+    rows = [{"mint": "b", "p_y5": 0.25, "t0": 2}, {"t0": 1, "mint": "a", "p_y5": 0.5}]
+    body = predict.canonical(rows)
+    assert body == b'{"mint":"a","p_y5":0.5,"t0":1}\n{"mint":"b","p_y5":0.25,"t0":2}\n'
+    assert predict.canonical(rows[::-1]) == body
+
+
+def test_scorecard_counts_only_forecasts_memoed_before_the_deadline(tmp_path):
+    now = dt.datetime(2026, 12, 5, 12, tzinfo=dt.timezone.utc); now_s = int(now.timestamp())
+    t0 = now_s - 5 * 3600
+    def batch(name, mints, block_time, ps):
+        f = tmp_path / "predictions" / "2026-12-05"; f.mkdir(parents=True, exist_ok=True)
+        rows = [{"mint": m, "t0": t0, "dex": "pump-fun", "active_at_T": True, "model": "abcdef12", "sample": True,
+                 "p_y5": p, "b0_y5": 0.5, "b1_y5": 0.5, "b1r_y5": 0.5, "p_y6": p, "b0_y6": 0.5, "b1_y6": 0.5, "b1r_y6": 0.5} for m, p in zip(mints, ps)]
+        (f / f"{name}.jsonl").write_bytes(predict.canonical(rows))
+        (f / f"{name}.meta.json").write_text(json.dumps({"batch_id": name, "model_sha256": "abcdef12" + "0" * 56, "model_name": "smoke",
+                                                         "sample": True, "created": now_s, "memo_sig": "s", "block_time": block_time}))
+    batch("ontime", ["a", "b", "c", "d"], t0 + 2700, [0.9, 0.1, 0.8, 0.2])       # memo exactly at the deadline: counts
+    batch("late", ["e"], t0 + 2701, [0.9])                                         # one second late: excluded
+    batch("pending", ["f"], None, [0.9])                                           # memo not confirmed: excluded
+    for t, ys in (("y5", {"a": 1, "b": 0, "c": 0, "e": 1, "f": 1}), ("y6", {"a": 1})):
+        d = tmp_path / f"labels_{t}" / "x"; d.mkdir(parents=True)
+        pq.write_table(pa.Table.from_pylist([{"mint": m, "y": y} for m, y in ys.items()]), d / "a.parquet")
+    f = tmp_path / "features_T" / "x"; f.mkdir(parents=True)
+    pq.write_table(pa.Table.from_pylist([{"mint": m, "t0": t0, "secs_since_last_trade": 10} for m in "abcdef"]), f / "a.parquet")
+    card = score.run(tmp_path, now)
+    m = card["models"]["abcdef12"]
+    assert (m["forecasts"], m["counted"], m["excluded_memo_after_deadline"], m["memo_pending"], m["sample"]) == (6, 4, 1, 1, True)
+    y5 = m["targets"]["y5"]
+    assert (y5["scored"], y5["positives"], y5["awaiting_outcome"]) == (3, 1, 1)      # d has no outcome yet
+    assert m["memo_lag_seconds_after_T"]["max"] == 1800.0
+    rel = {(b["from"], b["to"]): b for b in y5["reliability"]}
+    assert rel[(0.4, 1.0)]["n"] == 2 and rel[(0.4, 1.0)]["observed"] == 0.5 and rel[(0.05, 0.1)]["n"] == 1
+    assert json.loads((tmp_path / "scorecard.json").read_text())["models"]["abcdef12"]["counted"] == 4
