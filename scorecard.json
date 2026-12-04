@@ -1,0 +1,76 @@
+{
+ "deadline_seconds_after_launch": 2700,
+ "live_tokens_since_first_batch": 15,
+ "live_tokens_without_counted_forecast": 0,
+ "models": {
+  "86af2d70": {
+   "batches": 1,
+   "counted": 15,
+   "excluded_memo_after_deadline": 0,
+   "forecasts": 15,
+   "memo_lag_seconds_after_T": {
+    "max": 1601.0,
+    "p50": 1060.0,
+    "p90": 1527.4
+   },
+   "memo_pending": 0,
+   "name": "smoke",
+   "sample": true,
+   "targets": {
+    "y5": {
+     "all": {
+      "n": 0
+     },
+     "awaiting_outcome": 15,
+     "degraded": false,
+     "last_24h": {
+      "n": 0
+     },
+     "last_7d": {
+      "n": 0
+     },
+     "positives": 0,
+     "reliability": [],
+     "scored": 0
+    },
+    "y6": {
+     "all": {
+      "n": 0
+     },
+     "awaiting_outcome": 15,
+     "degraded": false,
+     "last_24h": {
+      "n": 0
+     },
+     "last_7d": {
+      "n": 0
+     },
+     "positives": 0,
+     "reliability": [],
+     "scored": 0
+    }
+   }
+  }
+ },
+ "silent_tokens": {
+  "y5": {
+   "ci95": [
+    0.00053,
+    0.00347
+   ],
+   "n": 2959,
+   "rate": 0.00135,
+   "survived": 4
+  },
+  "y6": {
+   "ci95": [
+    0.00038,
+    0.00327
+   ],
+   "n": 2694,
+   "rate": 0.00111,
+   "survived": 3
+  }
+ },
+ "updated": "2026-12-04T09:04:49Z"
+}
