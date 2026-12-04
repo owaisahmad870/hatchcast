@@ -47,7 +47,7 @@ def run(data, now):
         rel = path.relative_to(data).as_posix().replace(".meta.json", ".jsonl")
         for r in fc:
             rows.append({**r, "batch_id": meta["batch_id"], "block_time": meta.get("block_time"), "model_name": meta["model_name"],
-                         "model_sha": meta["model_sha256"][:8], "batch_file": rel, "batch_sha256": meta["sha256"],
+                         "model_sha": meta["model_sha256"][:8], "batch_file": rel, "batch_sha256": meta.get("sha256"),
                          "memo_sig": meta.get("memo_sig"), "memo_text": meta.get("memo_text")})
     first = {}
     if rows:
