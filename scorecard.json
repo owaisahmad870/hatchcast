@@ -6,8 +6,8 @@
     0.13682,
     0.14732
    ],
-   "k": 2411,
-   "n": 16980,
+   "k": 2412,
+   "n": 16987,
    "rate": 0.14199
   },
   "by_launchpad": [
@@ -23,16 +23,16 @@
     },
     "alive_at_minute_15": {
      "ci95": [
-      0.11747,
-      0.12776
+      0.11749,
+      0.12778
      ],
-     "k": 1911,
-     "n": 15597,
-     "rate": 0.12252
+     "k": 1912,
+     "n": 15603,
+     "rate": 0.12254
     },
-    "launches_24h": 39275,
+    "launches_24h": 39312,
     "launchpad": "pump-fun",
-    "sample_tokens": 15597
+    "sample_tokens": 15603
    },
    {
     "alive_2h_among_live": {
@@ -46,16 +46,16 @@
     },
     "alive_at_minute_15": {
      "ci95": [
-      0.58283,
-      0.65951
+      0.58184,
+      0.65849
      ],
      "k": 380,
-     "n": 611,
-     "rate": 0.62193
+     "n": 612,
+     "rate": 0.62092
     },
-    "launches_24h": 1952,
+    "launches_24h": 1953,
     "launchpad": "meteora-dbc",
-    "sample_tokens": 611
+    "sample_tokens": 612
    },
    {
     "alive_2h_among_live": {
@@ -76,7 +76,7 @@
      "n": 387,
      "rate": 0.17313
     },
-    "launches_24h": 822,
+    "launches_24h": 823,
     "launchpad": "stonkfun",
     "sample_tokens": 387
    },
@@ -99,7 +99,7 @@
      "n": 180,
      "rate": 0.11667
     },
-    "launches_24h": 349,
+    "launches_24h": 350,
     "launchpad": "raydium-launchlab",
     "sample_tokens": 180
    },
@@ -193,7 +193,7 @@
     "sample_tokens": 4
    }
   ],
-  "launches_24h": 42695,
+  "launches_24h": 42735,
   "outcomes_among_live": {
    "r1": {
     "ci95": [
@@ -242,29 +242,29 @@
    },
    "y6": {
     "ci95": [
-     0.02565,
-     0.04024
+     0.02564,
+     0.04023
     ],
     "k": 73,
-    "n": 2270,
-    "rate": 0.03216
+    "n": 2271,
+    "rate": 0.03214
    }
   },
   "sample_percent": 12,
-  "sample_tokens": 16980
+  "sample_tokens": 16987
  },
- "live_tokens_since_first_batch": 44,
+ "live_tokens_since_first_batch": 45,
  "live_tokens_without_counted_forecast": 1,
  "models": {
   "86af2d70": {
-   "batches": 11,
-   "counted": 43,
+   "batches": 12,
+   "counted": 44,
    "excluded_memo_after_deadline": 0,
-   "forecasts": 43,
+   "forecasts": 44,
    "memo_lag_seconds_after_T": {
     "max": 1601.0,
-    "p50": 555.0,
-    "p90": 1530.2
+    "p50": 551.0,
+    "p90": 1528.8
    },
    "memo_pending": 0,
    "name": "smoke",
@@ -274,7 +274,7 @@
      "all": {
       "n": 0
      },
-     "awaiting_outcome": 43,
+     "awaiting_outcome": 44,
      "degraded": false,
      "last_24h": {
       "n": 0
@@ -290,7 +290,7 @@
      "all": {
       "n": 0
      },
-     "awaiting_outcome": 43,
+     "awaiting_outcome": 44,
      "degraded": false,
      "last_24h": {
       "n": 0
@@ -317,13 +317,13 @@
   },
   "y6": {
    "ci95": [
-    0.00038,
+    0.00037,
     0.00324
    ],
-   "n": 2721,
+   "n": 2722,
    "rate": 0.0011,
    "survived": 3
   }
  },
- "updated": "2026-12-04T10:34:40Z"
+ "updated": "2026-12-04T10:37:24Z"
 }
