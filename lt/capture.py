@@ -42,7 +42,7 @@ def read_all(folder, columns=None):
     files = sorted(pathlib.Path(folder).rglob("*.parquet"))
     if not files:
         return []
-    return pa.concat_tables([pq.read_table(f, columns=columns) for f in files], promote_options="default").to_pylist()
+    return pa.concat_tables([pq.read_table(f, columns=columns) for f in files], promote_options="permissive").to_pylist()
 
 
 def write_rows(rows, folder, now):
@@ -175,7 +175,7 @@ def compact(table_dir, today, rows_per_part=400_000):
         small = sorted(f for f in day.glob("*.parquet") if not f.name.startswith("part-"))
         if len(small) < 2:
             continue
-        table = pa.concat_tables([pq.read_table(f) for f in small], promote_options="default")
+        table = pa.concat_tables([pq.read_table(f) for f in small], promote_options="permissive")
         start = len(list(day.glob("part-*.parquet")))
         parts = []
         for k, off in enumerate(range(0, table.num_rows, rows_per_part)):

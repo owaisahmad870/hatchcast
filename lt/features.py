@@ -49,7 +49,7 @@ def feats(mint, t0, trades, launch_pool=None):
     win = [t for t in trades if t0 <= t["block_timestamp"] <= T]
     tr = sorted((t for t in win if not t["is_anomalous"]), key=lambda t: (t["block_number"], t["tx16"], t["tx_idx"]))
     buys = [t for t in tr if t["kind"] == "buy"]; sells = [t for t in tr if t["kind"] == "sell"]
-    usd = lambda L: sum(t["volume_in_usd"] for t in L)
+    usd = lambda L: float(sum(t["volume_in_usd"] for t in L))   # float even when empty: a whole-number 0 breaks table merges
     bu, su = usd(buys), usd(sells)
     dev = tr[0]["tx_from_address"] if tr else None          # developer proxy: sender of the earliest trade
     b0 = tr[0]["block_number"] if tr else None
