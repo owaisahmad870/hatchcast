@@ -7,13 +7,13 @@
 ## Experiments (pre-registered)
 | Date (UTC) | Hypothesis | Predicted | Kill rule | Observed | Kept? |
 |---|---|---|---|---|---|
-| 4 Dec 01:45 | E1 first capture run: `new_pools` pages back ≥400 pages without a cap | 400 pages, ~8,000 pools spanning ~4–5 h, ≥75% pump-fun | cap <100 pages → megafilter becomes primary | | |
-| 4 Dec 01:45 | E2 T-window trades cost for the p=10 sample | 2.2 calls/token (spec K5), mean 390 trades/token | >4 calls/token → lower p before prereg | | |
-| 4 Dec 01:45 | E3 compact trade parquet size | ≤150 bytes/trade zstd → ≤100 MB/day at 3.5k tokens/day | >150 MB/day → drop `trade_id`/`tx_hash` to an 8-byte hash, or store bundles as release assets | | |
-| 4 Dec 01:45 | E4 backfill enumeration, 120 h, all Solana dexes via megafilter 1-hour windows | ~200k pools, ~10k credits, <5% of hours rejected by the 60%-of-median rule | >20k credits → restrict to launchpad dexes | | |
-| 4 Dec 01:45 | E5 steady-state enumeration cost (new_pools every 5 min + hourly megafilter sweep) | ≤4.5k credits/day | >6k/day → sweep every 3 h | | |
-| 4 Dec 01:45 | E6 K4 send: devnet memo sent and read back from logs | works if devnet airdrop succeeds from this IP; else blocked on faucet | — | | |
-| 4 Dec 01:45 | E7 K5 on real code: two clean runs of features on recorded trades give identical SHA-256 | identical | any diff → fix before prereg | | |
+| 4 Dec 01:45 | E1 first capture run: `new_pools` pages back ≥400 pages without a cap | 400 pages, ~8,000 pools spanning ~4–5 h, ≥75% pump-fun | cap <100 pages → megafilter becomes primary | 400 pages served, 7,746 pools over 3.4 h (22:11–01:34 UTC), 82% pump-fun (87% on launchpad dexes). No cap. | yes |
+| 4 Dec 01:45 | E2 T-window trades cost for the p=10 sample | 2.2 calls/token (spec K5), mean 390 trades/token | >4 calls/token → lower p before prereg | 1.455 calls/token, mean 200 trades/token (n=400 sampled tokens). Cheaper than predicted. | p=10 stands |
+| 4 Dec 01:45 | E3 compact trade parquet size | ≤150 bytes/trade zstd → ≤100 MB/day at 3.5k tokens/day | >150 MB/day → drop `trade_id`/`tx_hash` to an 8-byte hash, or store bundles as release assets | 194 B/trade with full ids → ~180 MB/day: kill rule fired. Compact schema (tx hash cut to 16 chars, no trade id): 68 B/trade → ~65 MB/day. | compact schema |
+| 4 Dec 01:45 | E4 backfill enumeration, 120 h, all Solana dexes via megafilter 1-hour windows | ~200k pools, ~10k credits, <5% of hours rejected by the 60%-of-median rule | >20k credits → restrict to launchpad dexes | running since 02:05 UTC; first hour: 123 pages, 2,436 pools → projected ~14k credits (above the 10k prediction, below the kill rule) | pending |
+| 4 Dec 01:45 | E5 steady-state enumeration cost (new_pools every 5 min + hourly megafilter sweep) | ≤4.5k credits/day | >6k/day → sweep every 3 h | projected ~5.4k/day from measured rates (2.7k + 2.7k); 24 h actuals pending | pending |
+| 4 Dec 01:45 | E6 K4 send: devnet memo sent and read back from logs | works if devnet airdrop succeeds from this IP; else blocked on faucet | — | Devnet `requestAirdrop` → HTTP 410. Not sent. Signed 247-byte tx simulates to `AccountNotFound` (unfunded) on mainnet; a real mainnet memo read back from logs matches; both mainnet RPCs answer. | send still open |
+| 4 Dec 01:45 | E7 K5 on real code: two clean runs of features on recorded trades give identical SHA-256 | identical | any diff → fix before prereg | Identical: `93d87692…d2482d` (197,779 bytes) from two runs of `lt.features`; order-invariance and no-read-after-T unit tests pass | yes |
 
 ## Learning log
 | Date | Decision | Why | Result |
@@ -22,3 +22,6 @@
 | 4 Dec | Enumeration pages newest-first and stops at the first fully known page | "2 h to exhaustion" each run would cost ~50k credits/day | |
 | 4 Dec | As-live T-window trade fetches start on day 0 (fetch at T+2 min, lag stored) | Live inference sees fresh, possibly lagging trades; backfilled trades are already restated | |
 | 4 Dec | `new_pools` has no 10-page cap (12 pages served, 01:32 UTC probe) | measured | |
+| 4 Dec | Shared key: owner's `D:/NumerAI/numerai_research/v21_cg_archive.py` (CAP 150k) drains ~410 credits/min | idle `/key` delta 409 per 60 s with none of our calls | owner to decide; our throttle set to ~100/min |
+| 4 Dec | First Actions capture run 02:02 UTC: 420 pools, 269 sampled tokens, 43,136 trades, 385 calls, success | — | scheduled cron not yet observed firing |
+| 4 Dec | Pushed a syntax-broken `capture.py` (sed mangled a string; `&&` chain did not stop at a heredoc failure) | fixed in the next commit; rule: run tests as their own gated step before `git commit` | |

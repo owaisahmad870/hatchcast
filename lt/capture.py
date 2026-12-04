@@ -51,8 +51,7 @@ def append_csv(path, header, row):
     fresh = not path.exists()
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", newline="") as f:
-        w = csv.writer(f, lineterminator="
-")
+        w = csv.writer(f, lineterminator="\n")
         if fresh:
             w.writerow(header)
         w.writerow(row)
