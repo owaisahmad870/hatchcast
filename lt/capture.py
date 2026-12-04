@@ -7,7 +7,7 @@ Private outputs (private repo): trades_T/  (compact per-trade rows; never publis
 Usage: python -m lt.capture [--sweep] [--no-trades] [--data data] [--private private]
 """
 import argparse, csv, hashlib, json, time, datetime as dt, pathlib
-import pyarrow as pa, pyarrow.parquet as pq, pyarrow.dataset as ds
+import pyarrow as pa, pyarrow.parquet as pq
 from . import cg
 
 NET = "/onchain/networks/solana"
@@ -21,6 +21,8 @@ P = 10            # sample percent, fixed by prereg; changing it needs a new mem
 T_SEC = 900       # decision time T = t0 + 15 min
 SETTLE = 120      # fetch trades no earlier than T + 2 min (indexing lag)
 MAX_LATE = 6 * 3600   # a token whose T passed longer ago is not an "as-live" fetch: skipped here, left to backfill
+SNAP_AGE = (600, 1500)  # snapshot a token once, when it is 10-25 min old (T is at 15 min)
+INFO_P = 2            # percent of all tokens (a fifth of the sample) that also get a token-info snapshot
 MAX_PAGES_ENUM = 400
 MAX_PAGES_TRADES = 40
 
@@ -34,10 +36,12 @@ def in_sample(mint, p=P):
 
 
 def read_all(folder, columns=None):
-    folder = pathlib.Path(folder)
-    if not folder.exists() or not any(folder.rglob("*.parquet")):
+    """All rows of a table folder. Files are read one by one and unified, because a small file whose
+    column is entirely null gets a null type that a single dataset schema cannot absorb."""
+    files = sorted(pathlib.Path(folder).rglob("*.parquet"))
+    if not files:
         return []
-    return ds.dataset(str(folder), format="parquet").to_table(columns=columns).to_pylist()
+    return pa.concat_tables([pq.read_table(f, columns=columns) for f in files], promote_options="default").to_pylist()
 
 
 def write_rows(rows, folder, now):
@@ -117,6 +121,73 @@ def fetch_trades(mint, t0):
     return rows, MAX_PAGES_TRADES, False
 
 
+def snapshots(cohort, priv, now, info=True):
+    """Point-in-time state near T for a later model version (never fed to v1). Private repo only.
+
+    snap_T: one pools/multi row per sample token aged SNAP_AGE (once per token).
+    info_T: tokens/{mint}/info for the INFO_P% sub-sample (1 credit per token, so a smaller fixed sample).
+    The raw attributes are kept as JSON; age_s says how far from t0 the snapshot was taken.
+    """
+    now_s, now_iso = int(now.timestamp()), now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    seen = {r["mint"] for r in read_all(priv / "snap_T", ["mint"])}
+    due = [r for r in cohort if r["token"] not in seen and SNAP_AGE[0] <= now_s - ts(r["pool_created_at"]) <= SNAP_AGE[1]]
+    snaps, infos = [], []
+    for i in range(0, len(due), 50):
+        chunk = {r["pool"]: r for r in due[i:i + 50]}
+        try:
+            d, _ = cg.get(f"{NET}/pools/multi/" + ",".join(chunk))
+        except RuntimeError as e:
+            print("snap error", str(e)[:80])
+            continue
+        at = int(dt.datetime.now(dt.timezone.utc).timestamp())
+        for p in d["data"]:
+            r = chunk.get(p["attributes"]["address"])
+            if r:
+                snaps.append({"mint": r["token"], "pool": r["pool"], "snap_utc": at,
+                              "age_s": at - ts(r["pool_created_at"]), "attrs": json.dumps(p["attributes"], sort_keys=True)})
+    for r in due if info else []:
+        if not in_sample(r["token"], INFO_P):
+            continue
+        try:
+            d, _ = cg.get(f"{NET}/tokens/{r['token']}/info")
+        except RuntimeError as e:
+            print("info error", r["token"][:6], str(e)[:80])
+            continue
+        at = int(dt.datetime.now(dt.timezone.utc).timestamp())
+        infos.append({"mint": r["token"], "info_utc": at, "age_s": at - ts(r["pool_created_at"]),
+                      "attrs": json.dumps(d["data"]["attributes"], sort_keys=True)})
+    write_rows(snaps, priv / "snap_T", now)
+    write_rows(infos, priv / "info_T", now)
+    return len(snaps), len(infos)
+
+
+def compact(table_dir, today, rows_per_part=400_000):
+    """Merge each finished UTC day's per-run files into a few part files. Returns files merged.
+
+    Only day folders older than `today` are touched (nothing writes to them any more). The merged
+    parts are written and row-counted before any small file is deleted. Parts stay far below
+    GitHub's 100 MB file limit (trades are ~68 bytes a row).
+    """
+    merged = 0
+    table_dir = pathlib.Path(table_dir)
+    for day in sorted(p for p in table_dir.glob("*") if p.is_dir() and p.name < today):
+        small = sorted(f for f in day.glob("*.parquet") if not f.name.startswith("part-"))
+        if len(small) < 2:
+            continue
+        table = pa.concat_tables([pq.read_table(f) for f in small], promote_options="default")
+        start = len(list(day.glob("part-*.parquet")))
+        parts = []
+        for k, off in enumerate(range(0, table.num_rows, rows_per_part)):
+            parts.append(day / f"part-{start + k:03d}.parquet")
+            pq.write_table(table.slice(off, rows_per_part), parts[-1], compression="zstd")
+        if sum(pq.read_metadata(f).num_rows for f in parts) != table.num_rows:
+            raise RuntimeError(f"compaction row count mismatch in {day}")
+        for f in small:
+            f.unlink()
+        merged += len(small)
+    return merged
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sweep", action="store_true", help="force the megafilter recapture sweep (default: every 6 h)")
@@ -159,15 +230,20 @@ def main():
     capped = today + cg.ok_calls() >= DAILY_CAP or key0["current_remaining_monthly_calls"] < RESERVE
     if capped:
         print(f"GOVERNOR: trade fetches paused (own calls today {today}, key remaining {key0['current_remaining_monthly_calls']})")
+    first = {}  # token -> its earliest known pool
+    for r in launches:
+        if r["token"] not in first or r["pool_created_at"] < first[r["token"]]["pool_created_at"]:
+            first[r["token"]] = r
+    cohort = [r for r in first.values() if r["dex"] in LAUNCHPADS and in_sample(r["token"])]
+    n_snap = n_info = 0
+    if not a.no_trades and key0["current_remaining_monthly_calls"] >= RESERVE:
+        # Before the slow trade fetches, so the snapshot lands as close to T as the run allows.
+        n_snap, n_info = snapshots(cohort, priv, now, info=not capped)
     n_tok = n_trades = 0
     if not a.no_trades and not capped:
-        first = {}  # token -> its earliest known pool
-        for r in launches:
-            if r["token"] not in first or r["pool_created_at"] < first[r["token"]]["pool_created_at"]:
-                first[r["token"]] = r
         done = {r["mint"] for r in read_all(data / "trades_index", ["mint"])}
-        todo = sorted((r for r in first.values()
-                       if r["dex"] in LAUNCHPADS and in_sample(r["token"]) and r["token"] not in done
+        todo = sorted((r for r in cohort
+                       if r["token"] not in done
                        and SETTLE <= now_s - (ts(r["pool_created_at"]) + T_SEC) <= MAX_LATE),
                       key=lambda r: r["pool_created_at"])[:a.max_tokens]
         trades, index = [], []
@@ -196,8 +272,13 @@ def main():
     append_csv(data / "credits.csv", ["utc", "job", "ok_calls", "key_total_before", "key_total_after", "key_remaining_after"],
                [now_iso, "capture-capped" if capped else "capture", cg.ok_calls(), key0["current_total_monthly_calls"],
                 key1["current_total_monthly_calls"], key1["current_remaining_monthly_calls"]])
-    print(f"new pools {len(new)} (new_pools {n_np}) | sampled tokens {n_tok} trades {n_trades} | ok calls {cg.ok_calls()}"
-          f" | remaining {key1['current_remaining_monthly_calls']}")
+    print(f"new pools {len(new)} (new_pools {n_np}) | sampled tokens {n_tok} trades {n_trades} | snaps {n_snap} infos {n_info}"
+          f" | ok calls {cg.ok_calls()} | remaining {key1['current_remaining_monthly_calls']}")
+    for root, tables in ((data, ("launches", "trades_index", "receipts")), (priv, ("trades_T", "snap_T", "info_T"))):
+        for table in tables:
+            n = compact(root / table, now.strftime("%Y-%m-%d"))
+            if n:
+                print(f"compacted {table}: {n} files merged")
 
 
 if __name__ == "__main__":

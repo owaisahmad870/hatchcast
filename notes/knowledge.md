@@ -29,6 +29,12 @@
 - Public `data` branch: `launches/<date>/<HHMMSS>.parquet`, `trades_index/`, `receipts/`, `credits.csv`, `coverage.csv`, `state.json`. Small files per run; needs a daily compaction job (not built).
 - Private raw repo: `trades_T/<date>/<HHMMSS>.parquet` (tx hash truncated to 16 chars; `block_number` + `tx16` identify the tx).
 
+## Snapshots and compaction (4 Dec)
+- `private/snap_T`: mint, pool, snap_utc, age_s, attrs (JSON of the pools/multi attributes: 19 keys incl. transactions m5/m15/m30/h1/h6/h24 and launchpad_details). Never fed to model v1. Never use `reserve_in_usd` for curves.
+- `private/info_T`: same shape from `tokens/{mint}/info` (28 keys incl. `developer_address`, holders, authorities, socials, gt_score) for `sha256(mint) % 100 < 2`.
+- Tokens missed when the chain gaps more than 25 min have no snapshot: missingness tracks pipeline delay.
+- Compaction: day folders older than today become `part-NNN.parquet`. Git history still holds the small files (repo size is roughly 2x the data).
+
 ## To do / unverified
 - CoinGecko API ToS not read yet.
 - Launchpad dex list (`LAUNCHPADS` in `lt/capture.py`) is from dex ids, not verified per dex.
