@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write   # only for the self-dispatch fallback below
 concurrency:
   group: data-writer   # every job that pushes to the data branch shares this group
   cancel-in-progress: false
@@ -29,3 +30,9 @@ jobs:
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
       - run: python tasks.py push private data
         if: always()
+      # GitHub's schedule can stay silent for long stretches; a manually started run keeps itself going.
+      - name: chain the next run
+        if: always() && github.event_name == 'workflow_dispatch'
+        run: sleep 200 && gh workflow run capture.yml --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

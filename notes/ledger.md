@@ -25,3 +25,5 @@
 | 4 Dec | Shared key: owner's `D:/NumerAI/numerai_research/v21_cg_archive.py` (CAP 150k) drains ~410 credits/min | idle `/key` delta 409 per 60 s with none of our calls | owner to decide; our throttle set to ~100/min |
 | 4 Dec | First Actions capture run 02:02 UTC: 420 pools, 269 sampled tokens, 43,136 trades, 385 calls, success | — | scheduled cron not yet observed firing |
 | 4 Dec | Pushed a syntax-broken `capture.py` (sed mangled a string; `&&` chain did not stop at a heredoc failure) | fixed in the next commit; rule: run tests as their own gated step before `git commit` | |
+| 4 Dec 02:40 | Owner: let the NumerAI archiver finish (stops when the key's monthly total passes 150k) | owner's decision | our budget ≈ 350k; megafilter sweep stays at 1 h every 6 h |
+| 4 Dec 02:42 | Capture self-dispatches its next run (200 s pause) when started manually | no `schedule` run fired in the first 40 min | |
