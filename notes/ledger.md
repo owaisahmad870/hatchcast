@@ -15,6 +15,9 @@
 | 4 Dec 01:45 | E6 K4 send: devnet memo sent and read back from logs | works if devnet airdrop succeeds from this IP; else blocked on faucet | — | Devnet `requestAirdrop` → HTTP 410. Not sent. Signed 247-byte tx simulates to `AccountNotFound` (unfunded) on mainnet; a real mainnet memo read back from logs matches; both mainnet RPCs answer. | send still open |
 | 4 Dec 01:45 | E7 K5 on real code: two clean runs of features on recorded trades give identical SHA-256 | identical | any diff → fix before prereg | Identical: `93d87692…d2482d` (197,779 bytes) from two runs of `lt.features`; order-invariance and no-read-after-T unit tests pass | yes |
 | 4 Dec 03:35 | E8 backfill T-window trades, 72 h, p=8 | ~11.5k tokens (72 h × ~2,000 launchpad tokens/h × 8%), ~17k calls at 1.45/token, ~6 h runtime | >30k calls → stop (hard cap in code) | | |
+| 4 Dec 04:15 | E9 base rates on non-vault rows, first matured cohort (written before any label was read) | Y1 graduated in (D, 24 h]: 1.2% of the population (plausible 0.5–2.5%); graduated by D (excluded): 1.5%; Y2 alive at 20–24 h: 2% (0.5–5%); ACTIVE@T share 91% | Y1 or Y2 positives < 100 by 6 Dec → that target cannot be validated; say so and keep it off the headline | | |
+| 4 Dec 04:15 | E10 wallet-history ceiling: share of a token's buyers seen on an earlier sampled token within 24 h | ≥30% of buyers (bots trade many launches even at an 8% sample) | <10% → wallet history is mostly empty; ship v1 without it and say so | | |
+| 4 Dec 04:15 | E11 warm-up check: classifier telling early rows (t0 before 3 Dec 00:00) from late rows using wallet-history columns only | AUC ≤ 0.65 once rows with <24 h of history are dropped | AUC > 0.75 → wallet-history columns leave v1 (they would encode calendar time) | | |
 
 ## Learning log
 | Date | Decision | Why | Result |
@@ -45,3 +48,6 @@
 | 4 Dec 04:00 | Label job (Y1 via pools/multi, Y2 via trades with early stop), published `features_T`, private `launch_w`, all inside the capture run; governor: only the 30k reserve stops live trades, the 18k daily cap pauses labels and info first | owner: gather all data for Kaggle now | first labels arrive once backfilled tokens older than 24.5 h have trades pushed |
 | 4 Dec 04:00 | Trade backfill switched to oldest-first (was newest-first: nothing labelable for hours); local backfill data pushed every 15 min | sequencing flaw found in a sanity check | 1,600 newest tokens were already done |
 | 4 Dec 04:00 | Pump-and-dump (Y4) pre-registered separately and memo'd: descriptive, 2% sub-sample, 15-minute candles | owner: do not leave it hanging; budget does not allow the full sample | see `prereg/memos.md` |
+| 4 Dec 04:15 | VAULT: rows with t0 ≥ 2026-12-05T12:00:00Z. The dataset builder withholds their labels until the vault is opened once, after the freeze | pre-registered vault guard | |
+| 4 Dec 04:15 | Label usable in any feature or baseline only if t0 + 24 h 30 min ≤ T of the row being built (never `fetched_utc`) | backfilled labels are all fetched today; live must match batch | |
+| 4 Dec 04:15 | Out of model v1: theme ids / embedding novelty (engine not built before the freeze) and Fear & Greed (not a CoinGecko field) | scope | |
