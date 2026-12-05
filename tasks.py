@@ -1,5 +1,5 @@
 """Task runner (cross-platform, no Makefile). Usage: python tasks.py <task> [args]"""
-import subprocess, sys
+import pathlib, subprocess, sys
 
 
 def sh(*cmd, check=True, cwd=None):
@@ -110,7 +110,23 @@ def kaggle_train(data="build/dataset", out="build/kaggle_out"):
 def site_deploy():
     """Deploy site/ to Vercel production (the project is linked in .vercel/; needs `npx vercel login` once)."""
     import shutil
+    deploy_guard()
     sh(shutil.which("npx") or "npx", "--yes", "vercel", "deploy", "--prod", "--yes", "--archive=tgz")   # .vercelignore: site/ only
+
+
+VERCELIGNORE = ["/*", "!/site", "!/vercel.json", "/site/_data"]
+
+
+def deploy_guard(root=pathlib.Path(".")):
+    """Refuse to deploy unless only site/ can be uploaded: .vercelignore must be exactly the whitelist, and site/
+    must hold no secret-looking file. (5 Dec 2026: a deploy without it uploaded .env and private/ to Vercel.)"""
+    rules = [ln.strip() for ln in (root / ".vercelignore").read_text().splitlines() if ln.strip() and not ln.startswith("#")]         if (root / ".vercelignore").exists() else []
+    if rules != VERCELIGNORE:
+        raise SystemExit(f"deploy refused: .vercelignore must be exactly {VERCELIGNORE}, found {rules}")
+    bad = [str(f) for f in (root / "site").rglob("*") if f.is_file() and (f.name.startswith(".env") or f.suffix in (".pem", ".key")
+                                                                         or "secret" in f.name.lower())]
+    if bad:
+        raise SystemExit(f"deploy refused: secret-looking files in site/: {bad}")
 
 
 TASKS = {"site-deploy": site_deploy, "setup": setup, "capture-once": capture_once, "test": test, "push": push, "backup-notes": backup_notes,
