@@ -1,0 +1,5 @@
+# Deploy only the static site. Everything else (data, private, .env, notes, models) never leaves this machine.
+/*
+!/site
+!/vercel.json
+/site/_data

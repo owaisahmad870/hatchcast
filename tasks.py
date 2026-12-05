@@ -110,7 +110,7 @@ def kaggle_train(data="build/dataset", out="build/kaggle_out"):
 def site_deploy():
     """Deploy site/ to Vercel production (the project is linked in .vercel/; needs `npx vercel login` once)."""
     import shutil
-    sh(shutil.which("npx") or "npx", "--yes", "vercel", "deploy", "--prod", "--yes")
+    sh(shutil.which("npx") or "npx", "--yes", "vercel", "deploy", "--prod", "--yes", "--archive=tgz")   # .vercelignore: site/ only
 
 
 TASKS = {"site-deploy": site_deploy, "setup": setup, "capture-once": capture_once, "test": test, "push": push, "backup-notes": backup_notes,
