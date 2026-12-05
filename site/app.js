@@ -487,7 +487,12 @@ const pages = {
     shell("live", isSample(card), live.updated, card);
     const mint = new URLSearchParams(location.search).get("mint"), f = live.forecasts.concat(live.survivors || []).find((x) => x.mint === mint);
     if (!f) { $("#main").innerHTML = `<div class="page-h"><div><h1>No recent call for this token</h1><p class="lede">Hatchcast forecasts a 12% sample of launches, and only those still trading 15 minutes after launch. This page covers the latest ${live.forecasts.length} calls.</p></div><a class="btn" href="live.html">All launches</a></div>`; return; }
-    const o = f.outcome || {}, yn = (v, yes, no) => v == null ? `<span class="tag open">not known yet</span>` : v ? `<span class="tag hit">${yes}</span>` : `<span class="tag miss">${no}</span>`;
+    // An outcome is measured once its window has closed plus 30 minutes for late trades (prereg/labels_v1.md).
+    const due = (at) => at > Date.now() / 1000 ? `result about ${new Date(at * 1000).toISOString().slice(11, 16)} UTC${at - Date.now() / 1000 > 20 * 3600 ? " on " + new Date(at * 1000).toISOString().slice(5, 10) : ""}` : "being measured";
+    const o = f.outcome || {}, yn = (v, yes, no, at) => v == null ? `<span class="tag open" title="Measured once the window has closed, plus 30 minutes for late trades">${due(at)}</span>` : v ? `<span class="tag hit">${yes}</span>` : `<span class="tag miss">${no}</span>`;
+    // the 7-day check covers a fixed 2% sample: int(sha256(mint)) % 100 < 2, the same rule the pipeline uses
+    const hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(f.mint)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const in2 = BigInt("0x" + hex) % 100n < 2n, H2 = 3600;
     const row = (name, p, b) => ({ name, v: p || 0, tick: b, text: pct(p), small: `typical ${pct(b)}`, tip: `forecast ${pct(p)}; typical for this launchpad ${pct(b)}` });
     $("#main").innerHTML = `<div class="page-h"><div class="tok" style="gap:14px">${avatar(f, true)}
         <div><h1>${esc(f.name || "Unnamed token")} ${f.symbol ? `<span class="muted" style="font-weight:500">${esc(f.symbol)}</span>` : ""}</h1>
@@ -496,10 +501,10 @@ const pages = {
       <div class="grid halves">
         ${panel("Our call", `frozen 15 minutes after launch by model ${esc(f.model_sha)}${f.sample ? " (sample)" : ""}`, `<div class="panel-b">${barlist([row("Still trading at 2 h", f.p_y5, f.b0_y5), row("Still trading at 6 h" + (Y6_BASELINE ? " <small>simple baseline, not yet validated</small>" : ""), f.p_y6, f.b0_y6)], 1) + legend(["k-fill", "our forecast"], ["k-tick", "typical for this launchpad"])}
           <p class="note">${f.counted ? "Its memo landed inside the 45-minute deadline, so it counts on the scorecard." : "Its memo did not land inside the 45-minute deadline, so it is not graded."} ${DEF}</p></div>`)}
-        ${panel("What happened", "", `<table class="tt"><tbody><tr><td>2 hours after launch</td><td>${yn(o.y5, "still trading", "no longer trading")}</td></tr><tr><td>6 hours after launch</td><td>${yn(o.y6, "still trading", "no longer trading")}</td></tr>
-          <tr><td>Price within 2 hours</td><td>${yn(o.r1, "lost half or more", "did not halve")} ${yn(o.r2, "at least doubled", "never doubled")}</td></tr>
-          <tr><td>Price within 6 hours</td><td>${yn(o.r3, "tripled, then gave back over half", "no pump-and-dump pattern")}</td></tr>
-          <tr><td>7 days after launch</td><td>${o.y3 == null ? `<span class="tag open">measured for a 2% sample only, after 7 days</span>` : yn(o.y3, "still trading", "no longer trading")}</td></tr></tbody></table>`)}
+        ${panel("What happened", "", `<table class="tt"><tbody><tr><td>2 hours after launch</td><td>${yn(o.y5, "still trading", "no longer trading", f.t0 + 2.5 * H2)}</td></tr><tr><td>6 hours after launch</td><td>${yn(o.y6, "still trading", "no longer trading", f.t0 + 6.5 * H2)}</td></tr>
+          <tr><td>Price within 2 hours</td><td>${o.r1 == null && o.r2 == null ? yn(null, "", "", f.t0 + 6.75 * H2) : `${yn(o.r1, "lost half or more", "did not halve")} ${yn(o.r2, "at least doubled", "never doubled")}`}</td></tr>
+          <tr><td>Price within 6 hours</td><td>${yn(o.r3, "tripled, then gave back over half", "no pump-and-dump pattern", f.t0 + 6.75 * H2)}</td></tr>
+          <tr><td>7 days after launch</td><td>${o.y3 != null ? yn(o.y3, "still trading", "no longer trading") : in2 ? yn(null, "", "", f.t0 + 168 * H2 + 1800) : `<span class="tag" title="The 7-day check covers a fixed 2% sample of launches">not in the 7-day sample</span>`}</td></tr></tbody></table>`)}
       </div>
       ${(() => { const m = MKT[f.mint]; return m ? `<div class="section">${panel("Market now", `GeckoTerminal via the CoinGecko API, ${ago(m.at)}`, `<div class="kpis">
         <div><span>Price</span><strong>${m.price == null ? "–" : "$" + (m.price < 0.01 ? m.price.toPrecision(3) : m.price.toFixed(4))}</strong></div>
