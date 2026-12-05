@@ -12,11 +12,14 @@ NAV = [("index.html", "Radar", '<circle cx="12" cy="12" r="9"/><circle cx="12" c
        ("themes.html", "Narratives", '<path d="M4 7h16M4 12h10M4 17h13"/>'),
        ("scorecard.html", "Proof", '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>'),
        ("method.html", "Method", '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>')]
+FOOT = ("Proof", "Method")
 # the mark: an egg with a crack, the "hatch" in Hatchcast
 MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c4.2 0 7.5 6 7.5 11a7.5 7.5 0 0 1-15 0c0-5 3.3-11 7.5-11z" fill="#f2b33d"/><path d="M6.2 12.5l2.6 1.8 2.4-2.4 2.6 2.4 2.4-1.8 1.6 1.2" fill="none" stroke="#0a0c0f" stroke-width="1.6" stroke-linejoin="round"/></svg>'
 
 def page(name, title, body, current):
-    nav = "".join(f'<a href="{h}"{" aria-current=\"page\"" if h == current else ""}><svg viewBox="0 0 24 24" aria-hidden="true">{i}</svg>{t}</a>' for h, t, i in NAV)
+    link = lambda h, t, i: f'<a href="{h}"{" aria-current=\"page\"" if h == current else ""}><svg viewBox="0 0 24 24" aria-hidden="true">{i}</svg>{t}</a>'
+    nav = "".join(link(*x) for x in NAV if x[1] not in FOOT)          # the product pages
+    sub = "".join(link(*x) for x in NAV if x[1] in FOOT)              # proof and method sit at the foot of the sidebar
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -37,6 +40,7 @@ def page(name, title, body, current):
   <div class="bar"><a class="wordmark" href="index.html">{MARK}Hatchcast</a>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="side-nav" onclick="var s=document.getElementById('side'),o=s.classList.toggle('open');this.setAttribute('aria-expanded',o);this.textContent=o?'Close':'Menu'">Menu</button></div>
   <nav id="side-nav" aria-label="Pages">{nav}</nav>
+  <nav class="sub" aria-label="About the forecasts">{sub}</nav>
   <div class="live" id="live" aria-live="polite"><b>Connecting</b>Loading the latest numbers.</div>
   <div class="meta">On-chain data by <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a>, via the <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a>.</div>
 </aside>
@@ -50,7 +54,7 @@ def page(name, title, body, current):
 <footer>
 <p>On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a>. Powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a>. Forecasts and scores are our own model, not CoinGecko fields.</p>
 <p>Launch counts cover GeckoTerminal's index. Anything involving trades uses a 12% sample. Not financial advice.</p>
-<p><a href="https://github.com/owaisahmad870/hatchcast" target="_blank" rel="noopener">Source and pre-registrations</a></p>
+<p><a href="scorecard.html">Proof</a> · <a href="method.html">Method</a> · <a href="https://github.com/owaisahmad870/hatchcast" target="_blank" rel="noopener">Source and pre-registrations</a></p>
 </footer>
 </div>
 </div>

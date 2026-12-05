@@ -329,3 +329,8 @@ footer a { color: var(--ink-2); }
 .pace-row .range { font-size: var(--t-2xs); color: var(--muted); line-height: 1.4; white-space: nowrap; }
 .spark .hr { fill: transparent; }
 .spark .hr:hover { fill: var(--yolk); fill-opacity: .18; }
+/* proof and method: a quieter group at the foot of the sidebar */
+.side nav.sub { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
+.side nav.sub a { padding: 6px 10px; font-size: var(--t-s); color: var(--muted); }
+.side nav.sub + .live { margin-top: 0; }
+@media (max-width: 60rem) { .side nav.sub { display: none; } .side.open nav.sub { display: flex; margin-top: 8px; } }
