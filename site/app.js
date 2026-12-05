@@ -129,8 +129,8 @@ function strip(card) {
   const f = card.facts, o = f.outcomes_among_live, ph = f.launches_per_hour && f.launches_per_hour.counts, m = (card.models || {})[card.active_model] || {};
   const y5 = ((m.targets || {}).y5) || {};
   el.innerHTML = `<div><span>New tokens, last 24 h</span><strong>${int(f.launches_24h)}</strong></div>
-    ${ph ? `<div class="pace"><span>New tokens per hour, last 48 h</span><div class="pace-row"><strong>${int(ph[ph.length - 1])}<small>last hour</small></strong>${spark(ph, f.launches_per_hour.first_hour_start)}</div>
-      <small>quietest hour ${int(Math.min(...ph))} · busiest ${int(Math.max(...ph))} · hover for any hour</small></div>` : ""}
+    ${ph ? `<div class="pace"><span>New tokens per hour, last 48 h</span><div class="pace-row"><strong>${int(ph[ph.length - 1])}<small>last hour</small></strong>
+      <small class="range">quietest hour ${int(Math.min(...ph))}<br>busiest ${int(Math.max(...ph))}</small>${spark(ph, f.launches_per_hour.first_hour_start)}</div></div>` : ""}
     <div><span>Still trading at 15 min</span><strong>${pct(f.alive_at_minute_15.rate, 1)}<small>of launches</small></strong></div>
     <div><span>Of those, still trading at 2 h</span><strong>${pct(o.y5.rate, 1)}</strong></div>
     <div><span>Calls on-chain / graded</span><strong>${int(m.counted)}<small>/ ${int(y5.scored)}</small></strong></div>

@@ -326,6 +326,6 @@ footer a { color: var(--ink-2); }
 .strip .pace { gap: 2px; }
 .pace-row { display: flex; align-items: center; gap: 12px; }
 .pace-row strong small { display: block; margin: 0; font-size: var(--t-2xs); }
-.strip .pace > small { font-size: var(--t-2xs); color: var(--muted); }
+.pace-row .range { font-size: var(--t-2xs); color: var(--muted); line-height: 1.4; white-space: nowrap; }
 .spark .hr { fill: transparent; }
 .spark .hr:hover { fill: var(--yolk); fill-opacity: .18; }
