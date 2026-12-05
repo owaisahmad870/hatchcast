@@ -78,8 +78,12 @@ const FLAG = {
   f3_concentrated: () => "Top 5 wallets made 80%+ of buying",
   f4_repeat_launcher: (g) => `Launch wallet opened ${g.prior_launches} earlier launches in our sample`,
   f5_shared_funder: (g) => `Funded by the same wallet as ${g.funder_prior_launches} earlier sampled launches` };
+// Table tags carry only warnings whose launches measurably did worse: with the warning, the 95% range of "still
+// trading at 2 h" sits wholly below the range without it. The token page always lists all five.
+let TRACK = {};
+const telling = (k) => { const t = TRACK[k]; return !!(t && t.shown && t.with.ci95 && t.without.ci95 && t.with.ci95[1] < t.without.ci95[0]); };
 const raised = (g) => g ? Object.keys(FLAG).filter((k) => g[k]) : [];
-const warnTag = (f) => { const r = raised(f.flags); return r.length ? `<span class="tag warn" title="${esc(r.map((k) => FLAG[k](f.flags)).join("; "))}">${r.length} warning${r.length > 1 ? "s" : ""}</span>` : ""; };
+const warnTag = (f) => { const r = raised(f.flags).filter(telling); return r.length ? `<span class="tag warn" title="${esc(r.map((k) => FLAG[k](f.flags)).join("; "))}">${r.length} warning${r.length > 1 ? "s" : ""}</span>` : ""; };
 const tokCell = (f) => `<div class="tok">${avatar(f)}<div class="nm"><div><a href="t.html?mint=${encodeURIComponent(f.mint)}">${esc(f.name || short(f.mint))}</a>${f.symbol ? `<span class="sym">${esc(f.symbol)}</span>` : ""}</div>
   <div class="sub" title="${pad(f.dex)}">${padIcon(f.dex)}<span class="hide-s">${pad(f.dex)} ·</span> ${ago(f.t0)} ${warnTag(f)}</div></div></div>`;
 const odds = (p, typical) => `<div class="odds"><div class="track" role="img" aria-label="chance ${pct(p)}, typical ${pct(typical)}" title="our forecast ${pct(p)}; typical for this launchpad ${pct(typical)}"><div class="fill" style="width:${w(p || 0)}%"></div>${typical != null ? `<div class="tick" style="left:calc(${w(typical)}% - 1px)"></div>` : ""}</div><strong${typical && p / typical >= 3 ? ' class="hi"' : ""}>${pct(p)}</strong></div>`;
@@ -134,6 +138,7 @@ const panel = (title, sub, body, tools, foot, id) => `<section class="panel"${id
 
 // Top strip: the market in one line, on every page.
 function strip(card) {
+  TRACK = ((card && card.facts && card.facts.creator_flags) || {}).track || {};
   const el = $("#strip"); if (!el || !card || !card.facts) return;
   const f = card.facts, o = f.outcomes_among_live, ph = f.launches_per_hour && f.launches_per_hour.counts, m = (card.models || {})[card.active_model] || {};
   const y5 = ((m.targets || {}).y5) || {};
