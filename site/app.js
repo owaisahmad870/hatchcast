@@ -302,47 +302,68 @@ const MARK = { forecast: svg(`<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7
 const MISS = svg(`<path d="M6 6l12 12M18 6L6 18"/>`);
 const tok = (e) => `<a href="t.html?mint=${encodeURIComponent(e.mint)}">${esc(e.name || short(e.mint))}</a>${e.symbol ? ` <span class="muted">${esc(e.symbol)}</span>` : ""}`;
 const themeTags = (e) => (e.themes || []).map((t) => `<a class="chip" href="themes.html">${esc(t)}</a>`).join("");
+// One event as a row: what happened in plain words on the left, the one figure that matters on the right, and the
+// token's links. Launch-wallet warnings ride on token events when the launch carries them.
+const FLAGS = {};   // mint -> flag row, from live.json (the feed itself carries no flags)
 function message(e) {
-  let head = "", body = "", meta = [];
+  const g = FLAGS[e.mint], f = { mint: e.mint, name: e.name, symbol: e.symbol, dex: e.dex, memo_sig: e.sig, flags: g };
+  const warn = g ? raised(g).filter(telling) : [];
+  let head = "", body = "", fig = "", left = "";
+  if (e.kind === "forecast" || e.kind === "outcome") left = avatar(f);
   if (e.kind === "forecast") {
-    head = `${tok(e)} on ${pad(e.dex)}: <strong>${pct(e.p)}</strong> chance of still trading at 2 h`;
-    body = `Typical for ${pad(e.dex)} is ${pct(e.typical)}.${e.p >= 3 * (e.typical || 1) ? " Well above typical." : ""}`;
-    meta.push(`<a href="https://solscan.io/tx/${esc(e.sig)}" target="_blank" rel="noopener">memo on Solana</a>`);
-    if (e.dex === "pump-fun") meta.push(`<a href="https://pump.fun/coin/${encodeURIComponent(e.mint)}" target="_blank" rel="noopener">pump.fun</a>`);
-    meta.push(`<a href="https://www.geckoterminal.com/solana/tokens/${encodeURIComponent(e.mint)}" target="_blank" rel="noopener">chart</a>`);
+    head = `New call: ${tok(e)}`;
+    body = `Our chance it is still trading 2 hours after launch. Typical for ${pad(e.dex)}: ${pct(e.typical)}.`;
+    fig = `<strong class="fig${e.typical && e.p / e.typical >= 3 ? " hi" : ""}">${pct(e.p)}</strong><small>${e.typical ? (e.p / e.typical).toFixed(1) + "× typical" : ""}</small>`;
   } else if (e.kind === "outcome") {
-    head = e.hit ? `${tok(e)} is still trading 2 h after launch` : `${tok(e)} stopped trading within 2 h`;
-    body = `We said ${pct(e.p)}. In the hour before the 2 h mark: ${int(e.wallets)} wallet${e.wallets === 1 ? "" : "s"}, $${int(e.usd)} of volume.`;
+    head = e.hit ? `${tok(e)} is still trading at 2 hours` : `${tok(e)} stopped trading before 2 hours`;
+    body = `In the hour before the mark: ${int(e.wallets)} wallet${e.wallets === 1 ? "" : "s"}, $${int(e.usd)} of volume.`;
+    fig = `<span class="tag ${e.hit ? "hit" : "miss"}">${e.hit ? "Still trading" : "Gone"}</span><small>we said ${pct(e.p)}</small>`;
   } else if (e.kind === "theme") {
-    head = `<strong>${esc(e.theme)}</strong> is surging in new token names`;
-    body = `${int(e.launches_24h)} launches in 24 h, ${e.usual < 1 ? "a word almost never used before" : "usually " + int(e.usual) + " a day"}. For example ${e.examples.map(esc).join(", ")}.`;
+    left = `<span class="mark" aria-hidden="true">${MARK.theme}</span>`;
+    head = `Narrative surging: <strong>${esc(e.theme)}</strong>`;
+    body = `${e.usual < 1 ? "A word almost never used before." : "Usually " + int(e.usual) + " launches a day."} For example ${e.examples.map(esc).join(", ")}.`;
+    fig = `<strong class="fig">${int(e.launches_24h)}</strong><small>launches, 24 h</small>`;
   } else if (e.kind === "copycat") {
-    head = `The name <strong>${esc(e.name)}</strong> launched ${int(e.launches)} times in the last hour`;
+    left = `<span class="mark" aria-hidden="true">${MARK.copycat}</span>`;
+    head = `Copycat name: <strong>${esc(e.name)}</strong>`;
+    body = "The same name launched again and again in one hour.";
+    fig = `<strong class="fig">×${int(e.launches)}</strong><small>in the last hour</small>`;
   } else if (e.kind === "launchpad") {
-    head = `${pad(e.dex)} took <strong>${pct(e.share_1h, 0)}</strong> of launches in the last hour`;
-    body = `${int(e.launches_1h)} launches. Its share over the day before was ${pct(e.share_day, 0)}.`;
+    left = `<span class="mark" aria-hidden="true">${padIcon(e.dex)}</span>`;
+    head = `${pad(e.dex)} share of launches moved`;
+    body = `${int(e.launches_1h)} launches in the last hour. Its share over the day before was ${pct(e.share_day, 0)}.`;
+    fig = `<strong class="fig">${pct(e.share_1h, 0)}</strong><small>of launches, last hour</small>`;
   }
-  return `<li class="msg k-${e.kind}${e.kind === "outcome" && !e.hit ? " miss" : ""}" data-id="${esc(e.id)}"><span class="mark" aria-hidden="true">${e.kind === "outcome" && !e.hit ? MISS : MARK[e.kind]}</span>
+  const token = e.kind === "forecast" || e.kind === "outcome";
+  return `<li class="msg k-${e.kind}${e.kind === "outcome" && !e.hit ? " miss" : ""}${warn.length ? " warned" : ""}" data-id="${esc(e.id)}">${left || `<span class="mark" aria-hidden="true">${MARK[e.kind]}</span>`}
     <div class="msg-main"><div class="msg-head">${head}</div>${body ? `<div class="msg-body">${body}</div>` : ""}
-    <div class="msg-meta"><time datetime="${new Date(e.ts * 1000).toISOString()}" title="${utc(e.ts)}">${ago(e.ts)}</time>${e.dex && e.kind !== "launchpad" ? `<span>${pad(e.dex)}</span>` : ""}${themeTags(e)}${meta.join("")}</div></div></li>`;
+      ${warn.length ? `<div class="msg-warn">${warn.map((k) => `<span class="tag warn">${esc(FLAG[k](g))}</span>`).join("")}</div>` : ""}
+      <div class="msg-meta"><time datetime="${new Date(e.ts * 1000).toISOString()}" title="${utc(e.ts)}">${ago(e.ts)}</time>${e.dex && token ? `<span>${padIcon(e.dex)} ${pad(e.dex)}</span>` : ""}${themeTags(e)}</div></div>
+    <div class="msg-side"><div class="msg-fig">${fig}</div>${token ? acts(f) : ""}</div></li>`;
 }
+const BUCKETS = [[15 * 60, "Last 15 minutes"], [3600, "15 to 60 minutes ago"], [6 * 3600, "1 to 6 hours ago"], [Infinity, "Earlier"]];
+const FILTERS = [["", "Everything"], ["forecast", "New calls"], ["hit", "Still trading"], ["miss", "Gone"], ["warned", "With warnings"],
+  ["theme", "Narratives"], ["copycat", "Copycats"], ["launchpad", "Launchpads"]];
+const match = (e, k) => !k || (k === "hit" ? e.kind === "outcome" && e.hit : k === "miss" ? e.kind === "outcome" && !e.hit
+  : k === "warned" ? (e.kind === "forecast" || e.kind === "outcome") && FLAGS[e.mint] && raised(FLAGS[e.mint]).some(telling) : e.kind === k);
 let SEEN = null;   // ids already on screen, so fresh ones can be marked as they arrive
 function pulse(feed, el, opts) {
   const now = Date.now() / 1000, q = new URLSearchParams(location.search);
   const st = { w: +(q.get("w") || opts.w || 2), kind: q.get("kind") || "", pad: q.get("pad") || "" };
   const pads = [...new Set(feed.events.map((e) => e.dex).filter(Boolean))].sort();
   const render = () => {
-    const inWin = feed.events.filter((e) => e.ts >= now - st.w * 3600);
-    const counts = Object.fromEntries(Object.keys(KINDS).map((k) => [k, inWin.filter((e) => e.kind === k).length]));
-    const list = inWin.filter((e) => (!st.kind || e.kind === st.kind) && (!st.pad || e.dex === st.pad)).slice(0, opts.limit || 400);
+    const inWin = feed.events.filter((e) => e.ts >= now - st.w * 3600 && (!st.pad || e.dex === st.pad));
+    const list = inWin.filter((e) => match(e, st.kind)).slice(0, opts.limit || 400);
     const fresh = SEEN ? new Set(list.map((e) => e.id).filter((id) => !SEEN.has(id))) : new Set();
     SEEN = new Set(feed.events.map((e) => e.id));
+    const groups = opts.compact ? [["", list]] : BUCKETS.map(([s, t], i) => [t, list.filter((e) => now - e.ts < s && (i === 0 || now - e.ts >= BUCKETS[i - 1][0]))]).filter(([, l]) => l.length);
     el.innerHTML = `<div class="pulse-head"><div class="pulse-title">Pulse<span class="muted small"> ${int(inWin.length)} events in the last ${st.w} h</span></div>
-      <div class="seg" role="group" aria-label="Time window">${WINDOWS.map(([h, t]) => `<button type="button" data-w="${h}" aria-pressed="${h === st.w}">${t}</button>`).join("")}</div></div>
-      ${opts.compact ? "" : `<div class="pulse-tools"><div class="seg wrap" role="group" aria-label="Kind"><button type="button" data-k="" aria-pressed="${!st.kind}">All</button>${Object.entries(KINDS).map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${st.kind === k}">${t} <span class="n">${counts[k]}</span></button>`).join("")}</div>
-        <label class="pad-pick">Launchpad<select name="pad"><option value="">All</option>${pads.map((d) => `<option value="${esc(d)}"${d === st.pad ? " selected" : ""}>${esc(PAD[d] || d)}</option>`).join("")}</select></label></div>`}
-      ${list.length ? `<ol class="stream" aria-live="polite">${list.map(message).join("")}</ol>` : `<p class="empty">Nothing in the last ${st.w} h${st.kind || st.pad ? " for this filter" : ""}. Events appear as launches are forecast and graded.</p>`}
-      ${opts.compact ? `<a class="more" href="pulse.html">Open the full stream</a>` : ""}`;
+      <div class="tools">${opts.compact ? "" : `<label class="pad-pick">Launchpad<select name="pad"><option value="">All</option>${pads.map((d) => `<option value="${esc(d)}"${d === st.pad ? " selected" : ""}>${esc(PAD[d] || d)}</option>`).join("")}</select></label>`}
+      <div class="seg" role="group" aria-label="Time window">${WINDOWS.map(([h, t]) => `<button type="button" data-w="${h}" aria-pressed="${h === st.w}">${t}</button>`).join("")}</div></div></div>
+      ${opts.compact ? "" : `<div class="pulse-sum" role="group" aria-label="Show">${FILTERS.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${st.kind === k}"><strong>${int(inWin.filter((e) => match(e, k)).length)}</strong><span>${t}</span></button>`).join("")}</div>`}
+      ${list.length ? groups.map(([t, l]) => `${t ? `<h3 class="bucket">${t}</h3>` : ""}<ol class="stream" aria-live="polite">${l.map(message).join("")}</ol>`).join("")
+        : `<p class="empty">Nothing in the last ${st.w} h${st.kind || st.pad ? " for this filter" : ""}. Events appear as launches are forecast and graded.</p>`}
+      ${opts.compact ? `<a class="more" href="pulse.html">Open the full stream${ICON.next}</a>` : ""}`;
     el.querySelectorAll(".stream .msg").forEach((m) => fresh.has(m.dataset.id) && m.classList.add("fresh"));
     el.querySelectorAll("[data-w]").forEach((b) => b.onclick = () => { st.w = +b.dataset.w; sync(); });
     el.querySelectorAll("[data-k]").forEach((b) => b.onclick = () => { st.kind = b.dataset.k; sync(); });
@@ -420,12 +441,14 @@ const pages = {
       $("#sort").querySelectorAll("[data-sort]").forEach((b) => b.onclick = () => { sort = b.dataset.sort; history.replaceState(null, "", location.pathname + (sort === "odds" ? "" : "?sort=" + sort)); drawHot(); });
     };
     drawHot();
+    all.concat(live.survivors || []).forEach((f) => { if (f.flags) FLAGS[f.mint] = f.flags; });
     if (feed) pulse(feed, $("#pulse-mini"), { w: 2, compact: true, limit: 6 }); else $("#pulse-mini").remove();
   },
   async pulse() {
-    const [card, feed] = await Promise.all([get("scorecard.json"), get("feed.json")]);
+    const [card, feed, live] = await Promise.all([get("scorecard.json"), get("feed.json"), get("live.json").catch(() => ({ forecasts: [] })), loadMarket()]);
     shell("pulse", isSample(card), feed.updated, card);
-    $("#main").innerHTML = `<div class="page-h"><div><h1>Pulse</h1><p class="lede">What just happened on Solana launchpads: calls as they land on-chain, outcomes as they are measured, narratives and copycat names as they surge.</p></div></div>
+    live.forecasts.concat(live.survivors || []).forEach((f) => { if (f.flags) FLAGS[f.mint] = f.flags; });
+    $("#main").innerHTML = `<div class="page-h"><div><h1>Pulse</h1><p class="lede">Everything that just happened, newest first: our new calls, which launches kept trading, surging narratives and copycat names. Tap a number to filter.</p></div></div>
       <section class="panel pulse" id="pulse"></section>`;
     pulse(feed, $("#pulse"), { w: 2 });
   },
