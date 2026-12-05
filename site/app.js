@@ -128,8 +128,9 @@ function strip(card) {
   const el = $("#strip"); if (!el || !card || !card.facts) return;
   const f = card.facts, o = f.outcomes_among_live, ph = f.launches_per_hour && f.launches_per_hour.counts, m = (card.models || {})[card.active_model] || {};
   const y5 = ((m.targets || {}).y5) || {};
-  el.innerHTML = `<div><span>Launches, 24 h</span><strong>${int(f.launches_24h)}</strong></div>
-    ${ph ? `<div><span>Per hour, last 48 h</span>${spark(ph)}</div><div><span>Last full hour</span><strong>${int(ph[ph.length - 1])}</strong></div>` : ""}
+  el.innerHTML = `<div><span>New tokens, last 24 h</span><strong>${int(f.launches_24h)}</strong></div>
+    ${ph ? `<div class="pace"><span>New tokens per hour, last 48 h</span><div class="pace-row"><strong>${int(ph[ph.length - 1])}<small>last hour</small></strong>${spark(ph, f.launches_per_hour.first_hour_start)}</div>
+      <small>quietest hour ${int(Math.min(...ph))} · busiest ${int(Math.max(...ph))} · hover for any hour</small></div>` : ""}
     <div><span>Still trading at 15 min</span><strong>${pct(f.alive_at_minute_15.rate, 1)}<small>of launches</small></strong></div>
     <div><span>Of those, still trading at 2 h</span><strong>${pct(o.y5.rate, 1)}</strong></div>
     <div><span>Calls on-chain / graded</span><strong>${int(m.counted)}<small>/ ${int(y5.scored)}</small></strong></div>
@@ -163,14 +164,17 @@ const rateRow = (name, r, sub) => ({ name, sub, v: r.rate || 0, lo: r.ci95 && r.
 const legend = (...keys) => `<div class="legend">${keys.map(([k, t]) => `<span><i class="${k}"></i>${t}</span>`).join("")}</div>`;
 const CI = ["k-ci", "95% confidence range"];
 
-function spark(counts) {
+// Launches per clock hour: one line, the latest hour dotted; each hour has a hover target with its exact count.
+function spark(counts, start) {
   const W = 300, Hh = 44, n = counts.length, max = Math.max(...counts, 1);
+  const when = (i) => { const d = new Date((start + i * 3600) * 1000); return d.toUTCString().slice(0, 3) + " " + d.toISOString().slice(11, 16) + " UTC"; };
   const x = (i) => 4 + (i * (W - 8)) / (n - 1), y = (v) => Hh - 5 - (v / max) * (Hh - 10);
   const pts = counts.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   return `<svg class="spark" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Launches per hour over the last 48 hours, from ${int(Math.min(...counts))} to ${int(max)}">
     <polygon points="4,${Hh - 5} ${pts} ${W - 4},${Hh - 5}" fill="var(--yolk)" opacity="0.1"/>
     <polyline points="${pts}" fill="none" stroke="var(--yolk)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-    <circle cx="${x(n - 1)}" cy="${y(counts[n - 1])}" r="4" fill="var(--yolk)" stroke="var(--panel)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+    <circle cx="${x(n - 1)}" cy="${y(counts[n - 1])}" r="4" fill="var(--yolk)" stroke="var(--panel)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    ${start != null ? counts.map((v, i) => `<rect class="hr" x="${(x(i) - (W - 8) / (n - 1) / 2).toFixed(1)}" y="0" width="${((W - 8) / (n - 1)).toFixed(1)}" height="${Hh}"><title>${when(i)}: ${int(v)} new tokens</title></rect>`).join("") : ""}</svg>`;
 }
 
 function reliability(bins) {
