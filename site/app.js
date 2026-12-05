@@ -81,18 +81,46 @@ const state = (f) => { const y = (f.outcome || {}).y5;
   if (y === 0) return `<span class="tag miss">Gone</span>`;
   const left = Math.round((f.t0 + 7200 - Date.now() / 1000) / 60);
   return left > 0 ? `<span class="tag open" title="Open call: graded at the 2-hour mark">${left < 60 ? left + "m" : Math.floor(left / 60) + "h " + (left % 60) + "m"} left</span>` : `<span class="tag open" title="Past the 2-hour mark; the outcome is being measured">Grading</span>`; };
+const callRank = (f) => { const y = (f.outcome || {}).y5; return y === 1 ? 1e9 : y === 0 ? -1e9 : f.t0 + 7200 - Date.now() / 1000; };
 // The forecast table used on Radar and Launches. cols: rank, mult, six, links.
 function tokenTable(fs, o = {}) {
   if (!fs.length) return `<p class="empty">${o.empty || "No forecasts match."}</p>`;
-  return `<div class="scroll"><table class="tt"><thead><tr>${o.rank ? `<th class="rank">#</th>` : ""}<th>Token</th><th class="r"><span class="hide-s">Chance still trading at </span><span class="show-s">Chance at </span>2 h</th>${o.mult === false ? "" : `<th class="r hide-s" title="our chance divided by the launchpad's typical rate">× typical</th>`}<th class="r hide-s">FDV · 1 h</th>${fs.some((f) => f.p_r2 != null) ? `<th class="r hide-s" title="our chance the price at least doubles, and at least halves, within 2 hours of minute 15">Doubles · halves</th>` : ""}${o.six === false ? "" : `<th class="r hide-s">At 6 h${Y6_BASELINE ? " <span title=\"served by the simple recency baseline; not yet validated\">(baseline)</span>" : ""}</th>`}<th${o.rank ? ' class="hide-s"' : ""}>Call</th><th class="r">Go to</th></tr></thead><tbody>
+  return `<div class="scroll"><table class="tt"><thead><tr>${o.rank ? `<th class="rank">#</th>` : ""}<th>Token</th><th class="r"><span class="hide-s">Chance still trading at </span><span class="show-s">Chance at </span>2 h</th>${o.mult === false ? "" : `<th class="r hide-s" title="our chance divided by the launchpad's typical rate">× typical</th>`}<th class="r hide-s">FDV · 1 h</th>${fs.some((f) => f.p_r2 != null) ? `<th class="r hide-s" title="our chance the price at least doubles, and at least halves, within 2 hours of minute 15">Doubles · halves</th>` : ""}${o.six === false ? "" : `<th class="r hide-s">At 6 h${Y6_BASELINE ? " <span title=\"served by the simple recency baseline; not yet validated\">(baseline)</span>" : ""}</th>`}<th${o.rank ? ' class="hide-s"' : ""}>Call</th><th class="r nosort">Go to</th></tr></thead><tbody>
     ${fs.map((f, i) => `<tr>${o.rank ? `<td class="rank">${i + 1}</td>` : ""}<td>${tokCell(f)}</td><td class="r">${odds(f.p_y5, f.b0_y5)}<div class="show-s">${state(f)}</div></td>${o.mult === false ? "" : `<td class="r hide-s">${mult(f.p_y5, f.b0_y5)}</td>`}
       <td class="r hide-s">${mcell(f)}</td>${fs.some((x) => x.p_r2 != null) ? `<td class="r hide-s num">${pct(f.p_r2)} · ${pct(f.p_r1)}</td>` : ""}
-      ${o.six === false ? "" : `<td class="r num hide-s">${pct(f.p_y6)}</td>`}<td${o.rank ? ' class="hide-s"' : ""}>${state(f)}${f.counted ? "" : ` <span class="tag" title="memo landed after the 45-minute deadline, so this call is not graded">not graded</span>`}</td><td>${acts(f)}</td></tr>`).join("")}</tbody></table></div>`;
+      ${o.six === false ? "" : `<td class="r num hide-s">${pct(f.p_y6)}</td>`}<td${o.rank ? ' class="hide-s"' : ""} data-v="${callRank(f)}">${state(f)}${f.counted ? "" : ` <span class="tag" title="memo landed after the 45-minute deadline, so this call is not graded">not graded</span>`}</td><td>${acts(f)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 // Calls whose token was still trading at 6 hours (or 7 days): what we said at minute 15, and the market now.
-const survivorTable = (fs) => `<div class="scroll"><table class="tt"><thead><tr><th>Token</th><th class="r">We said (2 h)</th><th>6 h</th><th class="hide-s">7 d</th><th class="r hide-s">FDV · 1 h</th><th class="r">Go to</th></tr></thead><tbody>
+const survivorTable = (fs) => `<div class="scroll"><table class="tt"><thead><tr><th>Token</th><th class="r">We said (2 h)</th><th>6 h</th><th class="hide-s">7 d</th><th class="r hide-s">FDV · 1 h</th><th class="r nosort">Go to</th></tr></thead><tbody>
   ${fs.map((f) => { const o = f.outcome || {}; return `<tr><td>${tokCell(f)}</td><td class="r num">${pct(f.p_y5)}</td><td><span class="tag hit">Still trading</span></td>
     <td class="hide-s">${o.y3 == null ? `<span class="muted small">–</span>` : o.y3 ? `<span class="tag hit">Still trading</span>` : `<span class="tag miss">Gone</span>`}</td><td class="r hide-s">${mcell(f)}</td><td>${acts(f)}</td></tr>`; }).join("")}</tbody></table></div>`;
+// Click-to-sort: clicking any header of a table on the page sorts its rows by that column, highest first; clicking
+// again flips the order. A cell's data-v is its sort value; otherwise the first number in its text (K, M, B scaled),
+// otherwise its text. Blank cells ("–") always go last. The choice survives the page's live redraws.
+const SORTED = {};
+const cellVal = (td) => { if (!td) return null; if (td.dataset.v != null) return +td.dataset.v;
+  const name = td.querySelector(".nm a, .tok"); if (name) return name.innerText.trim().toLowerCase();   // token column: by name
+  const t = td.innerText.trim(), m = t.match(/-?[\d,]*\.?\d+\s*([KMB])?/);
+  return m ? parseFloat(m[0].replace(/[,KMB\s]/g, "")) * ({ K: 1e3, M: 1e6, B: 1e9 }[m[1]] || 1) : (t && t !== "–" ? t.toLowerCase() : null); };
+const tableKey = (t) => page + ":" + [...document.querySelectorAll("#main table")].indexOf(t);
+function sortBy(t, col, dir) {
+  const body = t.tBodies[0]; if (!body) return;
+  const rows = [...body.rows], v = (r) => cellVal(r.cells[col]);
+  const cmp = (a, b) => { const x = v(a), y = v(b); if (x == null || y == null) return (x == null) - (y == null);
+    return (typeof x === typeof y ? (x < y ? -1 : x > y ? 1 : 0) : typeof x === "number" ? -1 : 1) * dir; };
+  const out = rows.slice().sort(cmp);
+  if (out.some((r, i) => r !== rows[i])) out.forEach((r) => body.appendChild(r));
+  t.querySelectorAll("th").forEach((th, i) => th.setAttribute("aria-sort", i === col ? (dir > 0 ? "ascending" : "descending") : "none"));
+}
+const sortClick = (th) => { const t = th.closest("table"), col = [...th.parentNode.children].indexOf(th), k = tableKey(t);
+  const dir = SORTED[k] && SORTED[k][0] === col ? -SORTED[k][1] : -1; SORTED[k] = [col, dir]; sortBy(t, col, dir); };
+document.addEventListener("click", (e) => { const th = e.target.closest("#main thead th:not(.nosort)"); if (th) sortClick(th); });
+document.addEventListener("keydown", (e) => { const th = e.target.closest && e.target.closest("#main thead th:not(.nosort)"); if (th && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); sortClick(th); } });
+// headers become focusable sort controls, and a redrawn table gets its chosen order back
+const prepSort = () => document.querySelectorAll("#main table").forEach((t) => { const k = tableKey(t);
+  t.querySelectorAll("thead th:not(.nosort)").forEach((th) => { th.tabIndex = 0; if (!th.hasAttribute("aria-sort")) th.setAttribute("aria-sort", "none"); });
+  if (SORTED[k]) sortBy(t, ...SORTED[k]); });
+new MutationObserver(() => prepSort()).observe(document.getElementById("main"), { childList: true, subtree: true });
 const panel = (title, sub, body, tools, foot, id) => `<section class="panel"${id ? ` id="${id}"` : ""}><div class="panel-h"><h2>${title}${sub ? ` <small>${sub}</small>` : ""}</h2>${tools || ""}</div>${body}${foot ? `<div class="panel-f">${foot}</div>` : ""}</section>`;
 
 // Top strip: the market in one line, on every page.
@@ -447,7 +475,7 @@ const pages = {
       <p class="muted small">${int(card.live_tokens_since_first_batch)} launches were eligible for a call since the active model's first batch; ${int(card.live_tokens_without_counted_forecast)} got none that counts.</p>
       <div class="stack">${models.map(model).join("") || `<p class="empty">No calls have been made yet.</p>`}
       ${panel("Verify a batch yourself", "nothing on this page is trusted for the check", `<p class="panel-b" style="margin:0">Your browser downloads the batch file, hashes it, then reads the memo straight from Solana.</p>
-        <div class="scroll"><table class="tt"><thead><tr><th>Batch</th><th>Memo landed</th><th>Check</th></tr></thead><tbody>${batches.map((f) => `<tr><td class="num">${esc(f.batch_id)}<div class="mono muted">${esc((f.batch_sha256 || "").slice(0, 20))}…</div></td><td class="num small">${f.block_time ? utc(f.block_time) : "–"}<div>${tx(f.memo_sig)}</div></td><td>${verifyBtn(f)}</td></tr>`).join("")}</tbody></table></div>`, "", "", "verify")}</div>`;
+        <div class="scroll"><table class="tt"><thead><tr><th>Batch</th><th>Memo landed</th><th class="nosort">Check</th></tr></thead><tbody>${batches.map((f) => `<tr><td class="num">${esc(f.batch_id)}<div class="mono muted">${esc((f.batch_sha256 || "").slice(0, 20))}…</div></td><td class="num small">${f.block_time ? utc(f.block_time) : "–"}<div>${tx(f.memo_sig)}</div></td><td>${verifyBtn(f)}</td></tr>`).join("")}</tbody></table></div>`, "", "", "verify")}</div>`;
     if (location.hash === "#verify") document.getElementById("verify").scrollIntoView();
   },
   async themes() {
