@@ -12,6 +12,7 @@ Wallet: `2cTh276s6om5dxaZkLaWn4DRzxNQiTLiE4Nn1d5i8oQd`
 | `prereg/model_protocol_v1.md` at commit `14a33b69d1` | `LT0|prereg|model_protocol_v1|d81a5db76664b5e979f84b50f0b9f32ab0cac526afce96b76e91911cda1a4d78|14a33b69d1` | `K2eS1RX1w4HAe657kHp8wkiKRbPrcZb4W7QmPUUEKy9ZYjwhWMbgvWnx1st9wEu8z1Q1TSpWu67Q3jHUVfA2DLF` | 2026-12-04T07:57:06Z |
 | `prereg/labels_v1_3.md` at commit `027577fa13` | `LT0|prereg|labels_v1_3|0ee0a9317174f59f89354961916d78f7da7cbc81e850bf2cb072f35a39a1598f|027577fa13` | `27zwevWyjrPAUbPdmTfrf2NAKkCfn2iSdJ8s3vm79MCz9WMPVVpLXWZqwNn7DWV5LpCYZcXwryGepVBvche1MBbn` | 2026-12-04T09:41:49Z |
 | `prereg/model_v0.md` at commit `9d12cd4423` | `LT0|prereg|model_v0|c98735d13d676fe940b959ffefb1f35c33f55fa8380091a0e27a0588c81c061d|9d12cd4423` | `3cPZBRsjZDKPZxDXL3k592Jk3pcefXgSbdSPJBp7aAam98gUt3HZrvVkVHW45Aw7toNGqJc7uXHeLtdBYeuNqEhR` | 2026-12-04T11:12:12Z |
+| `prereg/creator_flags_v1.md` at commit `d3a2d84ab6` | `LT0|prereg|creator_flags_v1|7ea5d766548de4771158536ec33cf2298db68b5a305637a7a90d486bb2bfee3a|d3a2d84ab6` | `46iYbBvC4DjaJUUmdVwjxsHmp6eCt35NYJutQzMFa8QGAugCYgo6s2RhGi9tPZo8ubFyRzpsfatipCAWQMoDezQB` | 2026-12-05T20:30:41Z |
 
 Verify: `git show e292754ded:prereg/labels_v1.md | sha256sum` must print the hash in the memo text, and
 `python -m lt.memo read <signature>` (or any Solana explorer) must show that memo text.
