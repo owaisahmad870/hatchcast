@@ -53,7 +53,8 @@ def run(data, now, budget_ok=True):
     path = data / "market.json"
     old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"tokens": {}, "full_utc": 0}
     live = json.loads((data / "live.json").read_text(encoding="utf-8")) if (data / "live.json").exists() else {}
-    rows = live.get("forecasts", []) + live.get("survivors", [])
+    tk = json.loads((data / "track.json").read_text(encoding="utf-8")) if (data / "track.json").exists() else {}
+    rows = live.get("forecasts", []) + live.get("survivors", []) + tk.get("best", []) + tk.get("missed_high", []) + tk.get("missed_low", [])
     want = list(dict.fromkeys(r["mint"] for r in rows))
     hot = list(dict.fromkeys([r["mint"] for r in rows if r.get("t0", 0) + 2 * H > now_s] +
                              [r["mint"] for r in sorted(rows, key=lambda r: -r.get("t0", 0))[:CHUNK]]))

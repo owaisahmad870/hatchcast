@@ -44,12 +44,12 @@ def test_scorecard_counts_only_forecasts_memoed_before_the_deadline(tmp_path):
     t0 = now_s - 5 * 3600
     def batch(name, mints, block_time, ps):
         f = tmp_path / "predictions" / "2026-12-05"; f.mkdir(parents=True, exist_ok=True)
-        rows = [{"mint": m, "t0": t0, "dex": "pump-fun", "active_at_T": True, "model": "abcdef12", "sample": True,
+        rows = [{"mint": m, "t0": t0, "dex": "pump-fun", "active_at_T": True, "model": "abcdef12", "sample": False,
                  "p_y5": p, "b0_y5": 0.5, "b1_y5": 0.5, "b1r_y5": 0.5, "p_y6": p, "b0_y6": 0.5, "b1_y6": 0.5, "b1r_y6": 0.5} for m, p in zip(mints, ps)]
         (f / f"{name}.jsonl").write_bytes(predict.canonical(rows))
         body = predict.canonical(rows); (f / f"{name}.jsonl").write_bytes(body); sha = hashlib.sha256(body).hexdigest()
         (f / f"{name}.meta.json").write_text(json.dumps({"batch_id": name, "model_sha256": "abcdef12" + "0" * 56, "model_name": "smoke", "sha256": sha,
-                                                         "memo_text": f"LTS|{name}|{sha}|abcdef12", "sample": True, "created": now_s, "memo_sig": "s", "block_time": block_time}))
+                                                         "memo_text": f"LT1|{name}|{sha}|abcdef12", "sample": False, "created": now_s, "memo_sig": "s", "block_time": block_time}))
     batch("ontime", ["a", "b", "c", "d"], t0 + 2700, [0.9, 0.1, 0.8, 0.2])       # memo exactly at the deadline: counts
     batch("edited", ["g"], t0 + 100, [0.9])                                        # file changed after its memo: never graded
     (tmp_path / "predictions" / "2026-12-05" / "edited.jsonl").write_text("{}")
@@ -62,7 +62,7 @@ def test_scorecard_counts_only_forecasts_memoed_before_the_deadline(tmp_path):
     pq.write_table(pa.Table.from_pylist([{"mint": m, "t0": t0, "secs_since_last_trade": 10} for m in "abcdef"]), f / "a.parquet")
     card = score.run(tmp_path, now)
     m = card["models"]["abcdef12"]
-    assert (m["forecasts"], m["counted"], m["excluded_memo_after_deadline"], m["memo_pending"], m["sample"]) == (6, 4, 1, 1, True)   # the edited batch is not counted as a forecast at all
+    assert (m["forecasts"], m["counted"], m["excluded_memo_after_deadline"], m["memo_pending"], m["sample"]) == (6, 4, 1, 1, False)   # the edited batch is not counted as a forecast at all
     assert card["batch_hash_mismatches"] == 1
     y5 = m["targets"]["y5"]
     assert (y5["scored"], y5["positives"], y5["awaiting_outcome"]) == (3, 1, 1)      # d has no outcome yet
@@ -76,6 +76,11 @@ def test_scorecard_counts_only_forecasts_memoed_before_the_deadline(tmp_path):
     assert feed["a"]["counted"] and not feed["e"]["counted"] and feed["a"]["outcome"]["y5"] == 1 and feed["d"]["outcome"]["y5"] is None
     assert feed["a"]["batch_file"] == "predictions/2026-12-05/ontime.jsonl"
     assert [x["mint"] for x in json.loads((tmp_path / "live.json").read_text())["survivors"]] == ["a"]   # counted, still trading at 6 h
+    tk = json.loads((tmp_path / "track.json").read_text())
+    assert tk["calls"] == 4 and tk["graded_2h"] == 3 and tk["still_trading_2h"] == 1          # sample-free models only, counted only
+    band = {b["band"]: b for b in tk["bands"]}
+    assert band["50% or more"]["n"] == 2 and band["50% or more"]["k"] == 1 and [b["mint"] for b in tk["best"]] == ["a"]
+    assert len((tmp_path / "track_calls.csv").read_text().splitlines()) == 5                   # header + 4 counted calls
 
 
 def test_floor_serves_the_recency_baseline_and_sample_is_explicit(monkeypatch):

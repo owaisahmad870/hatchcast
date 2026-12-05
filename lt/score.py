@@ -103,6 +103,7 @@ def run(data, now):
     # the active model is the one that made the newest batch; the feed and the eligibility counts follow it alone
     active = max(rows, key=lambda r: r["created"])["model_sha"] if rows else None
     card["active_model"] = active
+    every = [{**r, "valid": bool(r.get("block_time") and r["block_time"] <= r["t0"] + D_SEC)} for r in rows]   # for the track record
     rows = [r for r in rows if r["model_sha"] == active]
     counted = {r["mint"] for r in rows if r["block_time"] and r["block_time"] <= r["t0"] + D_SEC}
     since = first.get(active)
@@ -164,6 +165,16 @@ def run(data, now):
                      "outcomes_among_live": outcomes, "by_launchpad": sorted(pads, key=lambda p: -p["launches_24h"]),
                      "creator_flags": creator_facts}
     (data / "scorecard.json").write_text(json.dumps(card, indent=1, sort_keys=True), newline="\n")
+    # track record since launch (lt/track.py): never allowed to fail the scorecard
+    try:
+        from . import track
+        live_n = {k: sum(1 for m in livem if m in fl) for k in FLAGS}
+        wt = {k: {**v, "fired": int(sum(1 for m in livem if m in fl and fl[m][k])), "of": live_n[k]} for k, v in creator_facts["track"].items()}
+        names = {m: (v[2], v[3], v[1]) for m, v in firstp.items()}
+        doc, calls = track.build(every, labels, y3, {r["mint"]: r for r in risk}, names, wt, now_s, tr.metrics, wilson)
+        track.write(data, doc, calls, now_s)
+    except Exception as e:
+        print("track record failed:", repr(e)[:200])
     # ---- feed of recent forecasts for the Live and token pages ----
     rk = {r["mint"]: r for r in risk}
     def entry(r):
