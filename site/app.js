@@ -605,6 +605,54 @@ const pages = {
       ${f.p_r2 != null ? `<div class="section">${panel("Price odds", "our chance at minute 15", `<div class="panel-b">${barlist([row("Doubles within 2 h", f.p_r2, f.b0_r2), row("Halves within 2 h", f.p_r1, f.b0_r1)], 1)}</div>`)}</div>` : ""}
       <div class="section">${panel("Proof", `batch ${esc(f.batch_id)}`, `<div class="panel-b"><p class="small">Hash <span class="mono">${esc(f.batch_sha256 || "")}</span><br>${f.block_time ? "Memo landed " + utc(f.block_time) + ", " : ""}${tx(f.memo_sig)}</p>${verifyBtn(f)}</div>`)}</div>`;
   },
+  async track() {
+    const [card, t] = await Promise.all([get("scorecard.json"), get("track.json"), loadMarket()]);
+    shell("track", false, t.updated, card);
+    const since = t.since_utc ? new Date(t.since_utc * 1000).toUTCString().slice(5, 22) + " UTC" : "–";
+    const kpi = `<div class="kpis">
+      <div><span>Calls since launch</span><strong>${int(t.calls)}</strong><small>since ${since}</small></div>
+      <div><span>Graded at 2 hours</span><strong>${int(t.graded_2h)}</strong><small>the rest are still inside their 2 hours</small></div>
+      <div><span>Still trading at 2 h</span><strong>${int(t.still_trading_2h)}</strong><small>${pct(t.base_rate_2h, 1)} of graded calls</small></div>
+      <div><span>On Solana before the outcome</span><strong>${int(t.calls)}</strong><small>every counted call, memo within 45 min</small></div></div>`;
+    const bands = barlist(t.bands.filter((b) => b.n).map((b) => ({ name: `We said ${b.band}`, sub: `${int(b.n)} calls, average ${pct(b.mean_forecast, 1)}`,
+      v: b.rate || 0, lo: b.ci95 && b.ci95[0], hi: b.ci95 && b.ci95[1], tick: b.mean_forecast, text: pct(b.rate, 1), small: `${int(b.k)} of ${int(b.n)} still trading`,
+      tip: `Calls we rated ${b.band}: ${b.k} of ${b.n} were still trading 2 hours after launch (${pct(b.rate, 1)}); we said ${pct(b.mean_forecast, 1)} on average` })), 1)
+      + legend(["k-fill", "what happened"], ["k-tick", "what we said, on average"], CI);
+    const daily = t.daily.length ? barlist(t.daily.map((d) => { const v = d.brier_skill_vs_b0, c = d.ci95;
+      return { name: new Date(d.day + "T00:00:00Z").toUTCString().slice(0, 11), sub: `${int(d.n)} graded calls, ${int(d.positives)} still trading`,
+        v: Math.max(0, v || 0), lo: c ? Math.max(0, c[0]) : null, hi: c ? Math.max(0, c[1]) : null, dim: !c || c[0] <= 0,
+        text: v == null ? "–" : (v >= 0 ? "+" : "") + v.toFixed(2), small: c ? `range ${c[0].toFixed(2)} to ${c[1].toFixed(2)}` : esc(d.note || "too few to measure"),
+        tip: "Brier skill against the launchpad's typical rate: 0 is no better, 1 is perfect" }; }), 0.5, true)
+      + legend(CI, ["k-dim", "range includes zero"]) : `<p class="empty">The first day is still being graded.</p>`;
+    const mini = (fs, empty) => fs.length ? `<div class="scroll"><table class="tt"><thead><tr><th>Token</th><th class="r">We said (2 h)</th><th>At 2 h</th><th class="r nosort">Go to</th></tr></thead><tbody>
+      ${fs.map((f) => { const o = f.outcome || {}; return `<tr><td>${tokCell(f)}</td><td class="r num">${pct(f.p_y5)}</td><td>${o.y5 ? `<span class="tag hit">Still trading</span>` : `<span class="tag miss">Gone</span>`}</td>
+        <td>${acts(f)}</td></tr>`; }).join("")}</tbody></table></div>` : `<p class="empty">${empty}</p>`;
+    const W = t.warnings || {};
+    const warn = Object.keys(FLAG).filter((k) => W[k]).map((k) => { const x = W[k];
+      return `<tr><td>${esc(SHORT[k][0].toUpperCase() + SHORT[k].slice(1))}</td><td class="r num">${x.of ? pct(x.fired / x.of, 0) : "–"}<div class="muted small">${int(x.fired)} of ${int(x.of)}</div></td>
+        <td class="r num">${x.shown ? pct(x.with.rate, 1) : "–"}<div class="muted small">${x.shown ? `${x.with.k} of ${x.with.n}` : "fewer than 30"}</div></td>
+        <td class="r num">${pct(x.without.rate, 1)}<div class="muted small">${x.without.k} of ${x.without.n}</div></td>
+        <td>${telling(k) ? `<span class="tag warn">Clear effect</span>` : `<span class="tag">No clear effect</span>`}</td></tr>`; }).join("");
+    $("#main").innerHTML = `<div class="page-h"><div><h1>Track record</h1><p class="lede">How our calls turned out since we went live. Every call was written to Solana before its outcome existed, and every one is graded here, hits and misses alike.</p></div>
+        <a class="btn" href="${DATA}track_calls.csv" download>Download every call (CSV)</a></div>
+      ${panel("Since launch", "counted calls of every frozen model", kpi)}
+      <div class="grid halves section">
+        ${panel("Did our odds come true?", "share still trading 2 hours after launch, by what we said", `<div class="panel-b">${bands}
+          <p class="note">If the odds are honest, each bar lands near its mark. For comparison, ${pct(t.base_rate_2h, 1)} of all graded launches were still trading.</p></div>`)}
+        ${panel("Skill, day by day", "better than each launchpad's typical rate?", `<div class="panel-b">${daily}
+          <p class="note">Brier skill: 0 means no better than the launchpad's usual survival rate, 1 means perfect. A grey bar's range still includes zero. Days are by launch date (UTC).</p></div>`)}
+      </div>
+      <div class="section">${panel("Best calls", "our highest-rated calls that were still trading 6 hours (or 7 days) later", survivorTable(t.best || []))}</div>
+      <div class="grid halves section">
+        ${panel("Rated high, gone within 2 hours", "our most confident misses", mini(t.missed_high || [], "No high-rated call has failed yet."))}
+        ${panel("Rated low, still trading", "launches we gave little chance that kept going", mini(t.missed_low || [], "None yet."))}
+      </div>
+      <div class="section">${panel("Launch-wallet warnings", "how often each fired on live launches, and survival with and without it",
+        warn ? `<div class="scroll"><table class="tt"><thead><tr><th>Warning</th><th class="r">Fired on</th><th class="r">Still trading at 2 h, with it</th><th class="r">Without it</th><th>Effect</th></tr></thead><tbody>${warn}</tbody></table></div>` : `<p class="empty">Not enough graded launches yet.</p>`,
+        "", `<span>Rules frozen on Solana before the first result. A clear effect means the 95% ranges do not overlap.</span><a href="method.html">How warnings work${ICON.next}</a>`)}</div>
+      <div class="section">${panel("Download the record", `${int(t.csv_rows)} calls, refreshed hourly`, `<div class="panel-b"><p class="small">One row per counted call: model, batch, token, launchpad, launch time, our chances at 2 and 6 hours, the launchpad's typical rate, what happened at 2 h, 6 h and 7 days, whether the price halved or doubled within 2 hours, and the batch hash and Solana memo that prove the call came first.</p>
+        <a class="btn primary" href="${DATA}track_calls.csv" download>Download track_calls.csv</a></div>`)}</div>`;
+  },
   async method() { const card = await get("scorecard.json").catch(() => ({ models: {} })); shell("method", false, card.updated, card); },
 };
 const page = document.body.dataset.page;

@@ -10,6 +10,7 @@ NAV = [("index.html", "Radar", '<circle cx="12" cy="12" r="9"/><circle cx="12" c
        ("pulse.html", "Pulse", '<path d="M3 12h4l3-7 4 14 3-7h4"/>'),
        ("live.html", "Launches", '<path d="M5 19c2-6 6-10 14-14"/><path d="M14 5h5v5"/><path d="M5 13v6h6"/>'),
        ("themes.html", "Narratives", '<path d="M4 7h16M4 12h10M4 17h13"/>'),
+       ("track.html", "Track record", '<path d="M4 19h16"/><path d="M7 16v-4M12 16V8M17 16v-7"/>'),
        ("scorecard.html", "Proof", '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>'),
        ("method.html", "Method", '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>')]
 FOOT = ("Proof", "Method")
@@ -66,8 +67,8 @@ def page(name, title, body, current):
 
 LOADING = '<div aria-busy="true" aria-label="Loading"><div class="skel h"></div><div class="skel w80"></div><div class="skel w50"></div><div class="skel w80"></div></div>'
 for name, title in (("index", "Hatchcast: Solana launch radar"), ("live", "Launches, Hatchcast"), ("scorecard", "Proof, Hatchcast"),
-                    ("themes", "Narratives, Hatchcast"), ("pulse", "Pulse, Hatchcast"), ("t", "Token forecast, Hatchcast")):
-    cur = {"index": "index.html", "live": "live.html", "scorecard": "scorecard.html", "themes": "themes.html", "pulse": "pulse.html", "t": "live.html"}[name]
+                    ("themes", "Narratives, Hatchcast"), ("track", "Track record, Hatchcast"), ("pulse", "Pulse, Hatchcast"), ("t", "Token forecast, Hatchcast")):
+    cur = {"index": "index.html", "live": "live.html", "scorecard": "scorecard.html", "themes": "themes.html", "pulse": "pulse.html", "track": "track.html", "t": "live.html"}[name]
     (site / f"{name}.html").write_text(page(name, title, LOADING, cur), encoding="utf-8", newline="\n")
 old = (site / "method.html").read_text(encoding="utf-8")
 body = re.search(r'<main class="wrap" id="main">\n(.*?)\n</main>', old, re.S).group(1)
