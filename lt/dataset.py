@@ -21,6 +21,8 @@ FORWARD_FROM = ts("2026-12-03T23:00:00Z")       # first full clock hour enumerat
 VAULT_FROM = ts("2026-12-06T06:00:00Z")         # labels at or after this t0 stay hidden until the vault is opened once
 # A label is usable in another token's features or baselines only if its t0 + lag <= that token's T (prereg v1.1 item 7)
 LAG = {"y1": 24 * H + 1800, "grad": 24 * H + 1800, "y5": 2 * H + 1800, "y6": 6 * H + 1800}
+RT = ("r1", "r1b", "r2", "r3")             # price-path outcomes (prereg/labels_v1_3.md); label lag 6 h 45 min after t0
+LAG.update({t: 6 * H + 2700 for t in RT})
 SOL = "So11111111111111111111111111111111111111112"
 USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 SHRINK = 5.0                                    # Beta prior strength for wallet outcome rates
@@ -29,7 +31,8 @@ B0_MIN_N = 30
 NON_FEATURES = ["mint", "t0", "dex_id", "is_backfill", "capture_lag_s", "complete", "active_at_T", "live_at_T", "monitor",
                 "vault", "hist_hours",
                 "y1", "y1_in_population", "y2", "y5", "y5_loose", "y5_strict", "y6", "y6_loose", "y6_strict",
-                "b0_y1", "b0_y1_n", "b0_y5", "b0_y5_n", "b0_y6", "b0_y6_n"]
+                "b0_y1", "b0_y1_n", "b0_y5", "b0_y5_n", "b0_y6", "b0_y6_n",
+                "r1", "r1b", "r2", "r3", "b0_r1", "b0_r1_n", "b0_r1b", "b0_r1b_n", "b0_r2", "b0_r2_n", "b0_r3", "b0_r3_n"]
 
 
 def norm(s):
@@ -76,6 +79,7 @@ def load(data, priv):
             "features": read_all(data / "features_T"),
             "y1": read_all(data / "labels_y1"), "y2": read_all(data / "labels_y2"),
             "y5": read_all(data / "labels_y5"), "y6": read_all(data / "labels_y6"),
+            "r": read_all(data / "labels_r", ["mint", *RT]),
             "buyers": read_all(priv / "buyers"),
             "sol": sorted((r["ts"], r["price"]) for r in read_all(priv / "context"))}
 
@@ -112,6 +116,7 @@ def prepare(tb, accepted=None):
     y2 = {r["mint"]: r for r in tb["y2"] if r["mint"] in cohort}
     y5 = {r["mint"]: r for r in tb["y5"] if r["mint"] in cohort}
     y6 = {r["mint"]: r for r in tb["y6"] if r["mint"] in cohort}
+    rk = {r["mint"]: r for r in tb.get("r", []) if r["mint"] in cohort}
     live = {m for m in cohort if is_live(feats[m].get("secs_since_last_trade"))}
     # every label history (B0 and wallet outcome rates) uses LIVE@T tokens only: prereg/labels_v1_2.md item 5
     val = lambda r: (r["y"], 1) if r and r["y"] is not None and r["mint"] in live else (None, 0)
@@ -120,9 +125,10 @@ def prepare(tb, accepted=None):
     for m, c in cohort.items():
         a = y1.get(m) if m in live else None
         ev = (c["t0"], a["y1"] if a and a["in_population"] else None, int(bool(a and a["in_population"])),
-              *val(y5.get(m)), *val(y6.get(m)), grad(a) if a else None, int(bool(a)))
+              *val(y5.get(m)), *val(y6.get(m)), grad(a) if a else None, int(bool(a)),
+              *[x for t in RT for x in ((rk[m][t], 1) if m in rk and m in live and rk[m][t] is not None else (None, 0))])
         lab[c["dex"]].append(ev); lab["*"].append(ev)
-    keys = ["y1", "n_y1", "y5", "n_y5", "y6", "n_y6", "grad", "n_grad"]
+    keys = ["y1", "n_y1", "y5", "n_y5", "y6", "n_y6", "grad", "n_grad", *[k for t in RT for k in (t, "n_" + t)]]
     by_wallet, by_mint = collections.defaultdict(list), collections.defaultdict(list)
     for b in tb["buyers"]:
         if b["mint"] in cohort:                   # wallet history sees only the frozen sample, as live will
@@ -138,7 +144,7 @@ def prepare(tb, accepted=None):
     dex_t = collections.defaultdict(list)
     for r in pools.values():
         dex_t[r["dex"]].append(r["t"])
-    return {"cohort": cohort, "feats": feats, "live": live, "y1": y1, "y2": y2, "y5": y5, "y6": y6, "drops": drops, "accepted": accepted, "rejected": rejected,
+    return {"cohort": cohort, "feats": feats, "live": live, "y1": y1, "y2": y2, "y5": y5, "y6": y6, "r": rk, "drops": drops, "accepted": accepted, "rejected": rejected,
             "all_t": all_t, "lp_t": sorted(r["t"] for r in pools.values() if r["dex"] in LAUNCHPADS),
             "dex_t": {k: sorted(v) for k, v in dex_t.items()}, "name_t": name_t,
             "lab": {k: Series(v, keys) for k, v in lab.items()},
@@ -231,7 +237,7 @@ def row(P, m, open_vault=False):
                 "name_dup_1h": count(P["name_t"]["n:" + norm(name)], t0 - H, t0),
                 "name_dup_24h": count(P["name_t"]["n:" + norm(name)], t0 - 24 * H, t0)})
     out.update(wallet_history(P, m, t0))
-    for y in ("y1", "y5", "y6"):
+    for y in ("y1", "y5", "y6", *RT):
         out["b0_" + y], out["b0_" + y + "_n"] = base_rate(P, c["dex"], T, y)
     a, b = P["y1"].get(m), P["y2"].get(m)
     hide = out["vault"] and not open_vault
@@ -241,6 +247,8 @@ def row(P, m, open_vault=False):
         b = None if hide else P[y].get(m)
         out.update({y: b["y"] if b else None, y + "_loose": derive_y2(b, n=3, usd=100.0) if b else None,
                     y + "_strict": derive_y2(b, n=10, usd=2000.0) if b else None})
+    rr = None if hide else P.get("r", {}).get(m)
+    out.update({t: rr[t] if rr else None for t in RT})
     return out
 
 

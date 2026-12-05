@@ -48,9 +48,19 @@ const LOGO = {"pump-fun": "https://coin-images.coingecko.com/coins/images/67164/
 const initials = (name) => name.replace(/[^A-Za-z ]/g, " ").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
 const label = (f) => esc(f.name || short(f.mint)) + (f.symbol ? ` <span class="muted">${esc(f.symbol)}</span>` : "");
 
-// Token avatar: a hue derived from the mint and the ticker's first letter. Never a fetched or look-alike logo.
+// Live market snapshot (data/market.json, from GeckoTerminal via the CoinGecko API): display only, never a model input.
+let MKT = {}, MKT_AT = null;
+const loadMarket = () => get("market.json").then((d) => { MKT = d.tokens || {}; MKT_AT = Date.parse(d.updated); }).catch(() => { MKT = {}; MKT_AT = null; });
+const IMG_OK = (u) => { try { const h = new URL(u).hostname; return /^https:/.test(u) && (h === "assets.geckoterminal.com" || h === "coin-images.coingecko.com"); } catch (e) { return false; } };
+const usd = (x) => x == null ? "–" : x >= 1e9 ? "$" + (x / 1e9).toFixed(2) + "B" : x >= 1e6 ? "$" + (x / 1e6).toFixed(2) + "M" : x >= 1e3 ? "$" + (x / 1e3).toFixed(1) + "K" : "$" + x.toFixed(0);
+const chg = (x) => x == null ? `<span class="muted">–</span>` : `<span class="${x >= 0 ? "up" : "down"}">${x >= 0 ? "+" : ""}${Math.abs(x) >= 100 ? x.toFixed(0) : x.toFixed(1)}%</span>`;
+const mcell = (f) => { const m = MKT[f.mint]; if (!m) return `<span class="muted">–</span>`;
+  return `<div class="mk" title="FDV (price × supply) and 1-hour price change of the top pool, ${ago(m.at)}"><strong>${usd(m.fdv)}</strong><small>${chg(m.chg_h1)}</small></div>`; };
+// Token avatar: the token's GeckoTerminal image when one is listed (allowlisted hosts only), else a hue from the mint
+// and the ticker's first letter. A broken image falls back to the letter.
 const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; };
-const avatar = (f, big) => `<span class="av${big ? " big" : ""}" style="background:oklch(74% 0.11 ${hue(f.mint)})" aria-hidden="true">${esc(((f.symbol || f.name || "?").match(/[\p{L}\p{N}]/u) || ["?"])[0].toUpperCase())}</span>`;
+const avatar = (f, big) => { const img = (MKT[f.mint] || {}).img;
+  return `<span class="av${big ? " big" : ""}" style="background:oklch(74% 0.11 ${hue(f.mint)})" aria-hidden="true">${esc(((f.symbol || f.name || "?").match(/[\p{L}\p{N}]/u) || ["?"])[0].toUpperCase())}${img && IMG_OK(img) ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`; };
 const padIcon = (d) => LOGO[d] ? `<img class="pad-ic" src="${LOGO[d]}" alt="" loading="lazy">` : `<span class="pad-ic txt" aria-hidden="true">${esc(initials(PAD[d] || d || "?"))}</span>`;
 const ICON = {
   chart: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 15l4-4 3 3 5-6"/></svg>`,
@@ -74,10 +84,15 @@ const state = (f) => { const y = (f.outcome || {}).y5;
 // The forecast table used on Radar and Launches. cols: rank, mult, six, links.
 function tokenTable(fs, o = {}) {
   if (!fs.length) return `<p class="empty">${o.empty || "No forecasts match."}</p>`;
-  return `<div class="scroll"><table class="tt"><thead><tr>${o.rank ? `<th class="rank">#</th>` : ""}<th>Token</th><th class="r"><span class="hide-s">Chance still trading at </span><span class="show-s">Chance at </span>2 h</th>${o.mult === false ? "" : `<th class="r hide-s" title="our chance divided by the launchpad's typical rate">× typical</th>`}${o.six === false ? "" : `<th class="r hide-s">At 6 h${Y6_BASELINE ? " <span title=\"served by the simple recency baseline; not yet validated\">(baseline)</span>" : ""}</th>`}<th${o.rank ? ' class="hide-s"' : ""}>Call</th><th class="r">Go to</th></tr></thead><tbody>
+  return `<div class="scroll"><table class="tt"><thead><tr>${o.rank ? `<th class="rank">#</th>` : ""}<th>Token</th><th class="r"><span class="hide-s">Chance still trading at </span><span class="show-s">Chance at </span>2 h</th>${o.mult === false ? "" : `<th class="r hide-s" title="our chance divided by the launchpad's typical rate">× typical</th>`}<th class="r hide-s">FDV · 1 h</th>${fs.some((f) => f.p_r2 != null) ? `<th class="r hide-s" title="our chance the price at least doubles, and at least halves, within 2 hours of minute 15">Doubles · halves</th>` : ""}${o.six === false ? "" : `<th class="r hide-s">At 6 h${Y6_BASELINE ? " <span title=\"served by the simple recency baseline; not yet validated\">(baseline)</span>" : ""}</th>`}<th${o.rank ? ' class="hide-s"' : ""}>Call</th><th class="r">Go to</th></tr></thead><tbody>
     ${fs.map((f, i) => `<tr>${o.rank ? `<td class="rank">${i + 1}</td>` : ""}<td>${tokCell(f)}</td><td class="r">${odds(f.p_y5, f.b0_y5)}<div class="show-s">${state(f)}</div></td>${o.mult === false ? "" : `<td class="r hide-s">${mult(f.p_y5, f.b0_y5)}</td>`}
+      <td class="r hide-s">${mcell(f)}</td>${fs.some((x) => x.p_r2 != null) ? `<td class="r hide-s num">${pct(f.p_r2)} · ${pct(f.p_r1)}</td>` : ""}
       ${o.six === false ? "" : `<td class="r num hide-s">${pct(f.p_y6)}</td>`}<td${o.rank ? ' class="hide-s"' : ""}>${state(f)}${f.counted ? "" : ` <span class="tag" title="memo landed after the 45-minute deadline, so this call is not graded">not graded</span>`}</td><td>${acts(f)}</td></tr>`).join("")}</tbody></table></div>`;
 }
+// Calls whose token was still trading at 6 hours (or 7 days): what we said at minute 15, and the market now.
+const survivorTable = (fs) => `<div class="scroll"><table class="tt"><thead><tr><th>Token</th><th class="r">We said (2 h)</th><th>6 h</th><th class="hide-s">7 d</th><th class="r hide-s">FDV · 1 h</th><th class="r">Go to</th></tr></thead><tbody>
+  ${fs.map((f) => { const o = f.outcome || {}; return `<tr><td>${tokCell(f)}</td><td class="r num">${pct(f.p_y5)}</td><td><span class="tag hit">Still trading</span></td>
+    <td class="hide-s">${o.y3 == null ? `<span class="muted small">–</span>` : o.y3 ? `<span class="tag hit">Still trading</span>` : `<span class="tag miss">Gone</span>`}</td><td class="r hide-s">${mcell(f)}</td><td>${acts(f)}</td></tr>`; }).join("")}</tbody></table></div>`;
 const panel = (title, sub, body, tools, foot, id) => `<section class="panel"${id ? ` id="${id}"` : ""}><div class="panel-h"><h2>${title}${sub ? ` <small>${sub}</small>` : ""}</h2>${tools || ""}</div>${body}${foot ? `<div class="panel-f">${foot}</div>` : ""}</section>`;
 
 // Top strip: the market in one line, on every page.
@@ -297,7 +312,7 @@ const segBtns = (opts, cur, key) => `<div class="seg" role="group">${opts.map(([
 
 const pages = {
   async index() {
-    const [card, themes, live, feed] = await Promise.all([get("scorecard.json"), get("themes.json").catch(() => null), get("live.json").catch(() => ({ forecasts: [] })), get("feed.json").catch(() => null)]);
+    const [card, themes, live, feed] = await Promise.all([get("scorecard.json"), get("themes.json").catch(() => null), get("live.json").catch(() => ({ forecasts: [] })), get("feed.json").catch(() => null), loadMarket()]);
     shell("index", isSample(card), card.updated, card);
     const f = card.facts, o = f.outcomes_among_live, a = f.alive_at_minute_15, s5 = card.silent_tokens.y5, s6 = card.silent_tokens.y6;
     const now = Date.now() / 1000, all = live.forecasts;
@@ -339,6 +354,8 @@ const pages = {
         <div class="stack">
           ${panel("Hot now", `${open.length} open calls, ranked by our chance they are still trading at 2 h. Each call is on Solana before its outcome.`, `<div id="hot"></div>`, `<div class="tools"><div id="sort"></div><a class="btn small sep" href="live.html">All launches${ICON.next}</a></div>`, `<span>${DEF}</span><a href="live.html">All ${all.length} recent calls${ICON.next}</a>`)}
           ${panel("Just resolved", "what happened 2 hours after launch", tokenTable(resolved.slice(0, 8), { mult: false, six: false, empty: "No call has reached its 2-hour mark yet." }), "", `<span>${record}</span><a href="scorecard.html">Full scorecard${ICON.next}</a>`)}
+          ${panel("Survivors", "our calls still trading 6 hours after launch", (live.survivors || []).length ? survivorTable(live.survivors.slice(0, 10)) : `<p class="empty">No call has reached 6 hours still trading yet. Survivors appear here as they are measured.</p>`, "",
+            `<span>${o.y3 && o.y3.n ? `7 days on: <strong>${o.y3.k} of ${o.y3.n}</strong> live launches still trading (2% sample).` : "7-day survival is measured for a 2% sample once launches are a week old."} ${DEF}</span>`)}
         </div>
         <div class="stack">
           ${panel("Narratives heating up", "words in new token names", nar, "", `<span>×: last 24 h against its usual day</span><a href="themes.html">All narratives${ICON.next}</a>`)}
@@ -352,7 +369,7 @@ const pages = {
       </div>
       ${o.r1.n ? `<div class="section">${panel("Price paths of live launches", `measured from one-minute prices, scale 0 to ${pct(prMax, 0)}`, `<div class="panel-b">${barlist(pr, prMax, true) + legend(CI)}</div>`)}</div>` : ""}`;
     const drawHot = () => {
-      $("#hot").innerHTML = tokenTable(open.slice().sort(SORTS[sort][0]).slice(0, 12), { rank: true, six: false, empty: "No open calls right now. New launches are forecast 15 minutes after they start trading." });
+      $("#hot").innerHTML = tokenTable(open.slice().sort(SORTS[sort][0]).slice(0, 12), { rank: true, six: false, mult: false, empty: "No open calls right now. New launches are forecast 15 minutes after they start trading." });
       $("#sort").innerHTML = segBtns(Object.entries(SORTS).map(([k, v]) => [k, v[1]]), sort, "sort");
       $("#sort").querySelectorAll("[data-sort]").forEach((b) => b.onclick = () => { sort = b.dataset.sort; history.replaceState(null, "", location.pathname + (sort === "odds" ? "" : "?sort=" + sort)); drawHot(); });
     };
@@ -367,7 +384,7 @@ const pages = {
     pulse(feed, $("#pulse"), { w: 2 });
   },
   async live() {
-    const [card, live] = await Promise.all([get("scorecard.json"), get("live.json")]);
+    const [card, live] = await Promise.all([get("scorecard.json"), get("live.json"), loadMarket()]);
     shell("live", isSample(card), live.updated, card);
     const q = new URLSearchParams(location.search), all = live.forecasts;
     const pads = [...new Set(all.map((f) => f.dex))].sort();
@@ -466,9 +483,9 @@ const pages = {
     tf.addEventListener("input", tdraw); tdraw();
   },
   async t() {
-    const [card, live] = await Promise.all([get("scorecard.json"), get("live.json")]);
+    const [card, live] = await Promise.all([get("scorecard.json"), get("live.json"), loadMarket()]);
     shell("live", isSample(card), live.updated, card);
-    const mint = new URLSearchParams(location.search).get("mint"), f = live.forecasts.find((x) => x.mint === mint);
+    const mint = new URLSearchParams(location.search).get("mint"), f = live.forecasts.concat(live.survivors || []).find((x) => x.mint === mint);
     if (!f) { $("#main").innerHTML = `<div class="page-h"><div><h1>No recent call for this token</h1><p class="lede">Hatchcast forecasts a 12% sample of launches, and only those still trading 15 minutes after launch. This page covers the latest ${live.forecasts.length} calls.</p></div><a class="btn" href="live.html">All launches</a></div>`; return; }
     const o = f.outcome || {}, yn = (v, yes, no) => v == null ? `<span class="tag open">not known yet</span>` : v ? `<span class="tag hit">${yes}</span>` : `<span class="tag miss">${no}</span>`;
     const row = (name, p, b) => ({ name, v: p || 0, tick: b, text: pct(p), small: `typical ${pct(b)}`, tip: `forecast ${pct(p)}; typical for this launchpad ${pct(b)}` });
@@ -481,8 +498,15 @@ const pages = {
           <p class="note">${f.counted ? "Its memo landed inside the 45-minute deadline, so it counts on the scorecard." : "Its memo did not land inside the 45-minute deadline, so it is not graded."} ${DEF}</p></div>`)}
         ${panel("What happened", "", `<table class="tt"><tbody><tr><td>2 hours after launch</td><td>${yn(o.y5, "still trading", "no longer trading")}</td></tr><tr><td>6 hours after launch</td><td>${yn(o.y6, "still trading", "no longer trading")}</td></tr>
           <tr><td>Price within 2 hours</td><td>${yn(o.r1, "lost half or more", "did not halve")} ${yn(o.r2, "at least doubled", "never doubled")}</td></tr>
-          <tr><td>Price within 6 hours</td><td>${yn(o.r3, "tripled, then gave back over half", "no pump-and-dump pattern")}</td></tr></tbody></table>`)}
+          <tr><td>Price within 6 hours</td><td>${yn(o.r3, "tripled, then gave back over half", "no pump-and-dump pattern")}</td></tr>
+          <tr><td>7 days after launch</td><td>${o.y3 == null ? `<span class="tag open">measured for a 2% sample only, after 7 days</span>` : yn(o.y3, "still trading", "no longer trading")}</td></tr></tbody></table>`)}
       </div>
+      ${(() => { const m = MKT[f.mint]; return m ? `<div class="section">${panel("Market now", `GeckoTerminal via the CoinGecko API, ${ago(m.at)}`, `<div class="kpis">
+        <div><span>Price</span><strong>${m.price == null ? "–" : "$" + (m.price < 0.01 ? m.price.toPrecision(3) : m.price.toFixed(4))}</strong></div>
+        <div><span>FDV</span><strong>${usd(m.fdv)}</strong><small>price × total supply</small></div>
+        <div><span>Change, 1 h</span><strong>${chg(m.chg_h1)}</strong><small>24 h: ${chg(m.chg_h24)} (top pool)</small></div>
+        <div><span>Volume, 24 h</span><strong>${usd(m.vol_h24)}</strong></div></div>`, "", `<span>A market snapshot, not our forecast. Not financial advice.</span>`)}</div>` : ""; })()}
+      ${f.p_r2 != null ? `<div class="section">${panel("Price odds", "our chance at minute 15", `<div class="panel-b">${barlist([row("Doubles within 2 h", f.p_r2, f.b0_r2), row("Halves within 2 h", f.p_r1, f.b0_r1)], 1)}</div>`)}</div>` : ""}
       <div class="section">${panel("Proof", `batch ${esc(f.batch_id)}`, `<div class="panel-b"><p class="small">Hash <span class="mono">${esc(f.batch_sha256 || "")}</span><br>${f.block_time ? "Memo landed " + utc(f.block_time) + ", " : ""}${tx(f.memo_sig)}</p>${verifyBtn(f)}</div>`)}</div>`;
   },
   async method() { const card = await get("scorecard.json").catch(() => ({ models: {} })); shell("method", false, card.updated, card); },

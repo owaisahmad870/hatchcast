@@ -310,3 +310,8 @@ footer a { color: var(--ink-2); }
 .grid.split { grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); }
 @media (max-width: 1180px) { .grid.split { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 60rem) { .two { grid-template-columns: minmax(0, 1fr); } }
+.av { position: relative; overflow: hidden; }
+.av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mk { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+.mk strong { font-weight: 600; font-size: var(--t-s); }
+.mk small { font-size: var(--t-2xs); }

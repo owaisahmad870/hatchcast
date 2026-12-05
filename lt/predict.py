@@ -132,6 +132,8 @@ def run(data, priv, now, model=None, do_memo=True, max_age=D_SEC - T_SEC):
              "model": model["sha256"][:8], "sample": model["sample"]}
         for t in sc:
             o.update({f"p_{t}": r6(sc[t]["p"][i]), f"b0_{t}": r6(r.get(f"b0_{t}")), f"b1_{t}": r6(sc[t]["b1"][i]), f"b1r_{t}": r6(sc[t]["b1r"][i])})
+            if "b1p" in sc[t]:                    # price-path targets only, so Y5/Y6 batches are byte-identical to before
+                o[f"b1p_{t}"] = r6(sc[t]["b1p"][i])
         out.append(o)
     body = canonical(out)
     batch_id = now.strftime("%Y%m%d-%H%M%S")

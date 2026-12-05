@@ -21,8 +21,14 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 
 H = 3600
 LAG = {"y1": 24.5 * H, "y5": 2.5 * H, "y6": 6.5 * H}
+# price-path outcomes (prereg/labels_v1_3.md): label lag 6 h 45 min; judged against B1p as well; no candidates;
+# not forecast at all with fewer than MIN_CLASS positives or negatives in the training rows
+RT = ("r1", "r1b", "r2", "r3")
+LAG.update({t: 6.75 * H for t in RT})
+MIN_CLASS = 150
 B1 = ["uniq_buyers", "imbalance", "net_usd"]
 B1R = B1 + ["secs_since_last_trade", "trades_per_min_5_15"]
+B1P = B1R + ["ret_t0_T", "max_drawdown", "ret_last5"]      # B1r plus the three price inputs known at T
 SEEDS = [11, 23, 37, 53, 71]
 PARAMS = dict(objective="binary", learning_rate=0.05, num_leaves=15, min_data_in_leaf=40, feature_fraction=0.8,
               bagging_fraction=0.8, bagging_freq=1, lambda_l2=1.0, n_estimators=250, verbose=-1, n_jobs=4)
@@ -144,7 +150,8 @@ def metrics(o, n_boot=1000, seed=0):
     out["calibration_slope"], out["calibration_intercept"] = calib_slope(y, o["p"].to_numpy())
     top = o["p"].to_numpy() >= np.quantile(o["p"], 0.9)
     out["top_decile_lift"] = float(y[top].mean() / y.mean())
-    for b in ("b0", "b1", "b1r"):
+    bl = ("b0", "b1", "b1r") + (("b1p",) if "b1p" in o else ())
+    for b in bl:
         out[f"brier_skill_vs_{b}"] = 1 - br(o["p"]) / br(o[b])
         out[f"logloss_gain_vs_{b}"] = float((logloss(y, o[b]) - logloss(y, o["p"])).mean())
         out[f"roc_auc_{b}"] = float(roc_auc_score(y, o[b]))
@@ -153,12 +160,12 @@ def metrics(o, n_boot=1000, seed=0):
     ids = np.unique(blocks)
     idx = {b: np.where(blocks == b)[0] for b in ids}
     rng = np.random.default_rng(seed)
-    sq = {k: (o[k].to_numpy() - y) ** 2 for k in ("p", "b0", "b1", "b1r")}
-    ll = {k: logloss(y, o[k].to_numpy()) for k in ("p", "b0", "b1", "b1r")}
-    draws = {f"brier_skill_vs_{b}": [] for b in ("b0", "b1", "b1r")} | {f"logloss_gain_vs_{b}": [] for b in ("b0", "b1", "b1r")}
+    sq = {k: (o[k].to_numpy() - y) ** 2 for k in ("p", *bl)}
+    ll = {k: logloss(y, o[k].to_numpy()) for k in ("p", *bl)}
+    draws = {f"brier_skill_vs_{b}": [] for b in bl} | {f"logloss_gain_vs_{b}": [] for b in bl}
     for _ in range(n_boot):
         s = np.concatenate([idx[b] for b in rng.choice(ids, len(ids))])
-        for b in ("b0", "b1", "b1r"):
+        for b in bl:
             draws[f"brier_skill_vs_{b}"].append(1 - sq["p"][s].mean() / max(sq[b][s].mean(), 1e-12))
             draws[f"logloss_gain_vs_{b}"].append((ll[b][s] - ll["p"][s]).mean())
     out["ci95"] = {k: [float(np.quantile(v, 0.025)), float(np.quantile(v, 0.975))] for k, v in draws.items()}
@@ -172,7 +179,20 @@ def passes(m):
         return False
     c, s = m["ci95"], m["calibration_slope"]
     return bool(c["brier_skill_vs_b0"][0] > 0 and c["logloss_gain_vs_b1"][0] > 0 and c["logloss_gain_vs_b1r"][0] > 0
+                and ("logloss_gain_vs_b1p" not in c or c["logloss_gain_vs_b1p"][0] > 0)
                 and s is not None and 0.8 <= s <= 1.2)
+
+
+def train_rows(df, t):
+    """The rows a target trains on: labelled, non-vault, LIVE@T, at least 24 h of wallet history."""
+    d = df[df[t].notna() & ~df["vault"].astype(bool) & df["live_at_T"].astype(bool)]
+    return d[d["hist_hours"] >= 24] if "hist_hours" in d else d
+
+
+def class_gate(df, t):
+    """Price-path targets need MIN_CLASS positives and MIN_CLASS negatives in their training rows (labels_v1_3.md)."""
+    y = train_rows(df, t)[t].astype(float)
+    return {"positives": int(y.sum()), "negatives": int(len(y) - y.sum()), "ok": bool(y.sum() >= MIN_CLASS and len(y) - y.sum() >= MIN_CLASS)}
 
 
 def evaluate(df, target, feats, shuffle=False, seed=0, params=None, calib="platt", blend=False, chain=False):
@@ -186,6 +206,8 @@ def evaluate(df, target, feats, shuffle=False, seed=0, params=None, calib="platt
         d = d[d["y1_in_population"] == True].reset_index(drop=True)   # noqa: E712
     if chain:
         d = d[d["y5"].notna()].reset_index(drop=True)
+    if d.empty:
+        return None, {"note": "no labelled rows", "labelled": 0, "positives": 0}
     y = d[target].to_numpy(float)
     ytree = d["y5"].to_numpy(float) if chain else y
     if shuffle:                                    # leakage test: labels permuted within the training rows only
@@ -209,7 +231,8 @@ def evaluate(df, target, feats, shuffle=False, seed=0, params=None, calib="platt
                                   "active_at_T": d["active_at_T"].to_numpy()[va].astype(bool),
                                   "p": p, "b0": np.where(np.isnan(b0), base, b0),
                                   "b1": Logit(B1).fit(d.iloc[tr], ytr).predict(d.iloc[va]),
-                                  "b1r": b1r}))
+                                  "b1r": b1r,
+                                  **({"b1p": Logit(B1P).fit(d.iloc[tr], ytr).predict(d.iloc[va])} if target in RT else {})}))
     if not rows:
         return None, {"note": "not enough labelled rows for walk-forward folds", "labelled": int(len(d)), "positives": int(y.sum())}
     o = pd.concat(rows, ignore_index=True)
@@ -219,16 +242,13 @@ def evaluate(df, target, feats, shuffle=False, seed=0, params=None, calib="platt
     return o, res
 
 
-def fit_final(df, feats, config=None):
+def fit_final(df, feats, config=None, targets=("y5", "y6")):
     """The model that gets frozen: one per target, fitted on every non-vault LIVE@T row with a label and at least
     24 h of history (trees on the first 80% by time, Platt calibration on the last 20%), plus the logistic baselines.
     Returns a JSON-serialisable artifact that lt/predict.py can score without scikit-learn."""
     art = {"features": feats, "seeds": SEEDS, "params": PARAMS, "targets": {}}
-    for t in ("y5", "y6"):
-        d = df[df[t].notna() & ~df["vault"].astype(bool) & df["live_at_T"].astype(bool)]
-        if "hist_hours" in d:
-            d = d[d["hist_hours"] >= 24]
-        d = d.sort_values("t0").reset_index(drop=True)
+    for t in targets:
+        d = train_rows(df, t).sort_values("t0").reset_index(drop=True)
         y, x = d[t].to_numpy(float), prep(d, feats)
         cats = [c for c in x.columns if str(x[c].dtype) == "category"]
         k = int(len(x) * 0.8)
@@ -237,7 +257,7 @@ def fit_final(df, feats, config=None):
         raw = np.mean([m.predict_proba(x.iloc[k:])[:, 1] for m in models], axis=0)
         cal = LogisticRegression(C=1e6, max_iter=1000).fit(logit(raw).reshape(-1, 1), y[k:])
         base = {}
-        for name, cols in (("b1", B1), ("b1r", B1R)):
+        for name, cols in (("b1", B1), ("b1r", B1R)) + ((("b1p", B1P),) if t in RT else ()):
             m = Logit(cols).fit(d, y)
             base[name] = {"cols": cols, "med": m.med.tolist(), "mu": m.mu.tolist(), "sd": m.sd.tolist(),
                           "coef": m.m.coef_[0].tolist(), "intercept": float(m.m.intercept_[0])}
@@ -290,6 +310,17 @@ def decide(df, feats, extra=None):
         floor = final.get("logloss_gain_vs_b1r", -1) <= 0
         out[t] = {"candidates": log, "config": {k: (v if k != "feats" else len(v)) for k, v in cfg.items()},
                   "final": final, "passes_bar": passes(final), "frozen_as_b1r_by_floor": bool(floor)}
+    # price-path outcomes: the starting champion only, no candidate is tried; shipped only if gate and bar both pass
+    for t in RT:
+        if t not in df:
+            continue
+        gate = class_gate(df, t)
+        if not gate["ok"]:
+            out[t] = {"gate": gate, "passes_bar": False, "note": f"fewer than {MIN_CLASS} positives or negatives: not forecast"}
+            continue
+        o, res = evaluate(df, t, feats)
+        final = metrics(o) if o is not None else {"note": res.get("note")}
+        out[t] = {"gate": gate, "final": final, "passes_bar": passes(final), "ship": passes(final)}
     return out
 
 
@@ -324,7 +355,8 @@ def main():
                 extra = set(r.get("config", {})) - {"params"}
                 if extra:
                     raise SystemExit(f"{t}: adopted {sorted(extra)}, which fit_final cannot build yet; implement it before freezing")
-        art = {**fit_final(df, feats), "dataset_sha256": man["sha256"], "versions": report["versions"]}
+        ship = [t for t, r in (json.loads(dj.read_text())["decisions"].items() if dj.exists() else []) if t in RT and r.get("ship")]
+        art = {**fit_final(df, feats, targets=("y5", "y6", *ship)), "dataset_sha256": man["sha256"], "versions": report["versions"]}
         (out / "model.json").write_text(json.dumps(art, sort_keys=True))
         for t, v in art["targets"].items():
             print(t, "fitted on", v["rows"], "rows,", v["positives"], "positives")

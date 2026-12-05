@@ -12,7 +12,7 @@ def world(n=400, seed=1):
     rnd = random.Random(seed)
     mints = [m for m in (f"mint{i}" for i in range(20000)) if in_sample(m, 6)][:n]
     wallets = [f"w{i}" for i in range(60)]
-    tb = {"launches": [], "index": [], "features": [], "y1": [], "y2": [], "y5": [], "y6": [], "buyers": [],
+    tb = {"launches": [], "index": [], "features": [], "y1": [], "y2": [], "y5": [], "y6": [], "buyers": [], "r": [],
           "sol": [(BACKFILL_FROM - 30 * H + i * H, 70 + rnd.random()) for i in range(140)]}
     for i, m in enumerate(mints):
         t0 = BACKFILL_FROM + 600 + i * (96 * H // n)
@@ -30,6 +30,7 @@ def world(n=400, seed=1):
         for k in ("y5", "y6"):
             tb[k].append({"mint": m, "t0": t0, "wallets": rnd.randint(0, 12), "wallets_2blk": 1, "usd": rnd.choice([10.0, 900.0, 5000.0]),
                           "exhausted": True, "y": rnd.randint(0, 1)})
+        tb["r"].append({"mint": m, "t0": t0, "r1": rnd.randint(0, 1), "r1b": 0, "r2": rnd.randint(0, 1), "r3": 0})
         for w in rnd.sample(wallets, 6):
             tb["buyers"].append({"mint": m, "t0": t0, "wallet": w, "usd": rnd.random() * 50, "early": rnd.random() < .5,
                                  "launch_block": rnd.random() < .2, "sold": rnd.random() < .5})
@@ -45,13 +46,14 @@ def truncate(tb, mint, T):
             "buyers": [r for r in tb["buyers"] if tok(r)],
             "y1": [r for r in tb["y1"] if r["t0"] + LAG["y1"] <= T], "y2": [],
             "y5": [r for r in tb["y5"] if r["t0"] + LAG["y5"] <= T], "y6": [r for r in tb["y6"] if r["t0"] + LAG["y6"] <= T],
+            "r": [r for r in tb["r"] if r["t0"] + LAG["r1"] <= T],
             "sol": [p for p in tb["sol"] if p[0] <= T]}
 
 
 def test_row_is_unchanged_when_the_future_is_deleted():
     tb, mints = world()
     full = prepare(tb)
-    keep = lambda r: {k: v for k, v in r.items() if not k.startswith(("y1", "y2", "y5", "y6"))}
+    keep = lambda r: {k: v for k, v in r.items() if not k.startswith(("y1", "y2", "y5", "y6", "r1", "r2", "r3"))}
     checked = 0
     for m in random.Random(7).sample(mints, 60):
         T = full["cohort"][m]["t0"] + T_SEC
@@ -70,7 +72,8 @@ def test_vault_labels_hidden_until_opened(monkeypatch):
     monkeypatch.setattr(dataset, "VAULT_FROM", cut)
     P = prepare(tb)
     rows = build(P)
-    assert all((r["y1"] is None and r["y5"] is None and r["y6"] is None) == (r["t0"] >= cut) for r in rows)
+    assert all((r["y1"] is None and r["y5"] is None and r["y6"] is None and r["r1"] is None) == (r["t0"] >= cut) for r in rows)
+    assert any(r["b0_r1"] is not None for r in rows) and {"r1", "b0_r1", "b0_r2_n"} <= set(NON_FEATURES)
     assert all(r["y5"] is not None for r in build(P, open_vault=True))
     assert not set(NON_FEATURES) - set(rows[0])
 

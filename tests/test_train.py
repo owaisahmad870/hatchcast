@@ -59,3 +59,40 @@ def test_decision_run_adopts_only_real_improvements(monkeypatch):
     assert dec["y6"]["candidates"][0]["candidate"].startswith("1 chained") and "final" in dec["y6"]
     junk = train.decide(df, FEATS, extra=["junk"])                                # a useless column is not adopted
     assert not {c["candidate"][0]: c for c in junk["y5"]["candidates"]}["2"]["adopt"]
+
+
+def price_world(n=3000, seed=7):
+    """Synthetic only: a price-path outcome partly explained by the B1p price inputs, partly by a hidden signal."""
+    df = world(n, seed)
+    r = np.random.default_rng(seed + 1)
+    df["hist_hours"] = 48.0
+    df["ret_t0_T"], df["max_drawdown"], df["ret_last5"] = r.normal(0, 1, n), -r.uniform(0, 1, n), r.normal(0, 0.3, n)
+    z = -1.6 + 1.2 * df["ret_t0_T"] + 1.0 * df["hidden"]
+    df["r1"] = (r.random(n) < 1 / (1 + np.exp(-z))).astype(float)
+    df["b0_r1"] = df["r1"].mean()
+    return df
+
+
+def test_price_targets_are_judged_against_b1p_and_gated_on_class_counts(monkeypatch):
+    monkeypatch.setattr(train, "SEEDS", [11])
+    df = price_world()
+    o, res = train.evaluate(df, "r1", FEATS + ["ret_t0_T", "max_drawdown", "ret_last5"])
+    m = res["LIVE@T"]
+    assert "b1p" in o and "logloss_gain_vs_b1p" in m["ci95"] and m["ci95"]["logloss_gain_vs_b1p"][0] > 0 and res["passes_bar"]
+    o5, r5 = train.evaluate(df, "y5", FEATS)
+    assert "b1p" not in o5 and "logloss_gain_vs_b1p" not in r5["LIVE@T"]          # survival targets keep their exact outputs
+    assert train.class_gate(df, "r1")["ok"]
+    few = df.copy(); few.loc[few.index[200:], "r1"] = 0.0
+    g = train.class_gate(few, "r1")
+    assert not g["ok"] and g["positives"] < train.MIN_CLASS
+    dec = train.decide(few.assign(y6=np.nan), FEATS)
+    assert dec["r1"]["passes_bar"] is False and "not forecast" in dec["r1"]["note"]
+
+
+def test_fit_final_carries_b1p_only_for_price_targets(monkeypatch):
+    monkeypatch.setattr(train, "SEEDS", [11])
+    df = price_world(1500)
+    df["y6"] = ((df["y5"] == 1) & (np.random.default_rng(2).random(len(df)) < 0.6)).astype(float)
+    art = train.fit_final(df, FEATS + ["ret_t0_T", "max_drawdown", "ret_last5"], targets=("y5", "y6", "r1"))
+    assert set(art["targets"]) == {"y5", "y6", "r1"}
+    assert "b1p" in art["targets"]["r1"]["baselines"] and "b1p" not in art["targets"]["y5"]["baselines"]

@@ -8,6 +8,7 @@ import numpy as np, pandas as pd
 from .capture import LAUNCHPADS, T_SEC, in_sample, read_all, ts
 from .labels import is_live
 from .predict import D_SEC, batches
+RT = ("r1", "r1b", "r2", "r3")
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BINS = [0, 0.02, 0.05, 0.1, 0.2, 0.4, 1.0]
@@ -42,6 +43,8 @@ def run(data, now):
     now_s = int(now.timestamp())
     labels = {t: {r["mint"]: r["y"] for r in read_all(data / f"labels_{t}", ["mint", "y"])} for t in ("y5", "y6")}
     y3 = {r["mint"]: r["y"] for r in read_all(data / "labels_y3", ["mint", "y"])}     # 7-day survival, 2% sub-sample, shown only
+    risk = read_all(data / "labels_r", ["mint", "r1", "r1b", "r2", "r3"])
+    labels.update({t: {r["mint"]: r[t] for r in risk} for t in RT})                 # graded only where a model forecasts them
     card = {"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "deadline_seconds_after_launch": D_SEC, "models": {}, "batch_hash_mismatches": 0}
     # typical minutes between pipeline updates (median gap of the last runs), so the site can say when the next is due
     cf = data / "credits.csv"
@@ -77,9 +80,9 @@ def run(data, now):
                  "memo_pending": int(g["block_time"].isna().sum()),
                  "memo_lag_seconds_after_T": {q: float(lag.quantile(p)) for q, p in (("p50", .5), ("p90", .9), ("max", 1.0))} if len(lag) else None,
                  "targets": {}}
-            for t in ("y5", "y6"):
-                o = v.assign(y=v["mint"].map(labels[t])).rename(columns={f"p_{t}": "p", f"b0_{t}": "b0", f"b1_{t}": "b1", f"b1r_{t}": "b1r"})
-                o = o[o["y"].notna()][["mint", "t0", "y", "p", "b0", "b1", "b1r", "active_at_T"]].copy()
+            for t in ("y5", "y6") + tuple(t for t in RT if f"p_{t}" in g and g[f"p_{t}"].notna().any()):
+                o = v.assign(y=v["mint"].map(labels[t])).rename(columns={f"p_{t}": "p", f"b0_{t}": "b0", f"b1_{t}": "b1", f"b1r_{t}": "b1r", f"b1p_{t}": "b1p"})
+                o = o[o["y"].notna()][["mint", "t0", "y", "p", "b0", "b1", "b1r", *(["b1p"] if "b1p" in o else []), "active_at_T"]].copy()
                 o["b0"] = o["b0"].ffill().bfill().fillna(0.0)       # never filled from the outcomes being graded
                 res = {"scored": int(len(o)), "positives": int(o["y"].sum()) if len(o) else 0,
                        "awaiting_outcome": int(len(v) - len(o)), "reliability": reliability(o) if len(o) else []}
@@ -120,7 +123,6 @@ def run(data, now):
             firstp[r["token"]] = (t, r["dex"], r["token_name"], r["token_symbol"])
     fdex = {f["mint"]: firstp.get(f["mint"], (0, "?"))[1] for f in feats}
     livem = {f["mint"] for f in feats if is_live(f["secs_since_last_trade"])}
-    risk = read_all(data / "labels_r", ["mint", "r1", "r1b", "r2", "r3"])
     rmap = {r["mint"]: r for r in risk}
     outcomes = {t: rate(sum(1 for m, y in labels[t].items() if m in livem and y == 1),
                         sum(1 for m, y in labels[t].items() if m in livem and y is not None)) for t in ("y5", "y6")}
@@ -155,6 +157,7 @@ def run(data, now):
         nm = firstp.get(r["mint"], (0, "", None, None))
         return {**{k: r.get(k) for k in ("mint", "t0", "dex", "p_y5", "p_y6", "b0_y5", "b0_y6", "sample", "model_sha", "batch_id",
                                          "batch_file", "batch_sha256", "memo_sig", "block_time")},
+                **{k: r.get(k) for t in RT for k in (f"p_{t}", f"b0_{t}") if r.get(k) is not None},
                 "name": nm[2], "symbol": nm[3],
                 "counted": bool(r.get("block_time") and r["block_time"] <= r["t0"] + D_SEC),
                 "outcome": {"y5": labels["y5"].get(r["mint"]), "y6": labels["y6"].get(r["mint"]), "y3": y3.get(r["mint"]),

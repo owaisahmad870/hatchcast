@@ -53,6 +53,15 @@
 <h2>Themes</h2>
 <p>A theme is a word in token names. It is surging when its launches in the last 24 hours run at twice its own rate over the three days before, or more. No language model is involved.</p>
 
+<h2>Survivors and the 7-day check</h2>
+<p>Survivors are counted calls whose token was still trading 6 hours after launch, by the same rule as every other outcome. Whether a token is still trading 7 days after launch is measured for a fixed 2% sample of live launches (the window from day 6 to day 7), as pre-registered. It is shown, never forecast.</p>
+
+<h2>Market snapshot</h2>
+<p>Price, FDV (price times total supply), the top pool's 1-hour and 24-hour price change, 24-hour volume and the token image come from GeckoTerminal through the CoinGecko API, refreshed every few minutes for the tokens listed on this site. They are a display only: no forecast, outcome or score reads them. A change is left blank when the pool is younger than its window, and pool reserves are never shown, because dead bonding curves report reserves they do not hold.</p>
+
+<h2>Price odds</h2>
+<p>Doubling within 2 hours and halving within 2 hours are measured for every live launch. They become forecasts only in a frozen model version that passes the same pre-registered bar as the survival forecast, judged also against a baseline that already knows the price path up to minute 15. Until then they are shown as measured rates.</p>
+
 <h2>Things we found and had to handle</h2>
 <ul>
 <li>Most tokens are over within minutes. Our first targets, graduating after 45 minutes and still trading at 24 hours, happened 0.5% and 0.25% of the time: too rare to test a model. The targets were changed, by memo, before any of the new outcomes were measured.</li>
