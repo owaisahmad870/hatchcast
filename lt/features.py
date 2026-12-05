@@ -188,7 +188,8 @@ def sync(data, priv, now):
     idx = {x["mint"]: x for x in read_all(data / "trades_index", ["mint", "t0", "pool", "dex", "n_trades"])}
     need_f = set(idx) - {x["mint"] for x in read_all(data / "features_T", ["mint"])}
     need_b = set(idx) - {x["mint"] for x in read_all(priv / "buyers_done", ["mint"])}
-    todo = need_f | need_b
+    need_c = set(idx) - {x["mint"] for x in read_all(priv / "creators", ["mint"])}     # launch wallets (creators.py)
+    todo = need_f | need_b | need_c
     if not todo:
         return 0
     by = collections.defaultdict(list)
@@ -198,7 +199,8 @@ def sync(data, priv, now):
             t = pq.read_table(f)
             for row in t.filter(pc.is_in(t.column("mint"), value_set=want)).to_pylist():
                 by[row["mint"]].append(row)
-    rows, lw, buy, done = [], [], [], []
+    from .creators import launch_row
+    rows, lw, buy, done, cr = [], [], [], [], []
     for m in sorted(todo):
         x = idx[m]
         if m not in by and x["n_trades"]:
@@ -209,10 +211,13 @@ def sync(data, priv, now):
         if m in need_b:
             buy += buyers(m, x["t0"], by.get(m, []))
             done.append({"mint": m})               # tokens with no buyer still count as done
+        if m in need_c:
+            cr.append(launch_row(m, x["t0"], by.get(m, [])))
     write_rows(rows, data / "features_T", now)
     write_rows(lw, priv / "launch_w", now)
     write_rows(buy, priv / "buyers", now)
     write_rows(done, priv / "buyers_done", now)
+    write_rows(cr, priv / "creators", now)
     return len(rows)
 
 

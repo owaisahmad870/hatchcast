@@ -57,6 +57,17 @@
 <h2>Survivors and the 7-day check</h2>
 <p>Survivors are counted calls whose token was still trading 6 hours after launch, by the same rule as every other outcome. Whether a token is still trading 7 days after launch is measured for a fixed 2% sample of live launches (the window from day 6 to day 7), as pre-registered. It is shown, never forecast.</p>
 
+<h2>Launch wallet warnings</h2>
+<p>For every sampled launch we record how its first wallets traded in the first 15 minutes. The launch wallet is the wallet that sent the first trade; on 29 pump.fun launches checked, it was the creator's wallet in 26. Five warnings, with thresholds frozen on Solana before any result was computed:</p>
+<ul>
+<li>the launch wallet bought half or more of all tokens bought in the first 15 minutes;</li>
+<li>the launch wallet sold at least 90% of what it bought, within those 15 minutes;</li>
+<li>the top five buying wallets made 80% or more of the buying;</li>
+<li>the launch wallet opened 3 or more earlier launches in our sample;</li>
+<li>the wallet that first funded the launch wallet also funded the launch wallets of 2 or more earlier sampled launches. Funders are found from public Solana data. A high-volume wallet (1,000 transactions or more), such as an exchange, is never treated as a link, and coverage is published.</li>
+</ul>
+<p>Each warning shows how often launches carrying it were still trading two hours later, once 30 launches carry it. These describe trading patterns, not people: no wallet address is ever shown, and no token is called a rug or a scam. They are not model inputs.</p>
+
 <h2>Market snapshot</h2>
 <p>Price, FDV (price times total supply), the top pool's 1-hour and 24-hour price change, 24-hour volume and the token image come from GeckoTerminal through the CoinGecko API, refreshed every few minutes for the tokens listed on this site. They are a display only: no forecast, outcome or score reads them. A change is left blank when the pool is younger than its window, and pool reserves are never shown, because dead bonding curves report reserves they do not hold.</p>
 

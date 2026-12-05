@@ -310,6 +310,12 @@ def main():
         print("market: refreshed %d, listed %d" % market.run(data, now, budget_ok=not capped))
     except Exception as e:
         print("market job failed:", repr(e)[:300])
+    try:                                          # after the memo and everything else: public RPC trouble must cost nothing
+        from . import creators
+        lv = json.loads((data / "live.json").read_text(encoding="utf-8")).get("forecasts", []) if (data / "live.json").exists() else []
+        print("launch wallets: funder lookups %d, flag rows %d" % creators.run(data, priv, now, [f["mint"] for f in lv]))
+    except Exception as e:
+        print("launch-wallet job failed:", repr(e)[:300])
 
     write_rows([{**c, "params": json.dumps(c["params"], sort_keys=True)} for c in cg.CALLS if c["path"] != "/key"],
                data / "receipts", now)

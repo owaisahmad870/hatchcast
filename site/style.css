@@ -334,3 +334,5 @@ footer a { color: var(--ink-2); }
 .side nav.sub a { padding: 6px 10px; font-size: var(--t-s); color: var(--muted); }
 .side nav.sub + .live { margin-top: 0; }
 @media (max-width: 60rem) { .side nav.sub { display: none; } .side.open nav.sub { display: flex; margin-top: 8px; } }
+.tag.warn { background: var(--down-soft); color: var(--down); }
+.tok .sub .tag { margin-left: 4px; }

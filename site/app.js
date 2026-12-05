@@ -71,8 +71,17 @@ const ICON = {
 const acts = (f, full) => `<div class="acts">${f.dex === "pump-fun" ? `<a class="act pump" href="https://pump.fun/coin/${encodeURIComponent(f.mint)}" target="_blank" rel="noopener" title="Open ${esc(f.symbol || "this token")} on pump.fun"><img src="${LOGO["pump-fun"]}" alt=""><span class="lbl">pump.fun</span></a>` : ""}
   <a class="act" href="https://www.geckoterminal.com/solana/tokens/${encodeURIComponent(f.mint)}" target="_blank" rel="noopener" title="Price chart on GeckoTerminal">${ICON.chart}<span class="lbl">${full ? "GeckoTerminal" : "Chart"}</span></a>
   ${f.memo_sig ? `<a class="act" href="https://solscan.io/tx/${encodeURIComponent(f.memo_sig)}" target="_blank" rel="noopener" title="This forecast's memo on Solana, written before the outcome" aria-label="Forecast memo on Solana">${ICON.proof}${full ? "Memo on Solana" : ""}</a>` : ""}</div>`;
+// Launch-wallet warnings (prereg/creator_flags_v1.md): facts about the first 15 minutes, never about a person.
+const FLAG = {
+  f1_launch_heavy: (g) => `Launch wallet bought ${g.launch_share != null ? pct(g.launch_share, 0) : "half or more"} of early buying`,
+  f2_launch_sold_out: () => "Launch wallet sold out within 15 minutes",
+  f3_concentrated: () => "Top 5 wallets made 80%+ of buying",
+  f4_repeat_launcher: (g) => `Launch wallet opened ${g.prior_launches} earlier launches in our sample`,
+  f5_shared_funder: (g) => `Funded by the same wallet as ${g.funder_prior_launches} earlier sampled launches` };
+const raised = (g) => g ? Object.keys(FLAG).filter((k) => g[k]) : [];
+const warnTag = (f) => { const r = raised(f.flags); return r.length ? `<span class="tag warn" title="${esc(r.map((k) => FLAG[k](f.flags)).join("; "))}">${r.length} warning${r.length > 1 ? "s" : ""}</span>` : ""; };
 const tokCell = (f) => `<div class="tok">${avatar(f)}<div class="nm"><div><a href="t.html?mint=${encodeURIComponent(f.mint)}">${esc(f.name || short(f.mint))}</a>${f.symbol ? `<span class="sym">${esc(f.symbol)}</span>` : ""}</div>
-  <div class="sub" title="${pad(f.dex)}">${padIcon(f.dex)}<span class="hide-s">${pad(f.dex)} ·</span> ${ago(f.t0)}</div></div></div>`;
+  <div class="sub" title="${pad(f.dex)}">${padIcon(f.dex)}<span class="hide-s">${pad(f.dex)} ·</span> ${ago(f.t0)} ${warnTag(f)}</div></div></div>`;
 const odds = (p, typical) => `<div class="odds"><div class="track" role="img" aria-label="chance ${pct(p)}, typical ${pct(typical)}" title="our forecast ${pct(p)}; typical for this launchpad ${pct(typical)}"><div class="fill" style="width:${w(p || 0)}%"></div>${typical != null ? `<div class="tick" style="left:calc(${w(typical)}% - 1px)"></div>` : ""}</div><strong${typical && p / typical >= 3 ? ' class="hi"' : ""}>${pct(p)}</strong></div>`;
 const mult = (p, b) => { if (!b || p == null) return `<span class="mult">–</span>`; const m = p / b; return `<span class="mult${m >= 3 ? " hi" : ""}" title="our forecast divided by the launchpad's typical rate">${m >= 10 ? Math.round(m) : m.toFixed(1)}×</span>`; };
 // Status of the 2-hour call: open (outcome pending) with the time left, or what happened.
@@ -543,6 +552,15 @@ const pages = {
         <div><span>FDV</span><strong>${usd(m.fdv)}</strong><small>price × total supply</small></div>
         <div><span>Change, 1 h</span><strong>${chg(m.chg_h1)}</strong><small>24 h: ${chg(m.chg_h24)} (top pool)</small></div>
         <div><span>Volume, 24 h</span><strong>${usd(m.vol_h24)}</strong></div></div>`, "", `<span>A market snapshot, not our forecast. Not financial advice.</span>`)}</div>` : ""; })()}
+      ${(() => { const g = f.flags, tr = ((card.facts || {}).creator_flags || {}).track || {};
+        if (!g) return `<div class="section">${panel("Launch wallet check", "first 15 minutes", `<p class="empty">Not computed yet for this launch.</p>`)}</div>`;
+        const fs = { busy_wallet: "not linked: the launch wallet is a high-volume wallet", busy_funder: "not linked: funded by a high-volume wallet (an exchange or service)",
+                     none: "no funder found", pending: "funder lookup pending", found: "funder found", no_wallet: "no trades in the first 15 minutes" }[g.funder_status] || g.funder_status;
+        const rows = Object.keys(FLAG).map((k) => { const t = tr[k], on = g[k];
+          return `<tr><td>${on ? `<span class="tag warn">Warning</span>` : `<span class="tag">Clear</span>`}</td><td>${on ? FLAG[k](g) : { f1_launch_heavy: "Launch wallet bought under half of early buying", f2_launch_sold_out: "Launch wallet did not sell out in 15 minutes", f3_concentrated: "Buying spread beyond 5 wallets", f4_repeat_launcher: `Launch wallet opened ${g.prior_launches} earlier launches in our sample`, f5_shared_funder: g.funder_status === "found" ? `Funder linked to ${g.funder_prior_launches} earlier sampled launches` : fs[0].toUpperCase() + fs.slice(1) }[k]}</td>
+            <td class="r small muted">${t && t.shown ? `with this warning ${pct(t.with.rate, 1)} still trading at 2 h (${t.with.k} of ${t.with.n}); without ${pct(t.without.rate, 1)}` : "track record shown once 30 launches carry it"}</td></tr>`; }).join("");
+        return `<div class="section">${panel("Launch wallet check", "how the first wallets traded in the first 15 minutes", `<div class="scroll"><table class="tt"><tbody>${rows}</tbody></table></div>`, "",
+          `<span>The launch wallet sent the first trade; it was the creator in 26 of 29 launches checked. Facts about trading, not about any person. Rules frozen on Solana before use.</span><a href="method.html">How it works${ICON.next}</a>`)}</div>`; })()}
       ${f.p_r2 != null ? `<div class="section">${panel("Price odds", "our chance at minute 15", `<div class="panel-b">${barlist([row("Doubles within 2 h", f.p_r2, f.b0_r2), row("Halves within 2 h", f.p_r1, f.b0_r1)], 1)}</div>`)}</div>` : ""}
       <div class="section">${panel("Proof", `batch ${esc(f.batch_id)}`, `<div class="panel-b"><p class="small">Hash <span class="mono">${esc(f.batch_sha256 || "")}</span><br>${f.block_time ? "Memo landed " + utc(f.block_time) + ", " : ""}${tx(f.memo_sig)}</p>${verifyBtn(f)}</div>`)}</div>`;
   },

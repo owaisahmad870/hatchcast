@@ -3,12 +3,13 @@
 A forecast counts only if its batch memo's blockTime is at or before D = t0 + 45 min (prereg/labels_v1.md section 10
 as amended). Everything else is counted and shown, never scored. Output: data/scorecard.json.
 """
-import datetime as dt, importlib.util, json, math, pathlib
+import collections, datetime as dt, importlib.util, json, math, pathlib
 import numpy as np, pandas as pd
 from .capture import LAUNCHPADS, T_SEC, in_sample, read_all, ts
 from .labels import is_live
 from .predict import D_SEC, batches
 RT = ("r1", "r1b", "r2", "r3")
+FLAGS = ("f1_launch_heavy", "f2_launch_sold_out", "f3_concentrated", "f4_repeat_launcher", "f5_shared_funder")
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BINS = [0, 0.02, 0.05, 0.1, 0.2, 0.4, 1.0]
@@ -140,6 +141,17 @@ def run(data, now):
                      "alive_2h_among_live": rate(sum(labels["y5"][m] for m in lab), len(lab)),
                      **{f"{k}_among_live": rate(sum(rmap[m][k] for m in lv if m in rmap and rmap[m][k] is not None),
                                                 sum(1 for m in lv if m in rmap and rmap[m][k] is not None)) for k in ("r1", "r2", "r3")}})
+    # launch-wallet warnings (prereg/creator_flags_v1.md): how often live launches with each flag were still trading at 2 h
+    from .creators import latest
+    fl = latest(data)
+    lab5 = {m: y for m, y in labels["y5"].items() if m in livem and y is not None and m in fl}
+    track = {}
+    for k in FLAGS:
+        w, wo = [y for m, y in lab5.items() if fl[m][k]], [y for m, y in lab5.items() if not fl[m][k]]
+        track[k] = {"with": rate(sum(w), len(w)), "without": rate(sum(wo), len(wo)), "shown": len(w) >= 30}
+    st = collections.Counter(r["funder_status"] for m, r in fl.items() if m in livem)
+    done = sum(v for k, v in st.items() if k not in ("pending", "no_wallet"))
+    creator_facts = {"track": track, "funder_status_live": dict(st), "funder_found_share": round(st["found"] / done, 4) if done else None}
     hour0 = now_s // H * H                                    # launches per clock hour, last 48 complete hours
     per_hour = [0] * 48
     for t, _, _, _ in firstp.values():
@@ -149,7 +161,8 @@ def run(data, now):
     card["facts"] = {"launches_24h": sum(1 for t, _, _, _ in firstp.values() if t >= now_s - 24 * H),
                      "launches_per_hour": {"first_hour_start": hour0 - 48 * H, "counts": per_hour},
                      "sample_percent": 12, "sample_tokens": len(feats), "alive_at_minute_15": rate(len(livem), len(feats)),
-                     "outcomes_among_live": outcomes, "by_launchpad": sorted(pads, key=lambda p: -p["launches_24h"])}
+                     "outcomes_among_live": outcomes, "by_launchpad": sorted(pads, key=lambda p: -p["launches_24h"]),
+                     "creator_flags": creator_facts}
     (data / "scorecard.json").write_text(json.dumps(card, indent=1, sort_keys=True), newline="\n")
     # ---- feed of recent forecasts for the Live and token pages ----
     rk = {r["mint"]: r for r in risk}
@@ -158,6 +171,7 @@ def run(data, now):
         return {**{k: r.get(k) for k in ("mint", "t0", "dex", "p_y5", "p_y6", "b0_y5", "b0_y6", "sample", "model_sha", "batch_id",
                                          "batch_file", "batch_sha256", "memo_sig", "block_time")},
                 **{k: r.get(k) for t in RT for k in (f"p_{t}", f"b0_{t}") if r.get(k) is not None},
+                "flags": {k: v for k, v in (fl.get(r["mint"]) or {}).items() if k not in ("mint", "t0", "at")} or None,
                 "name": nm[2], "symbol": nm[3],
                 "counted": bool(r.get("block_time") and r["block_time"] <= r["t0"] + D_SEC),
                 "outcome": {"y5": labels["y5"].get(r["mint"]), "y6": labels["y6"].get(r["mint"]), "y3": y3.get(r["mint"]),
