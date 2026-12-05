@@ -45,7 +45,7 @@ def test_snapshots_once_per_token_in_age_window(tmp_path, monkeypatch):
     monkeypatch.setattr(capture, "INFO_P", 100)
     assert snapshots(cohort, tmp_path, now) == (1, 1)
     (s,) = read_all(tmp_path / "snap_T")
-    assert s["mint"] == "due" and 890 <= s["age_s"] <= 100000 and '"fdv_usd"' in s["attrs"]
+    assert s["mint"] == "due" and 890 <= s["age_s"] and '"fdv_usd"' in s["attrs"]   # age_s uses the wall clock: no upper bound
     assert read_all(tmp_path / "info_T")[0]["mint"] == "due"
     assert snapshots(cohort, tmp_path, now + dt.timedelta(seconds=60)) == (0, 0)      # already snapped
     assert len(calls) == 2

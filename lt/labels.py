@@ -2,7 +2,7 @@
 
 Raw measurements are stored; the 0/1 labels and their variants are derived from them (derive_y1, derive_alive),
 so every published label can be recomputed from the public tables.
-Public outputs: data/labels_y1, labels_y2, labels_y4, labels_y5, labels_y6.  Reads private/launch_w.
+Public outputs: data/labels_y1, labels_y2, labels_y3, labels_y4, labels_y5, labels_y6.  Reads private/launch_w.
 """
 import datetime as dt, time
 from . import cg
@@ -14,7 +14,9 @@ SETTLE = 1800          # fetch no earlier than 30 min after the label window end
 MAX_PAGES = 20
 VARIANTS = {"headline": (5, 500.0), "loose": (3, 100.0), "strict": (10, 2000.0)}
 # table -> (window start h, window end h, sample percent, share of the run's label time it may use up to)
-WINDOWS = {"labels_y5": (1, 2, P, 0.45), "labels_y6": (4, 6, P, 0.85), "labels_y2": (20, 24, 2, 0.92)}
+# labels_y3: Y3 alive_7d, the Y2 rule on [t0 + 6 d, t0 + 7 d], 2% sub-sample, LIVE@T only; shown, never forecast
+# (prereg/labels_v1.md section 6, labels_v1_2.md item 6)
+WINDOWS = {"labels_y5": (1, 2, P, 0.45), "labels_y6": (4, 6, P, 0.85), "labels_y2": (20, 24, 2, 0.92), "labels_y3": (144, 168, 2, 0.95)}
 MONITOR_P = 1          # this sub-sample is measured for Y5/Y6 even when not LIVE@T (prereg/labels_v1_2.md item 4)
 
 
@@ -138,7 +140,7 @@ def run(data, priv, now, max_seconds=480):
             if spent() > max_seconds * share:
                 break
             m = r["mint"]
-            monitor = table != "labels_y2" and in_sample(m, MONITOR_P)
+            monitor = table in ("labels_y5", "labels_y6") and in_sample(m, MONITOR_P)
             if (m in have or m not in known or not in_sample(m, pct) or not (m in live or monitor)
                     or now_s < r["t0"] + hi_h * H + SETTLE
                     or (m not in lw and r["n_trades"])):       # launch-block wallets not derived yet: next run

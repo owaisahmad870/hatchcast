@@ -109,6 +109,31 @@ def test_run_labels_only_live_tokens_and_the_monitor_sample(tmp_path, monkeypatc
     assert labels.run(data, priv, now)["labels_y5"] == 0                             # never measured twice
 
 
+def test_y3_seven_day_window_on_the_two_percent_live_sample(tmp_path, monkeypatch):
+    from lt.capture import in_sample
+    names = [f"tok{i}" for i in range(5000)]
+    two = next(m for m in names if in_sample(m, 2) and not in_sample(m, 1))
+    twelve = next(m for m in names if in_sample(m, 12) and not in_sample(m, 2))
+    silent2 = next(m for m in names if in_sample(m, 2) and not in_sample(m, 1) and m != two)
+    now = dt.datetime(2026, 12, 12, 12, tzinfo=dt.timezone.utc)
+    t0 = int(now.timestamp()) - 7 * 24 * H - 3600                      # the 6-to-7-day window closed an hour ago
+    data, priv = tmp_path / "data", tmp_path / "private"
+    toks = {two: 10, twelve: 10, silent2: 800}
+    for folder, rows in ((data / "trades_index" / "d", [{"mint": m, "t0": t0, "pool": "P" + m, "n_trades": 5} for m in toks]),
+                         (data / "features_T" / "d", [{"mint": m, "t0": t0, "price_T": 1.0, "secs_since_last_trade": s} for m, s in toks.items()]),
+                         (priv / "launch_w" / "d", [{"mint": m, "wallets": ["dev"]} for m in toks])):
+        folder.mkdir(parents=True)
+        pq.write_table(pa.Table.from_pylist(rows), folder / "a.parquet")
+    seen = []
+    fake = lambda path: {"data": {"attributes": {"ohlcv_list": []}}} if "ohlcv" in path else {"data": [], "meta": {}}
+    monkeypatch.setattr(labels.cg, "get", lambda path, params=None: (seen.append((path, params)) or fake(path), {}))
+    labels.run(data, priv, now)
+    y3 = read_all(data / "labels_y3")
+    assert [r["mint"] for r in y3] == [two] and y3[0]["y"] == 0                     # read to the end, thresholds unmet
+    w = [p for path, p in seen if two in path and p and p.get("from") == t0 + 144 * H]
+    assert w and w[0]["to"] == t0 + 168 * H
+
+
 def test_price_risk_outcomes_from_minute_closes():
     from lt.labels import measure_risk
     T0, T = 0, 900

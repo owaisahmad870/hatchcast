@@ -41,6 +41,7 @@ def run(data, now):
     data, tr = pathlib.Path(data), harness()
     now_s = int(now.timestamp())
     labels = {t: {r["mint"]: r["y"] for r in read_all(data / f"labels_{t}", ["mint", "y"])} for t in ("y5", "y6")}
+    y3 = {r["mint"]: r["y"] for r in read_all(data / "labels_y3", ["mint", "y"])}     # 7-day survival, 2% sub-sample, shown only
     card = {"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "deadline_seconds_after_launch": D_SEC, "models": {}, "batch_hash_mismatches": 0}
     # typical minutes between pipeline updates (median gap of the last runs), so the site can say when the next is due
     cf = data / "credits.csv"
@@ -123,6 +124,7 @@ def run(data, now):
     rmap = {r["mint"]: r for r in risk}
     outcomes = {t: rate(sum(1 for m, y in labels[t].items() if m in livem and y == 1),
                         sum(1 for m, y in labels[t].items() if m in livem and y is not None)) for t in ("y5", "y6")}
+    outcomes["y3"] = rate(sum(1 for m, y in y3.items() if m in livem and y == 1), sum(1 for m, y in y3.items() if m in livem and y is not None))
     for k in ("r1", "r1b", "r2", "r3"):
         v = [r[k] for r in risk if r[k] is not None]
         outcomes[k] = rate(sum(v), len(v))
@@ -149,15 +151,19 @@ def run(data, now):
     (data / "scorecard.json").write_text(json.dumps(card, indent=1, sort_keys=True), newline="\n")
     # ---- feed of recent forecasts for the Live and token pages ----
     rk = {r["mint"]: r for r in risk}
-    feed = []
-    for r in sorted(rows, key=lambda r: -r["t0"])[:300]:
+    def entry(r):
         nm = firstp.get(r["mint"], (0, "", None, None))
-        feed.append({**{k: r.get(k) for k in ("mint", "t0", "dex", "p_y5", "p_y6", "b0_y5", "b0_y6", "sample", "model_sha", "batch_id",
-                                              "batch_file", "batch_sha256", "memo_sig", "block_time")},
-                     "name": nm[2], "symbol": nm[3],
-                     "counted": bool(r.get("block_time") and r["block_time"] <= r["t0"] + D_SEC),
-                     "outcome": {"y5": labels["y5"].get(r["mint"]), "y6": labels["y6"].get(r["mint"]),
-                                 **{k: (rk.get(r["mint"]) or {}).get(k) for k in ("r1", "r1b", "r2", "r3")}}})
-    (data / "live.json").write_text(json.dumps({"updated": card["updated"], "forecasts": feed}, sort_keys=True, ensure_ascii=False),
+        return {**{k: r.get(k) for k in ("mint", "t0", "dex", "p_y5", "p_y6", "b0_y5", "b0_y6", "sample", "model_sha", "batch_id",
+                                         "batch_file", "batch_sha256", "memo_sig", "block_time")},
+                "name": nm[2], "symbol": nm[3],
+                "counted": bool(r.get("block_time") and r["block_time"] <= r["t0"] + D_SEC),
+                "outcome": {"y5": labels["y5"].get(r["mint"]), "y6": labels["y6"].get(r["mint"]), "y3": y3.get(r["mint"]),
+                            **{k: (rk.get(r["mint"]) or {}).get(k) for k in ("r1", "r1b", "r2", "r3")}}}
+    newest = sorted(rows, key=lambda r: -r["t0"])
+    feed = [entry(r) for r in newest[:300]]
+    # every counted call of the active model whose token was still trading at 6 hours (or 7 days), newest first
+    survivors = [entry(r) for r in newest if r["mint"] in counted
+                 and (labels["y6"].get(r["mint"]) == 1 or y3.get(r["mint"]) == 1)][:100]
+    (data / "live.json").write_text(json.dumps({"updated": card["updated"], "forecasts": feed, "survivors": survivors}, sort_keys=True, ensure_ascii=False),
                                     encoding="utf-8", newline="\n")
     return card

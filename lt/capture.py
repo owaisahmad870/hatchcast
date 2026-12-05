@@ -305,6 +305,11 @@ def main():
         print("pulse events (24 h):", len(ev))
     except Exception as e:
         print("pulse job failed:", repr(e)[:300])
+    try:                                          # display only; a failure here must never touch the run
+        from . import market
+        print("market: refreshed %d, listed %d" % market.run(data, now, budget_ok=not capped))
+    except Exception as e:
+        print("market job failed:", repr(e)[:300])
 
     write_rows([{**c, "params": json.dumps(c["params"], sort_keys=True)} for c in cg.CALLS if c["path"] != "/key"],
                data / "receipts", now)
