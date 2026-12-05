@@ -83,6 +83,16 @@ const FLAG = {
 let TRACK = {};
 const telling = (k) => { const t = TRACK[k]; return !!(t && t.shown && t.with.ci95 && t.without.ci95 && t.with.ci95[1] < t.without.ci95[0]); };
 const raised = (g) => g ? Object.keys(FLAG).filter((k) => g[k]) : [];
+// Narratives: the share of a word's sampled launches (24 h, at least 30) carrying each warning, tagged only where the
+// share's 95% range lies wholly above the share across all launches, and only for warnings with a measured effect.
+const SHORT = { f1_launch_heavy: "launch wallet bought half or more early", f2_launch_sold_out: "launch wallet sold out in 15 min",
+  f3_concentrated: "top 5 wallets made 80%+ of buying", f4_repeat_launcher: "repeat launch wallet", f5_shared_funder: "shared funder" };
+let THEMES = {}, WARN_BASE = null;
+const setThemes = (t) => { THEMES = {}; WARN_BASE = (t && t.warnings_all_launches) || null;
+  ((t && t.surging) || []).concat((t && t.biggest) || []).forEach((x) => { if (!THEMES[x.theme]) THEMES[x.theme] = x; }); };
+const themeWarn = (x) => { const w = x && x.warnings; if (!w || !WARN_BASE) return [];
+  return Object.keys(SHORT).filter((k) => telling(k) && w[k] && w[k].ci95 && WARN_BASE[k] && WARN_BASE[k].rate != null && w[k].ci95[0] > WARN_BASE[k].rate); };
+const themeTagsWarn = (x) => themeWarn(x).map((k) => `<span class="tag warn" title="All launches: ${pct(WARN_BASE[k].rate, 0)}. Based on ${x.warnings.n} sampled launches in 24 h.">${pct(x.warnings[k].rate, 0)} of launches: ${SHORT[k]}</span>`).join(" ");
 const warnTag = (f) => { const r = raised(f.flags).filter(telling); return r.length ? `<span class="tag warn" title="${esc(r.map((k) => FLAG[k](f.flags)).join("; "))}">${r.length} warning${r.length > 1 ? "s" : ""}</span>` : ""; };
 const tokCell = (f) => `<div class="tok">${avatar(f)}<div class="nm"><div><a href="t.html?mint=${encodeURIComponent(f.mint)}">${esc(f.name || short(f.mint))}</a>${f.symbol ? `<span class="sym">${esc(f.symbol)}</span>` : ""}</div>
   <div class="sub" title="${pad(f.dex)}">${padIcon(f.dex)}<span class="hide-s">${pad(f.dex)} ·</span> ${ago(f.t0)} ${warnTag(f)}</div></div></div>`;
@@ -323,6 +333,7 @@ function message(e) {
     head = `Narrative surging: <strong>${esc(e.theme)}</strong>`;
     body = `${e.usual < 1 ? "A word almost never used before." : "Usually " + int(e.usual) + " launches a day."} For example ${e.examples.map(esc).join(", ")}.`;
     fig = `<strong class="fig">${int(e.launches_24h)}</strong><small>launches, 24 h</small>`;
+    const tw = themeTagsWarn(THEMES[e.theme]); if (tw) body += `<div class="msg-warn">${tw}</div>`;
   } else if (e.kind === "copycat") {
     left = `<span class="mark" aria-hidden="true">${MARK.copycat}</span>`;
     head = `Copycat name: <strong>${esc(e.name)}</strong>`;
@@ -407,7 +418,7 @@ const pages = {
     const surging = themes ? themes.surging.slice(0, 6) : [];
     const nar = surging.length ? `<ul class="nar">${surging.map((t) => `<li><div class="w"><span>${esc(t.theme)}</span><span class="tag state-${esc(t.state)}">${esc(t.state)}</span></div>
         <div class="x">${t.launches_prior_72h ? Math.round(t.lift_vs_own_history) + "×" : "new"}<div class="n">${int(t.launches_24h)} launches</div></div>
-        <div class="ex">${esc(t.examples.slice(0, 3).join(" · "))}</div></li>`).join("")}</ul>` : `<p class="empty">No word is running at twice its usual rate right now.</p>`;
+        <div class="ex">${esc(t.examples.slice(0, 3).join(" · "))}</div>${themeWarn(t).length ? `<div class="ex">${themeTagsWarn(t)}</div>` : ""}</li>`).join("")}</ul>` : `<p class="empty">No word is running at twice its usual rate right now.</p>`;
     const pads = f.by_launchpad.slice(0, 6);
     const padTable = `<div class="scroll"><table class="tt"><thead><tr><th>Launchpad</th><th class="r">24 h</th><th class="r">At 15 min</th><th class="r">Then 2 h</th></tr></thead><tbody>${pads.map((p) =>
       `<tr><td><span class="tok">${padIcon(p.launchpad)}${pad(p.launchpad)}</span></td><td class="r">${int(p.launches_24h)}</td><td class="r">${pct(p.alive_at_minute_15.rate, 1)}</td>
@@ -442,10 +453,11 @@ const pages = {
     };
     drawHot();
     all.concat(live.survivors || []).forEach((f) => { if (f.flags) FLAGS[f.mint] = f.flags; });
+    setThemes(themes);
     if (feed) pulse(feed, $("#pulse-mini"), { w: 2, compact: true, limit: 6 }); else $("#pulse-mini").remove();
   },
   async pulse() {
-    const [card, feed, live] = await Promise.all([get("scorecard.json"), get("feed.json"), get("live.json").catch(() => ({ forecasts: [] })), loadMarket()]);
+    const [card, feed, live] = await Promise.all([get("scorecard.json"), get("feed.json"), get("live.json").catch(() => ({ forecasts: [] })), loadMarket(), get("themes.json").then(setThemes).catch(() => null)]);
     shell("pulse", isSample(card), feed.updated, card);
     live.forecasts.concat(live.survivors || []).forEach((f) => { if (f.flags) FLAGS[f.mint] = f.flags; });
     $("#main").innerHTML = `<div class="page-h"><div><h1>Pulse</h1><p class="lede">Everything that just happened, newest first: our new calls, which launches kept trading, surging narratives and copycat names. Tap a number to filter.</p></div></div>
@@ -522,7 +534,8 @@ const pages = {
   async themes() {
     const [card, t] = await Promise.all([get("scorecard.json"), get("themes.json")]);
     shell("themes", false, t.updated, card);
-    const surge = (list) => barlist(list.map((x) => ({ name: `<strong>${esc(x.theme)}</strong> <span class="tag state-${esc(x.state)}">${esc(x.state)}</span>`, sub: esc(x.examples.slice(0, 2).join(", ")),
+    setThemes(t);
+    const surge = (list) => barlist(list.map((x) => ({ name: `<strong>${esc(x.theme)}</strong> <span class="tag state-${esc(x.state)}">${esc(x.state)}</span>`, sub: esc(x.examples.slice(0, 2).join(", ")) + (themeWarn(x).length ? `<br>${themeTagsWarn(x)}` : ""),
       v: x.launches_24h, tick: x.launches_prior_72h / 3, text: int(x.launches_24h), small: x.launches_prior_72h ? `usually ${int(x.launches_prior_72h / 3)} a day` : "new word",
       tip: `${int(x.launches_24h)} launches in 24 h; ${int(x.launches_prior_72h / 3)} a day over the 3 days before; ${int(x.launches_1h)} in the last hour` })), Math.max(...list.map((x) => x.launches_24h), 1), true);
     const tp = t.surging.concat(t.biggest).filter((x, i, arr) => x.alive_2h.of_live_labelled >= 20 && arr.findIndex((y) => y.theme === x.theme) === i).slice(0, 12);

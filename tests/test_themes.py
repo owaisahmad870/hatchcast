@@ -33,3 +33,19 @@ def test_surging_theme_is_found_and_steady_one_is_not():
     assert (m["sample_tokens"], m["alive_at_minute_15"]) == (40, 20) and m["alive_2h"]["of_live_labelled"] == 20
     assert m["alive_2h"]["survived"] == sum(y5.values()) and doc["launches_24h"] == 48 + 40
     assert doc["biggest"][0]["theme"] in ("dog", "thing") and doc["copycats_last_hour"][0] == {"name": "moonpig mania", "launches": 11}
+
+
+def test_narrative_warning_shares_need_30_sampled_launches():
+    L, i = [], 0
+    for k in range(40):
+        L.append(launch(i, k / 10, "Moonpig Mania")); i += 1
+    for k in range(10):
+        L.append(launch(i, k / 10, "Tiny Frog")); i += 1
+    F = ("f1_launch_heavy", "f2_launch_sold_out", "f3_concentrated", "f4_repeat_launcher", "f5_shared_funder")
+    flags = {f"t{j}": {**{k: False for k in F}, "f3_concentrated": j % 4 == 0} for j in range(i)}
+    doc = build(L, [], {}, NOW, min_24h=5, flags=flags)
+    t = {x["theme"]: x for x in doc["biggest"]}
+    m = t.get("moonpig") or t["mania"]
+    assert m["warnings"]["n"] == 40 and m["warnings"]["f3_concentrated"]["k"] == 10
+    assert "warnings" not in (t.get("tiny") or t["frog"])                       # 10 sampled launches: too few to publish
+    assert doc["warnings_all_launches"]["n"] == 50 and "warnings" not in str(build(L, [], {}, NOW, min_24h=5)["biggest"])

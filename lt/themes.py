@@ -35,7 +35,21 @@ def wilson(k, n, z=1.96):
     return [round((c - h) / d, 4), round((c + h) / d, 4)]
 
 
-def build(launches, feats, y5, now_s, min_24h=15, top=30):
+FLAGS = ("f1_launch_heavy", "f2_launch_sold_out", "f3_concentrated", "f4_repeat_launcher", "f5_shared_funder")
+MIN_WARN_N = 30            # a narrative's warning shares are published only with this many sampled launches in 24 h
+
+
+def warn_share(mints, flags):
+    """Share of sampled launches carrying each launch-wallet warning (prereg/creator_flags_v1.md)."""
+    rows = [flags[m] for m in mints if m in flags]
+    out = {"n": len(rows)}
+    for k in FLAGS:
+        c = sum(bool(r[k]) for r in rows)
+        out[k] = {"k": c, "rate": round(c / len(rows), 4) if rows else None, "ci95": wilson(c, len(rows))}
+    return out
+
+
+def build(launches, feats, y5, now_s, min_24h=15, top=30, flags=None):
     """launches: rows with token, dex, pool_created_at, token_name, token_symbol. Returns the themes document."""
     first = {}
     for r in launches:
@@ -69,7 +83,8 @@ def build(launches, feats, y5, now_s, min_24h=15, top=30):
                      "state": state, "share_of_launches_24h": round(c24 / n24, 5) if n24 else None,
                      "examples": [n for n, _ in names.most_common(5)],
                      "sample_tokens": len(sample), "alive_at_minute_15": sum(live[m] for m in sample),
-                     "alive_2h": {"survived": int(k), "of_live_labelled": len(lab), "ci95": wilson(k, len(lab))}, "_m": mints})
+                     "alive_2h": {"survived": int(k), "of_live_labelled": len(lab), "ci95": wilson(k, len(lab))}, "_m": mints,
+                     **({"warnings": warn_share(mints, flags)} if flags and sum(m in flags for m in mints) >= MIN_WARN_N else {})})
 
     def dedupe(rows):                                          # drop a theme whose launches mostly belong to a stronger one
         kept = []
@@ -80,18 +95,21 @@ def build(launches, feats, y5, now_s, min_24h=15, top=30):
     surging = dedupe(sorted((c for c in cand if c["lift_vs_own_history"] >= 2), key=lambda c: (-c["z"], c["theme"])))
     biggest = dedupe(sorted(cand, key=lambda c: (-c["launches_24h"], c["theme"])))
     hour = collections.Counter(unicodedata.normalize("NFKC", n).strip().lower() for t, n, _ in first.values() if now_s - H <= t and n.strip())
+    recent = {m for m, (t, _, _) in first.items() if now_s - 24 * H <= t}
     return {"launches_24h": n24, "window_hours": 96, "surging": surging, "biggest": biggest,
+            **({"warnings_all_launches": warn_share(recent, flags)} if flags else {}),
             "copycats_last_hour": [{"name": n, "launches": c} for n, c in hour.most_common(10) if c >= 5],
             "note": "A theme is a word from token names. Surging = last 24 h at least 2x its own rate over the prior 72 h. "
                     "Survival figures come from the 12% sample and only from tokens still trading at minute 15."}
 
 
 def run(data, now):
+    from .creators import latest
     data = pathlib.Path(data)
     now_s = int(now.timestamp())
     doc = build(read_all(data / "launches", ["token", "dex", "pool_created_at", "token_name", "token_symbol"]),
                 read_all(data / "features_T", ["mint", "secs_since_last_trade"]),
-                {r["mint"]: r["y"] for r in read_all(data / "labels_y5", ["mint", "y"])}, now_s)
+                {r["mint"]: r["y"] for r in read_all(data / "labels_y5", ["mint", "y"])}, now_s, flags=latest(data))
     doc["updated"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     (data / "themes.json").write_text(json.dumps(doc, indent=1, sort_keys=True, ensure_ascii=False), encoding="utf-8", newline="\n")
     return doc
