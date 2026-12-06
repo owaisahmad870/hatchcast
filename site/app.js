@@ -144,6 +144,7 @@ const prepSort = () => document.querySelectorAll("#main table").forEach((t) => {
   t.querySelectorAll("thead th:not(.nosort)").forEach((th) => { th.tabIndex = 0; if (!th.hasAttribute("aria-sort")) th.setAttribute("aria-sort", "none"); });
   if (SORTED[k]) sortBy(t, ...SORTED[k]); });
 new MutationObserver(() => prepSort()).observe(document.getElementById("main"), { childList: true, subtree: true });
+let SURV_ALL = false;   // the reader opened the full survivors list: keep it open across live redraws
 const panel = (title, sub, body, tools, foot, id) => `<section class="panel"${id ? ` id="${id}"` : ""}><div class="panel-h"><h2>${title}${sub ? ` <small>${sub}</small>` : ""}</h2>${tools || ""}</div>${body}${foot ? `<div class="panel-f">${foot}</div>` : ""}</section>`;
 
 // Top strip: the market in one line, on every page.
@@ -432,7 +433,7 @@ const pages = {
         <div class="stack">
           ${panel("Hot now", `${open.length} open calls, ranked by our chance they are still trading at 2 h. Each call is on Solana before its outcome.`, `<div id="hot"></div>`, `<div class="tools"><div id="sort"></div><a class="btn small sep" href="live.html">All launches${ICON.next}</a></div>`, `<span>${DEF}</span><a href="live.html">All ${all.length} recent calls${ICON.next}</a>`)}
           ${panel("Just resolved", "what happened 2 hours after launch", tokenTable(resolved.slice(0, 8), { mult: false, six: false, empty: "No call has reached its 2-hour mark yet." }), "", `<span>${record}</span><a href="scorecard.html">Full scorecard${ICON.next}</a>`)}
-          ${panel("Survivors", "our calls still trading 6 hours after launch", (live.survivors || []).length ? survivorTable(live.survivors.slice(0, 10)) : `<p class="empty">No call has reached 6 hours still trading yet. Survivors appear here as they are measured.</p>`, "",
+          ${panel("Survivors", "our calls still trading 6 hours after launch", (live.survivors || []).length ? `<div id="surv"${SURV_ALL ? ' class="tall"' : ""}>${survivorTable(SURV_ALL ? live.survivors : live.survivors.slice(0, 10))}</div>${!SURV_ALL && live.survivors.length > 10 ? `<button class="more btn-more" type="button" id="surv-all">Show all ${live.survivors.length} survivors${ICON.next}</button>` : ""}` : `<p class="empty">No call has reached 6 hours still trading yet. Survivors appear here as they are measured.</p>`, "",
             `<span>${o.y3 && o.y3.n ? `7 days on: <strong>${o.y3.k} of ${o.y3.n}</strong> live launches still trading (2% sample).` : "7-day survival is measured for a 2% sample once launches are a week old."} ${DEF}</span>`)}
         </div>
         <div class="stack">
@@ -454,7 +455,9 @@ const pages = {
     drawHot();
     all.concat(live.survivors || []).forEach((f) => { if (f.flags) FLAGS[f.mint] = f.flags; });
     setThemes(themes);
-    if (feed) pulse(feed, $("#pulse-mini"), { w: 2, compact: true, limit: 6 }); else $("#pulse-mini").remove();
+    if (feed) pulse(feed, $("#pulse-mini"), { w: 2, compact: true, limit: 6 });
+    const sb = $("#surv-all");          // every survivor, in a scrolling table, sortable like the rest; 7-day results appear as they mature
+    if (sb) sb.onclick = () => { SURV_ALL = true; $("#surv").innerHTML = survivorTable(live.survivors); $("#surv").classList.add("tall"); sb.remove(); }; else $("#pulse-mini").remove();
   },
   async pulse() {
     const [card, feed, live] = await Promise.all([get("scorecard.json"), get("feed.json"), get("live.json").catch(() => ({ forecasts: [] })), loadMarket(), get("themes.json").then(setThemes).catch(() => null)]);

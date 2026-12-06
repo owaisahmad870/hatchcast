@@ -367,3 +367,5 @@ footer a { color: var(--ink-2); }
 .sform input { flex: 1; height: 40px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--bg); color: var(--ink); font: 400 var(--t-m) var(--font); }
 .sform input:focus { border-color: var(--yolk); outline: none; }
 @media (max-width: 60rem) { .side .sbox { display: none; } .side.open .sbox { display: block; padding-top: 10px; } }
+.btn-more { width: 100%; border: 0; border-top: 1px solid var(--line); background: transparent; text-align: left; cursor: pointer; font: 500 var(--t-xs) var(--font); }
+#surv.tall .scroll { max-height: 560px; overflow-y: auto; }
