@@ -633,8 +633,7 @@ const pages = {
         <td class="r num">${x.shown ? pct(x.with.rate, 1) : "–"}<div class="muted small">${x.shown ? `${x.with.k} of ${x.with.n}` : "fewer than 30"}</div></td>
         <td class="r num">${pct(x.without.rate, 1)}<div class="muted small">${x.without.k} of ${x.without.n}</div></td>
         <td>${telling(k) ? `<span class="tag warn">Clear effect</span>` : `<span class="tag">No clear effect</span>`}</td></tr>`; }).join("");
-    $("#main").innerHTML = `<div class="page-h"><div><h1>Track record</h1><p class="lede">How our calls turned out since we went live. Every call was written to Solana before its outcome existed, and every one is graded here, hits and misses alike.</p></div>
-        <a class="btn" href="${DATA}track_calls.csv" download>Download every call (CSV)</a></div>
+    $("#main").innerHTML = `<div class="page-h"><div><h1>Track record</h1><p class="lede">How our calls turned out since we went live. Every call was written to Solana before its outcome existed, and every one is graded here, hits and misses alike.</p></div></div>
       ${panel("Since launch", "counted calls of every frozen model", kpi)}
       <div class="grid halves section">
         ${panel("Did our odds come true?", "share still trading 2 hours after launch, by what we said", `<div class="panel-b">${bands}
@@ -657,8 +656,7 @@ const pages = {
         return `<div class="section">${panel("What pump.fun curves are paired to", `every pump.fun launch since ${since}`, `<div class="scroll"><table class="tt"><thead><tr><th>Curve paired to</th><th class="r">Launches</th><th class="r">Graduated within 24 h</th></tr></thead>
           <tbody>${row("SOL", "SOL")}${row("token", "Another token")}${row("USDC", "USDC")}</tbody></table></div>`, "",
           `<span>Launch counts cover every pump.fun launch in GeckoTerminal's index. Graduation counts our 12% sample, among launches still trading at 15 minutes, from pump.fun's own completed flag. Examples paired to another token: ${P.examples_token_paired.slice(0, 3).map((m, i) => `<a href="https://www.geckoterminal.com/solana/tokens/${encodeURIComponent(m)}" target="_blank" rel="noopener">${i + 1}</a>`).join(", ")}. Recompute it: <a href="https://github.com/owaisahmad870/hatchcast/blob/main/lt/pairing.py" target="_blank" rel="noopener">lt/pairing.py</a>.</span>`)}</div>`; })()}
-      <div class="section">${panel("Download the record", `${int(t.csv_rows)} calls, refreshed hourly`, `<div class="panel-b"><p class="small">One row per counted call: model, batch, token, launchpad, launch time, our chances at 2 and 6 hours, the launchpad's typical rate, what happened at 2 h, 6 h and 7 days, whether the price halved or doubled within 2 hours, and the batch hash and Solana memo that prove the call came first.</p>
-        <a class="btn primary" href="${DATA}track_calls.csv" download>Download track_calls.csv</a></div>`)}</div>`;
+`;
   },
   async method() { const card = await get("scorecard.json").catch(() => ({ models: {} })); shell("method", false, card.updated, card); },
 };

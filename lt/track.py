@@ -1,5 +1,4 @@
-"""Track record since launch: how Hatchcast's counted calls turned out. Output: data/track.json, and
-data/track_calls.csv (every counted call with its outcome and proof), rewritten at most once per hour.
+"""Track record since launch: how Hatchcast's counted calls turned out. Output: data/track.json.
 
 Counted calls only (memo landed within 45 minutes of launch), from every model that is not a sample. Each row keeps
 its model, so a page can show where one model handed over to the next.
@@ -72,17 +71,5 @@ def build(rows, labels, y3, risk, names, flags_track, now_s, metrics, wilson):
 
 
 def write(data, doc, calls, now_s):
-    """track.json every run; the CSV only when the hour has changed since it was last written."""
-    data = pathlib.Path(data)
-    path = data / "track.json"
-    old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    doc["csv_hour"] = old.get("csv_hour")
-    if old.get("csv_hour") != now_s // H or not (data / "track_calls.csv").exists():
-        buf = io.StringIO()
-        w = csv.DictWriter(buf, fieldnames=CSV_COLS, lineterminator="\n")
-        w.writeheader(); w.writerows(calls)
-        (data / "track_calls.csv").write_text(buf.getvalue(), encoding="utf-8", newline="\n")
-        doc["csv_hour"], doc["csv_rows"] = now_s // H, len(calls)
-    else:
-        doc["csv_rows"] = old.get("csv_rows")
-    path.write_text(json.dumps(doc, sort_keys=True, ensure_ascii=False), encoding="utf-8", newline="\n")
+    """track.json every run. (The per-call CSV was dropped on 6 Dec at the owner's request.)"""
+    pathlib.Path(data, "track.json").write_text(json.dumps(doc, sort_keys=True, ensure_ascii=False), encoding="utf-8", newline="\n")

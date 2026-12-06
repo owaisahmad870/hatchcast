@@ -80,7 +80,6 @@ def test_scorecard_counts_only_forecasts_memoed_before_the_deadline(tmp_path):
     assert tk["calls"] == 4 and tk["graded_2h"] == 3 and tk["still_trading_2h"] == 1          # sample-free models only, counted only
     band = {b["band"]: b for b in tk["bands"]}
     assert band["50% or more"]["n"] == 2 and band["50% or more"]["k"] == 1 and [b["mint"] for b in tk["best"]] == ["a"]
-    assert len((tmp_path / "track_calls.csv").read_text().splitlines()) == 5                   # header + 4 counted calls
 
 
 def test_floor_serves_the_recency_baseline_and_sample_is_explicit(monkeypatch):
