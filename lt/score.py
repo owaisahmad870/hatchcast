@@ -180,6 +180,13 @@ def run(data, now):
         track.write(data, doc, calls, now_s)
     except Exception as e:
         print("track record failed:", repr(e)[:200])
+    try:                                           # 24 h search index for the site (lt/search.py); display only
+        from . import search
+        rows_s = search.build(feats, firstp, {r["mint"]: round(r["p_y5"], 4) for r in rows if r.get("p_y5") is not None},
+                              labels["y5"], fl, now_s)
+        search.write(data, rows_s, card["updated"])
+    except Exception as e:
+        print("search index failed:", repr(e)[:200])
     # ---- feed of recent forecasts for the Live and token pages ----
     rk = {r["mint"]: r for r in risk}
     def entry(r):
