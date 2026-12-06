@@ -57,7 +57,7 @@ def _env():
     return env
 
 
-def dataset(out="build/dataset"):
+def dataset(out="build/dataset", open_vault=False):
     """Build the training table from a clean export of the published data branch plus the private checkout."""
     import pathlib, shutil, tarfile, io
     exp = pathlib.Path("build/export")
@@ -67,12 +67,60 @@ def dataset(out="build/dataset"):
     tar = subprocess.run(["git", "-C", "data", "archive", "origin/data", *tables], check=True, capture_output=True).stdout
     tarfile.open(fileobj=io.BytesIO(tar)).extractall(exp)
     sh("git", "-C", "private", "pull", "-q", "--rebase")
-    sh(sys.executable, "-m", "lt.dataset", "--data", str(exp), "--private", "private", "--out", out, "--fetch-sol")
+    sh(sys.executable, "-m", "lt.dataset", "--data", str(exp), "--private", "private", "--out", out, "--fetch-sol",
+       *(["--open-vault"] if open_vault else []))
 
 
 def train(data="build/dataset", out="build/train"):
     """Local walk-forward run (the same script Kaggle runs)."""
     sh(sys.executable, "kaggle/train.py", "--data", data, "--out", out)
+
+
+def open_vault(out="build/vault_v1"):
+    """Open model v1's vault ONCE (prereg/model_v1.md): build with --open-vault, score, write the public copy + result.
+    Refuses if a result already exists locally or on the data branch. Publishing to the data branch is a separate step."""
+    import pathlib, shutil
+    out = pathlib.Path(out)
+    sh("git", "-C", "data", "fetch", "-q")
+    published = subprocess.run(["git", "-C", "data", "cat-file", "-e", "origin/data:vault_v1/result.json"]).returncode == 0
+    if published or (out / "result.json").exists():
+        raise SystemExit("the vault has already been opened: use reproduce-vault")
+    src = pathlib.Path("build/vault_v1_src")
+    shutil.rmtree(src, ignore_errors=True)
+    dataset(str(src), open_vault=True)                    # the decision dataset's builder, vault labels included
+    sys.path.insert(0, "kaggle"); import vault
+    vault.public_table(src, out)
+    sh(sys.executable, "kaggle/vault.py", "--data", str(out), "--out", str(out / "result.json"))
+
+
+def vault_ready(out="build/vault_ready"):
+    """Before the one opening: how many LIVE@T vault rows still lack each label. Reads which mints have a label, never its value."""
+    import pandas as pd
+    from lt.capture import read_all
+    dataset(out)                                          # closed vault: labels hidden
+    df = pd.read_parquet(f"{out}/v1.parquet")
+    sys.path.insert(0, "kaggle"); import vault
+    live = set(df.loc[df["live_at_T"].astype(bool) & df["t0"].between(*vault.VAULT), "mint"])
+    for t, table in (("y5", "labels_y5"), ("y6", "labels_y6"), ("r1/r1b", "labels_r")):
+        have = {r["mint"] for r in read_all(pathlib.Path("build/export") / table, ["mint"])}
+        print(f"{t}: {len(live - have)} of {len(live)} LIVE@T vault rows have no label yet")
+
+
+def reproduce_vault(out="build/vault_v1_check"):
+    """Fresh-clone check: score the published vault table with models/v1 and compare with the published result."""
+    import io, json, pathlib, shutil, tarfile
+    out = pathlib.Path(out)
+    shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True)
+    sh("git", "-C", "data", "fetch", "-q")
+    tar = subprocess.run(["git", "-C", "data", "archive", "origin/data", "vault_v1"], check=True, capture_output=True).stdout
+    tarfile.open(fileobj=io.BytesIO(tar)).extractall(out)
+    d = out / "vault_v1"
+    sh(sys.executable, "kaggle/vault.py", "--data", str(d), "--out", str(out / "result.json"))
+    a, b = json.loads((d / "result.json").read_text()), json.loads((out / "result.json").read_text())
+    diff = [t for t in a["targets"] if a["targets"][t]["LIVE@T"] != b["targets"][t]["LIVE@T"]]
+    if a["model_sha256"] != b["model_sha256"] or diff:
+        sys.exit(f"reproduce-vault MISMATCH: model {a['model_sha256'][:8]} vs {b['model_sha256'][:8]}, targets {diff}")
+    print("reproduce-vault OK: every target's metrics match the published result")
 
 
 def kaggle_train(data="build/dataset", out="build/kaggle_out"):
@@ -130,7 +178,7 @@ def deploy_guard(root=pathlib.Path(".")):
 
 
 TASKS = {"site-deploy": site_deploy, "setup": setup, "capture-once": capture_once, "test": test, "push": push, "backup-notes": backup_notes,
-         "dataset": dataset, "train": train, "kaggle-train": kaggle_train}
+         "dataset": dataset, "train": train, "kaggle-train": kaggle_train, "open-vault": open_vault, "reproduce-vault": reproduce_vault, "vault-ready": vault_ready}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in TASKS:
