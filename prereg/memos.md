@@ -13,6 +13,9 @@ Wallet: `2cTh276s6om5dxaZkLaWn4DRzxNQiTLiE4Nn1d5i8oQd`
 | `prereg/labels_v1_3.md` at commit `027577fa13` | `LT0|prereg|labels_v1_3|0ee0a9317174f59f89354961916d78f7da7cbc81e850bf2cb072f35a39a1598f|027577fa13` | `27zwevWyjrPAUbPdmTfrf2NAKkCfn2iSdJ8s3vm79MCz9WMPVVpLXWZqwNn7DWV5LpCYZcXwryGepVBvche1MBbn` | 2026-12-04T09:41:49Z |
 | `prereg/model_v0.md` at commit `9d12cd4423` | `LT0|prereg|model_v0|c98735d13d676fe940b959ffefb1f35c33f55fa8380091a0e27a0588c81c061d|9d12cd4423` | `3cPZBRsjZDKPZxDXL3k592Jk3pcefXgSbdSPJBp7aAam98gUt3HZrvVkVHW45Aw7toNGqJc7uXHeLtdBYeuNqEhR` | 2026-12-04T11:12:12Z |
 | `prereg/creator_flags_v1.md` at commit `d3a2d84ab6` | `LT0|prereg|creator_flags_v1|7ea5d766548de4771158536ec33cf2298db68b5a305637a7a90d486bb2bfee3a|d3a2d84ab6` | `46iYbBvC4DjaJUUmdVwjxsHmp6eCt35NYJutQzMFa8QGAugCYgo6s2RhGi9tPZo8ubFyRzpsfatipCAWQMoDezQB` | 2026-12-05T20:30:41Z |
+| `prereg/model_v1.md` at commit `7ac0cb296e` | `LT0|prereg|model_v1|c31e0295ec381320227f6892362726d872928b1c2495f960a290dea48fef7a5a|7ac0cb296e` | `56Xm6erdSN13m1fMgukP5peBH9dSgTskzxCyqvobAx9Cand6vghDQUn5V5YLC5xrhnXN5wpJUC5RC42MkssBKCHf` | 2026-12-06T22:25:45Z |
 
 Verify: `git show e292754ded:prereg/labels_v1.md | sha256sum` must print the hash in the memo text, and
 `python -m lt.memo read <signature>` (or any Solana explorer) must show that memo text.
+
+Correction, model_v1.md: its line "Written 6 Dec 2026, 22:30 to 23:00 UTC" is wrong; it was written between about 22:12 and 22:20 UTC (commits `c17d3bcf37` 22:14:41Z and `7ac0cb296e` 22:20:44Z), before this memo at 22:25:45Z. The file is frozen, so the correction lives here.
