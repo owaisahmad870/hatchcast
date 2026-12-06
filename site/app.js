@@ -76,8 +76,8 @@ const FLAG = {
   f1_launch_heavy: (g) => `Launch wallet bought ${g.launch_share != null ? pct(g.launch_share, 0) : "half or more"} of early buying`,
   f2_launch_sold_out: () => "Launch wallet sold out within 15 minutes",
   f3_concentrated: () => "Top 5 wallets made 80%+ of buying",
-  f4_repeat_launcher: (g) => `Launch wallet opened ${g.prior_launches} earlier launches in our sample`,
-  f5_shared_funder: (g) => `Funded by the same wallet as ${g.funder_prior_launches} earlier sampled launches` };
+  f4_repeat_launcher: (g) => `Launch wallet opened ${g.prior_launches ?? "3+"} earlier launches in our sample`,
+  f5_shared_funder: (g) => `Funded by the same wallet as ${g.funder_prior_launches ?? "2+"} earlier sampled launches` };
 // Table tags carry only warnings whose launches measurably did worse: with the warning, the 95% range of "still
 // trading at 2 h" sits wholly below the range without it. The token page always lists all five.
 let TRACK = {};
@@ -657,6 +657,48 @@ const pages = {
           <tbody>${row("SOL", "SOL")}${row("token", "Another token")}${row("USDC", "USDC")}</tbody></table></div>`, "",
           `<span>Launch counts cover every pump.fun launch in GeckoTerminal's index. Graduation counts our 12% sample, among launches still trading at 15 minutes, from pump.fun's own completed flag. Examples paired to another token: ${P.examples_token_paired.slice(0, 3).map((m, i) => `<a href="https://www.geckoterminal.com/solana/tokens/${encodeURIComponent(m)}" target="_blank" rel="noopener">${i + 1}</a>`).join(", ")}. Recompute it: <a href="https://github.com/owaisahmad870/hatchcast/blob/main/lt/pairing.py" target="_blank" rel="noopener">lt/pairing.py</a>.</span>`)}</div>`; })()}
 `;
+  },
+  async search() {
+    const [card, idx, themes] = await Promise.all([get("scorecard.json"), get("search.json"), get("themes.json").catch(() => null), loadMarket()]);
+    shell("search", false, idx.updated, card);
+    setThemes(themes);
+    const q0 = (new URLSearchParams(location.search).get("q") || "").trim();
+    $("#main").innerHTML = `<div class="page-h"><div><h1>Search</h1><p class="lede">Find a word, a narrative or a coin across every launch we sampled in the last 24 hours.</p></div></div>
+      <form class="panel sform" id="sform" role="search" onsubmit="return false"><input id="sq" type="search" value="${esc(q0)}" placeholder="quantum, cat, $SYMBOL, or a token address" autocomplete="off" aria-label="Search"><button class="btn primary" type="submit">Search</button></form>
+      <div id="sres"></div>`;
+    const decode = (r) => ({ mint: r[0], name: r[1], symbol: r[2], dex: r[3], t0: r[4], live: r[5], p_y5: r[6], y5: r[7],
+      flags: Object.fromEntries(idx.flags.map((k, i) => [k, !!(r[8] & (1 << i))])) });
+    const draw = () => {
+      const q = $("#sq").value.trim(), ql = q.toLowerCase().replace(/^\$/, "");
+      history.replaceState(null, "", location.pathname + (q ? "?q=" + encodeURIComponent(q) : ""));
+      if (ql.length < 2) { $("#sres").innerHTML = `<p class="empty">Type at least two letters.</p>`; return; }
+      const words = Object.values(THEMES).filter((t) => t.theme.includes(ql) || ql.includes(t.theme)).sort((a, b) => b.launches_24h - a.launches_24h).slice(0, 8);
+      const coins = idx.rows.map(decode).filter((c) => c.mint.toLowerCase() === ql || `${c.name || ""} ${c.symbol || ""}`.toLowerCase().includes(ql));
+      const live = coins.filter((c) => c.live), graded = live.filter((c) => c.y5 != null), alive = graded.filter((c) => c.y5 === 1);
+      const warned = live.filter((c) => raised(c.flags).some(telling));
+      const sum = `<div class="kpis"><div><span>Sampled launches, 24 h</span><strong>${int(coins.length)}</strong><small>names or symbols matching "${esc(q)}"</small></div>
+        <div><span>Still trading at 15 min</span><strong>${coins.length ? pct(live.length / coins.length, 0) : "–"}</strong><small>${int(live.length)} of ${int(coins.length)}</small></div>
+        <div><span>Still trading at 2 h</span><strong>${graded.length ? pct(alive.length / graded.length, 0) : "–"}</strong><small>${int(alive.length)} of ${int(graded.length)} graded so far</small></div>
+        <div><span>With a warning</span><strong class="${warned.length ? "down" : ""}">${live.length ? pct(warned.length / live.length, 0) : "–"}</strong><small>${int(warned.length)} of ${int(live.length)} still trading at 15 min</small></div></div>`;
+      const wordList = words.length ? `<ul class="nar">${words.map((t) => `<li><div class="w"><span>${esc(t.theme)}</span><span class="tag state-${esc(t.state)}">${esc(t.state)}</span></div>
+          <div class="x">${int(t.launches_24h)}<div class="n">launches, 24 h${t.launches_prior_72h ? ` · ${Math.round(t.lift_vs_own_history)}× usual` : " · new word"}</div></div>
+          <div class="ex">${esc(t.examples.slice(0, 3).join(" · "))}</div>${themeWarn(t).length ? `<div class="ex">${themeTagsWarn(t)}</div>` : ""}</li>`).join("")}</ul>`
+        : `<p class="empty">No tracked narrative matches "${esc(q)}". Narratives are words used in 15+ launches a day.</p>`;
+      const order = coins.slice().sort((a, b) => (b.live - a.live) || ((b.p_y5 ?? -1) - (a.p_y5 ?? -1)) || (b.t0 - a.t0)).slice(0, 100);
+      const out = (c) => c.y5 === 1 ? `<span class="tag hit">Still trading</span>` : c.y5 === 0 ? `<span class="tag miss">Gone</span>` : c.live ? (c.t0 + 7200 > Date.now() / 1000 ? `<span class="tag open">Open</span>` : `<span class="tag open">Grading</span>`) : `<span class="tag">Quiet by 15 min</span>`;
+      const table = order.length ? `<div class="scroll"><table class="tt"><thead><tr><th>Token</th><th class="r">Our chance at 2 h</th><th>Status</th><th class="r hide-s">FDV · 1 h</th><th class="r nosort">Go to</th></tr></thead><tbody>
+        ${order.map((c) => `<tr><td>${tokCell(c)}</td><td class="r">${c.p_y5 != null ? `<strong>${pct(c.p_y5)}</strong>` : `<span class="muted small">${c.live ? "not sampled for a call" : "no call: quiet by 15 min"}</span>`}</td>
+          <td>${out(c)}</td><td class="r hide-s">${mcell(c)}</td><td>${acts(c)}</td></tr>`).join("")}</tbody></table></div>`
+        : `<p class="empty">No launch in our 24-hour sample matches "${esc(q)}".</p>`;
+      $("#sres").innerHTML = `<div class="section">${panel(`Results for "${esc(q)}"`, "12% sample of all launches, last 24 hours", sum)}</div>
+        <div class="grid split section">${panel("Coins", order.length < coins.length ? `top ${order.length} of ${coins.length}` : `${coins.length} found`, table, "",
+            `<span>${DEF} Warnings show only where launches with them measurably did worse.</span>`)}
+          ${panel("Narratives", "words in token names", wordList, "", `<a href="themes.html">All narratives${ICON.next}</a>`)}</div>`;
+    };
+    $("#sform").addEventListener("submit", draw);
+    let tmr; $("#sq").addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(draw, 250); });
+    if (q0) draw(); else $("#sres").innerHTML = `<p class="empty">Try a word from today's narratives, like ${Object.values(THEMES).slice(0, 3).map((t) => `<a href="search.html?q=${encodeURIComponent(t.theme)}">${esc(t.theme)}</a>`).join(", ")}.</p>`;
+    $("#sq").focus();
   },
   async method() { const card = await get("scorecard.json").catch(() => ({ models: {} })); shell("method", false, card.updated, card); },
 };

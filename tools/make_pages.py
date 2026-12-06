@@ -40,6 +40,7 @@ def page(name, title, body, current):
 <aside class="side" id="side">
   <div class="bar"><a class="wordmark" href="index.html">{MARK}Hatchcast</a>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="side-nav" onclick="var s=document.getElementById('side'),o=s.classList.toggle('open');this.setAttribute('aria-expanded',o);this.textContent=o?'Close':'Menu'">Menu</button></div>
+  <form class="sbox" action="search.html" role="search"><input name="q" type="search" placeholder="Search coins, words" aria-label="Search coins and narratives" autocomplete="off"></form>
   <nav id="side-nav" aria-label="Pages">{nav}</nav>
   <nav class="sub" aria-label="About the forecasts">{sub}</nav>
   <div class="live" id="live" aria-live="polite"><b>Connecting</b>Loading the latest numbers.</div>
@@ -67,8 +68,8 @@ def page(name, title, body, current):
 
 LOADING = '<div aria-busy="true" aria-label="Loading"><div class="skel h"></div><div class="skel w80"></div><div class="skel w50"></div><div class="skel w80"></div></div>'
 for name, title in (("index", "Hatchcast: Solana launch radar"), ("live", "Launches, Hatchcast"), ("scorecard", "Proof, Hatchcast"),
-                    ("themes", "Narratives, Hatchcast"), ("track", "Track record, Hatchcast"), ("pulse", "Pulse, Hatchcast"), ("t", "Token forecast, Hatchcast")):
-    cur = {"index": "index.html", "live": "live.html", "scorecard": "scorecard.html", "themes": "themes.html", "pulse": "pulse.html", "track": "track.html", "t": "live.html"}[name]
+                    ("themes", "Narratives, Hatchcast"), ("track", "Track record, Hatchcast"), ("search", "Search, Hatchcast"), ("pulse", "Pulse, Hatchcast"), ("t", "Token forecast, Hatchcast")):
+    cur = {"index": "index.html", "live": "live.html", "scorecard": "scorecard.html", "themes": "themes.html", "pulse": "pulse.html", "track": "track.html", "search": "", "t": "live.html"}[name]
     (site / f"{name}.html").write_text(page(name, title, LOADING, cur), encoding="utf-8", newline="\n")
 old = (site / "method.html").read_text(encoding="utf-8")
 body = re.search(r'<main class="wrap" id="main">\n(.*?)\n</main>', old, re.S).group(1)
