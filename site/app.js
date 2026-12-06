@@ -692,7 +692,9 @@ const pages = {
       const table = order.length ? `<div class="scroll"><table class="tt"><thead><tr><th>Token</th><th class="r">Our chance at 2 h</th><th>Status</th><th class="r hide-s">FDV · 1 h</th><th class="r nosort">Go to</th></tr></thead><tbody>
         ${order.map((c) => `<tr><td>${tokCell(c)}</td><td class="r">${c.p_y5 != null ? `<strong>${pct(c.p_y5)}</strong>` : `<span class="muted small">${c.live ? "not sampled for a call" : "no call: quiet by 15 min"}</span>`}</td>
           <td>${out(c)}</td><td class="r hide-s">${mcell(c)}</td><td>${acts(c)}</td></tr>`).join("")}</tbody></table></div>`
-        : `<p class="empty">No launch in our 24-hour sample matches "${esc(q)}".</p>`;
+        : /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q)      // a token address we did not sample: still give the reader somewhere to go
+          ? `<p class="empty">This address is not in our 12% sample of the last 24 hours, so Hatchcast has no call on it.<br><br>${acts({ mint: q, dex: q.endsWith("pump") ? "pump-fun" : "" }, true)}</p>`
+          : `<p class="empty">No launch in our 24-hour sample matches "${esc(q)}".</p>`;
       $("#sres").innerHTML = `<div class="section">${panel(`Results for "${esc(q)}"`, "12% sample of all launches, last 24 hours", sum)}</div>
         <div class="grid split section">${panel("Coins", order.length < coins.length ? `top ${order.length} of ${coins.length}` : `${coins.length} found`, table, "",
             `<span>${DEF} Warnings show only where launches with them measurably did worse.</span>`)}
