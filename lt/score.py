@@ -203,7 +203,7 @@ def run(data, now):
     feed = [entry(r) for r in newest[:300]]
     # every counted call of the active model whose token was still trading at 6 hours (or 7 days), newest first
     survivors = [entry(r) for r in newest if r["mint"] in counted
-                 and (labels["y6"].get(r["mint"]) == 1 or y3.get(r["mint"]) == 1)][:100]
+                 and (labels["y6"].get(r["mint"]) == 1 or y3.get(r["mint"]) == 1)]       # all of them: survivors are rare
     (data / "live.json").write_text(json.dumps({"updated": card["updated"], "forecasts": feed, "survivors": survivors}, sort_keys=True, ensure_ascii=False),
                                     encoding="utf-8", newline="\n")
     return card
