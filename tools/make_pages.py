@@ -14,11 +14,15 @@ NAV = [("index.html", "Radar", '<circle cx="12" cy="12" r="9"/><circle cx="12" c
        ("scorecard.html", "Proof", '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/>'),
        ("method.html", "Method", '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>')]
 FOOT = ("Proof", "Method")
+# dark is the default; the choice is kept in localStorage and applied in <head> before paint
+THEME = ("""<button class="theme-btn" type="button" title="Switch between dark and light theme" onclick="var d=document.documentElement,l=d.dataset.theme!=='light';"""
+         """if(l)d.dataset.theme='light';else delete d.dataset.theme;try{localStorage.setItem('theme',l?'light':'dark')}catch(e){}">"""
+         """<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span>Dark theme</span></button>""")
 # the mark: an egg with a crack, the "hatch" in Hatchcast
 MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c4.2 0 7.5 6 7.5 11a7.5 7.5 0 0 1-15 0c0-5 3.3-11 7.5-11z" fill="#f2b33d"/><path d="M6.2 12.5l2.6 1.8 2.4-2.4 2.6 2.4 2.4-1.8 1.6 1.2" fill="none" stroke="#0a0c0f" stroke-width="1.6" stroke-linejoin="round"/></svg>'
 
 def page(name, title, body, current):
-    link = lambda h, t, i: f'<a href="{h}"{" aria-current=\"page\"" if h == current else ""}><svg viewBox="0 0 24 24" aria-hidden="true">{i}</svg>{t}</a>'
+    link = lambda h, t, i: f'<a href="{h}" title="{t}"{" aria-current=\"page\"" if h == current else ""}><svg viewBox="0 0 24 24" aria-hidden="true">{i}</svg><span>{t}</span></a>'
     nav = "".join(link(*x) for x in NAV if x[1] not in FOOT)          # the product pages
     sub = "".join(link(*x) for x in NAV if x[1] in FOOT)              # proof and method sit at the foot of the sidebar
     return f'''<!doctype html>
@@ -32,17 +36,19 @@ def page(name, title, body, current):
 <meta property="og:description" content="{D}">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0c0f">
+<script>try{{var d=document.documentElement;if(localStorage.getItem("rail")==="1")d.classList.add("rail");if(localStorage.getItem("theme")==="light")d.dataset.theme="light"}}catch(e){{}}</script>
 {FONTS}<link rel="stylesheet" href="style.css">
 </head>
 <body data-page="{name}">
 <a class="skip" href="#main">Skip to content</a>
 <div class="shell">
 <aside class="side" id="side">
-  <div class="bar"><a class="wordmark" href="index.html">{MARK}Hatchcast</a>
+  <div class="bar"><a class="wordmark" href="index.html">{MARK}<span>Hatchcast</span></a>
+  <button class="rail-btn" type="button" aria-label="Collapse or expand sidebar" title="Collapse or expand sidebar" onclick="var r=document.documentElement.classList.toggle('rail');try{{localStorage.setItem('rail',r?'1':'0')}}catch(e){{}}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></svg></button>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="side-nav" onclick="var s=document.getElementById('side'),o=s.classList.toggle('open');this.setAttribute('aria-expanded',o);this.textContent=o?'Close':'Menu'">Menu</button></div>
-  <form class="sbox" action="search.html" role="search"><input name="q" type="search" placeholder="Search coins, words" aria-label="Search coins and narratives" autocomplete="off"></form>
+  <form class="sbox" action="search.html" role="search"><button class="s-ico" type="button" aria-label="Search" title="Search" onclick="document.documentElement.classList.remove('rail');try{{localStorage.setItem('rail','0')}}catch(e){{}}this.nextElementSibling.focus()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button><input name="q" type="search" placeholder="Search coins, words" aria-label="Search coins and narratives" autocomplete="off"></form>
   <nav id="side-nav" aria-label="Pages">{nav}</nav>
-  <nav class="sub" aria-label="About the forecasts">{sub}</nav>
+  <nav class="sub" aria-label="About the forecasts">{sub}{THEME}</nav>
   <div class="live" id="live" aria-live="polite"><b>Connecting</b>Loading the latest numbers.</div>
   <div class="meta">On-chain data by <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a>, via the <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a>.</div>
 </aside>

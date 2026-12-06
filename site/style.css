@@ -369,3 +369,44 @@ footer a { color: var(--ink-2); }
 @media (max-width: 60rem) { .side .sbox { display: none; } .side.open .sbox { display: block; padding-top: 10px; } }
 .btn-more { width: 100%; border: 0; border-top: 1px solid var(--line); background: transparent; text-align: left; cursor: pointer; font: 500 var(--t-xs) var(--font); }
 #surv.tall .scroll { max-height: 560px; overflow-y: auto; }
+/* Collapsible sidebar: an icon rail on wide screens. Labels stay readable to screen readers; search becomes an icon that reopens the bar. */
+.rail-btn, .s-ico { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: var(--r); background: transparent; color: var(--muted); cursor: pointer; }
+.rail-btn:hover, .s-ico:hover { background: var(--hover); color: var(--ink); }
+.rail-btn svg, .s-ico svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.s-ico { display: none; }
+@media (min-width: 60.01rem) {
+  .rail { --sidew: 64px; }
+  .rail .side { padding: 16px 10px; align-items: center; }
+  .rail .bar { flex-direction: column; gap: 10px; }
+  .rail .wordmark span, .rail .side nav a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .rail .wordmark { padding: 2px; }
+  .rail .side nav { width: 100%; align-items: center; }
+  .rail .side nav a { justify-content: center; width: 42px; padding: 10px 0; }
+  .rail .side nav a svg { width: 19px; height: 19px; }
+  .rail .side nav.sub { width: 100%; }
+  .rail .sbox input, .rail .side .live, .rail .side .meta { display: none; }
+  .rail .s-ico { display: inline-flex; width: 42px; height: 38px; border: 1px solid var(--line-2); }
+}
+@media (max-width: 60rem) { .rail-btn { display: none; } }
+/* Light theme: same layout, paler surfaces; the amber accent darkens so text on white keeps 4.5:1 contrast. */
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f6f3; --side: #efefeb; --panel: #ffffff; --panel-2: #f4f4f0; --hover: #e9e9e4;
+  --line: #e2e2dc; --line-2: #d2d2cb;
+  --ink: #15181d; --ink-2: #3d444e; --muted: #656d78;
+  --yolk: #8f5b00; --yolk-2: #7a4d00; --yolk-soft: rgba(242, 179, 61, .2); --on-yolk: #ffffff;
+  --up: #0e7c52; --up-soft: rgba(14, 124, 82, .12); --down: #c22c3a; --down-soft: rgba(194, 44, 58, .1);
+  --notice: rgba(242, 179, 61, .16);
+}
+.theme-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 10px; border: 0; border-radius: var(--r); background: transparent; color: var(--muted); font: 500 var(--t-s) var(--font); text-align: left; cursor: pointer; }
+.theme-btn:hover { background: var(--hover); color: var(--ink); }
+.theme-btn svg { width: 17px; height: 17px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+html:not([data-theme="light"]) .theme-btn svg { fill: currentColor; }
+@media (min-width: 60.01rem) {
+  .rail .theme-btn { justify-content: center; width: 42px; padding: 10px 0; }
+  .rail .theme-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+/* Radar: "Check a call" box above the grid */
+.callbox { align-items: center; margin-bottom: 14px; padding: 12px 14px; }
+.callbox label { display: flex; flex-direction: column; gap: 2px; min-width: 230px; }
+@media (max-width: 60rem) { .callbox { flex-wrap: wrap; } .callbox label { min-width: 100%; } }

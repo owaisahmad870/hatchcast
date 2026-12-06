@@ -31,6 +31,7 @@ setInterval(async () => {
   try {
     const d = await (await fetch(DATA + "scorecard.json?v=" + Date.now())).json();
     if (Date.parse(d.updated) > STATE.updated) { const y = scrollY; await pages[page](); scrollTo(0, y); }
+    liveMarket();
   } catch (e) { /* keep showing what we have */ }
 }, 60000);
 const pct = (x, d) => x == null ? "–" : (100 * x).toFixed(d ?? (x < 0.1 ? 1 : 0)) + "%";
@@ -54,8 +55,27 @@ const loadMarket = () => get("market.json").then((d) => { MKT = d.tokens || {}; 
 const IMG_OK = (u) => { try { const h = new URL(u).hostname; return /^https:/.test(u) && (h === "assets.geckoterminal.com" || h === "coin-images.coingecko.com"); } catch (e) { return false; } };
 const usd = (x) => x == null ? "–" : x >= 1e9 ? "$" + (x / 1e9).toFixed(2) + "B" : x >= 1e6 ? "$" + (x / 1e6).toFixed(2) + "M" : x >= 1e3 ? "$" + (x / 1e3).toFixed(1) + "K" : "$" + x.toFixed(0);
 const chg = (x) => x == null ? `<span class="muted">–</span>` : `<span class="${x >= 0 ? "up" : "down"}">${x >= 0 ? "+" : ""}${Math.abs(x) >= 100 ? x.toFixed(0) : x.toFixed(1)}%</span>`;
-const mcell = (f) => { const m = MKT[f.mint]; if (!m) return `<span class="muted">–</span>`;
-  return `<div class="mk" title="FDV (price × supply) and 1-hour price change of the top pool, ${ago(m.at)}"><strong>${usd(m.fdv)}</strong><small>${chg(m.chg_h1)}</small></div>`; };
+const mkIn = (m) => m ? `<strong>${usd(m.fdv)}</strong><small>${chg(m.chg_h1)}</small>` : `<span class="muted">–</span>`;
+const mcell = (f) => { const m = MKT[f.mint];
+  return `<div class="mk" data-mk="${esc(f.mint)}" title="FDV (price × supply) and 1-hour price change of the top pool${m ? ", " + ago(m.at) : ""}">${mkIn(m)}</div>`; };
+// The visitor's browser refreshes the market cells on screen from GeckoTerminal's free API (at most 2 calls, 60
+// tokens, once a minute), so the server's market.json only needs a slow refresh: it saves our CoinGecko budget.
+// Same rules as lt/market.py: the top pool's 1 h change is withheld until that pool is an hour old.
+let MK_LIVE_AT = 0;
+async function liveMarket() {
+  if (Date.now() - MK_LIVE_AT < 60000) return; MK_LIVE_AT = Date.now();
+  const mints = [...new Set([...document.querySelectorAll("[data-mk]")].map((e) => e.dataset.mk))].slice(0, 60), now = Date.now() / 1000;
+  for (let i = 0; i < mints.length; i += 30) {
+    let d; try { const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/multi/${mints.slice(i, i + 30).join(",")}?include=top_pools`, { headers: { Accept: "application/json" } });
+      if (!r.ok) return; d = await r.json(); } catch (e) { return; }      // rate limit or offline: keep the server snapshot
+    const pools = Object.fromEntries((d.included || []).filter((p) => p.type === "pool").map((p) => [p.id, p.attributes]));
+    for (const t of d.data || []) { const a = t.attributes, top = (((t.relationships || {}).top_pools || {}).data || [])[0], p = top && pools[top.id];
+      const age = p && p.pool_created_at ? now - Date.parse(p.pool_created_at) / 1000 : null, ch = (p && p.price_change_percentage) || {};
+      const num = (x) => x == null || x === "" ? null : Number(x), old = MKT[a.address] || {};
+      MKT[a.address] = { ...old, price: num(a.price_usd), fdv: num(a.fdv_usd), chg_h1: age != null && age >= 3600 ? num(ch.h1) : null, img: old.img || a.image_url, at: now }; }
+  }
+  document.querySelectorAll("[data-mk]").forEach((e) => { const m = MKT[e.dataset.mk]; if (m && m.at >= now - 5) { e.innerHTML = mkIn(m); e.title = "FDV (price × supply) and 1-hour price change of the top pool, live from GeckoTerminal"; } });
+}
 // Token avatar: the token's GeckoTerminal image when one is listed (allowlisted hosts only), else a hue from the mint
 // and the ticker's first letter. A broken image falls back to the letter.
 const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; };
@@ -92,6 +112,82 @@ const setThemes = (t) => { THEMES = {}; WARN_BASE = (t && t.warnings_all_launche
   ((t && t.surging) || []).concat((t && t.biggest) || []).forEach((x) => { if (!THEMES[x.theme]) THEMES[x.theme] = x; }); };
 const themeWarn = (x) => { const w = x && x.warnings; if (!w || !WARN_BASE) return [];
   return Object.keys(SHORT).filter((k) => telling(k) && w[k] && w[k].ci95 && WARN_BASE[k] && WARN_BASE[k].rate != null && w[k].ci95[0] > WARN_BASE[k].rate); };
+// Instant pattern check for an address outside the sample: the frozen launch-wallet rules (prereg/creator_flags_v1.md,
+// computed as lt/features.py and lt/creators.py do) applied in the reader's browser to GeckoTerminal's free trade feed.
+// That feed holds only a pool's latest 300 trades from the last 24 h, so the check runs only when every trade of the
+// first 15 minutes is still in it, and says why when it is not. Never a forecast, never graded.
+const T15 = 900;
+function patternsFrom(mint, t0, raw) {
+  const T = t0 + T15;
+  const tr = raw.map((x) => { const a = x.attributes, buy = a.to_token_address === mint;
+      if (!buy && a.from_token_address !== mint) return null;
+      return { w: a.tx_from_address, blk: Number(a.block_number), tx16: String(a.tx_hash).slice(0, 16), idx: Number(String(x.id).split("_").slice(-2)[0]),
+        ts: Date.parse(a.block_timestamp) / 1000, buy, tok: Number(buy ? a.to_token_amount : a.from_token_amount) || 0, usd: Number(a.volume_in_usd) || 0, anom: !!a.is_anomalous }; })
+    .filter((t) => t && t.ts >= t0 && t.ts <= T && !t.anom)
+    .sort((a, b) => a.blk - b.blk || (a.tx16 < b.tx16 ? -1 : a.tx16 > b.tx16 ? 1 : 0) || a.idx - b.idx);   // same order as the pipeline
+  if (!tr.length) return { n: 0 };
+  const lw = tr[0].w, buys = tr.filter((t) => t.buy), sum = (L, k) => L.reduce((s, t) => s + t[k], 0);
+  const byw = new Map(); buys.forEach((t) => byw.set(t.w, (byw.get(t.w) || 0) + t.usd));
+  const top = [...byw.values()].sort((a, b) => b - a), topSum = top.reduce((s, v) => s + v, 0);
+  const allTok = sum(buys, "tok"), lwB = sum(buys.filter((t) => t.w === lw), "tok"), lwSells = tr.filter((t) => !t.buy && t.w === lw), lwS = sum(lwSells, "tok");
+  const top5 = top.length && topSum ? top.slice(0, 5).reduce((s, v) => s + v, 0) / topSum : null;
+  const share = allTok ? lwB / allTok : null, kept = lwB ? (lwB - lwS) / lwB : null;
+  return { n: tr.length, buyers: byw.size, top5, share, kept, live: tr.some((t) => t.ts > T - 300),
+    f1_launch_heavy: share != null && share >= 0.5, f2_launch_sold_out: lwSells.length > 0 && kept != null && kept <= 0.10, f3_concentrated: top5 != null && top5 >= 0.80 };
+}
+async function patternCheck(mint, pools, nowS) {
+  const born = (p) => Date.parse(p.attributes.pool_created_at) / 1000;
+  const t0s = pools.map(born).filter((x) => x > 0);
+  if (!t0s.length) return { status: "nopool" };
+  const t0 = Math.min(...t0s), T = t0 + T15;
+  if (nowS < T) return { status: "young", t0, T };
+  if (nowS - t0 > 86400 - 600) return { status: "old", t0 };             // the free feed keeps 24 h at most
+  const raw = [];
+  for (const p of pools.filter((p) => born(p) <= T)) {
+    let r; try { r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${encodeURIComponent(p.attributes.address)}/trades`, { headers: { Accept: "application/json" } }); } catch (e) { return { status: "error", t0 }; }
+    if (!r.ok) return { status: "error", t0 };
+    const rows = (await r.json()).data || [];
+    const oldest = rows.length ? Math.min(...rows.map((x) => Date.parse(x.attributes.block_timestamp) / 1000)) : Infinity;
+    if (rows.length >= 300 && oldest > born(p)) return { status: "busy", t0, pool: (p.relationships && p.relationships.dex && p.relationships.dex.data && p.relationships.dex.data.id) || p.attributes.name, since: oldest };   // trades older than `oldest` are not served
+    raw.push(...rows);
+  }
+  return { status: "ok", t0, ...patternsFrom(mint, t0, raw) };
+}
+// Call Check share card: a 1200x675 PNG drawn in the browser from the facts shown on the page, nothing else.
+async function shareCard(S) {
+  try { await document.fonts.ready; } catch (e) { /* draw with the fallback font */ }
+  const W = 1200, H = 675, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d"), F = (w, px) => `${w} ${px}px Geist, "Segoe UI", system-ui, sans-serif`;
+  const BG = "#0a0c0f", INK = "#f4eee2", MUTE = "#8b929c", YOLK = "#f2b33d", RED = "#f0616d", PANEL = "#12161c", LINE = "#262c36";
+  const fit = (t, w, px, max) => { g.font = F(w, px); while (px > 14 && g.measureText(t).width > max) g.font = F(w, --px); return t; };
+  g.fillStyle = BG; g.fillRect(0, 0, W, H);
+  g.fillStyle = YOLK; g.font = F(700, 20); g.fillText("CALL CHECK", 56, 70);
+  g.fillStyle = INK; const title = (S.name.length > 34 ? S.name.slice(0, 33) + "…" : S.name) + (S.sym ? `  ${S.sym}` : "");
+  fit(title, 750, 50, W - 112); g.fillText(title, 56, 128);
+  const pc = S.pc, ok = pc && pc.status === "ok" && pc.n, yn = (v) => v ? "Yes" : "No";
+  const tiles = [["Market cap", usd(S.fdv), S.grad == null ? "" : S.grad ? "graduated" : "on its bonding curve", INK],
+    ["Age", S.t0 ? ago(S.t0).replace(" ago", "") : "–", "since its first pool", INK],
+    ["Traders, 24 h", int(S.t24), `${int(S.b24)} buying · ${int(S.s24)} selling`, INK],
+    ["Pool reserves", S.liqPct == null ? "–" : pct(S.liqPct, 1), "of market cap, both sides", INK],
+    ["Volume per trader", usd(S.vpt), "last 24 hours", INK],
+    ok ? ["Top 5 wallets, 80%+ of buying", yn(pc.f3_concentrated), `first 15 min · launch wallet half+: ${yn(pc.f1_launch_heavy)}`, pc.f3_concentrated || pc.f1_launch_heavy ? RED : INK]
+       : ["First 15 minutes", "not checkable", pc && pc.status === "young" ? "too new: check after minute 15" : "too busy or too old for the free feed", MUTE]];
+  tiles.forEach(([k, v, sub, col], i) => { const x = 56 + (i % 3) * 368, y = 170 + Math.floor(i / 3) * 196;
+    g.fillStyle = PANEL; g.strokeStyle = LINE; g.lineWidth = 2; g.beginPath(); g.roundRect(x, y, 344, 172, 14); g.fill(); g.stroke();
+    g.fillStyle = MUTE; fit(k, 500, 19, 312); g.fillText(k, x + 24, y + 40);
+    g.fillStyle = col; fit(v, 800, 44, 312); g.fillText(v, x + 24, y + 100);
+    g.fillStyle = MUTE; fit(sub, 400, 17, 312); g.fillText(sub, x + 24, y + 140); });
+  g.fillStyle = YOLK; g.beginPath(); g.ellipse(72, 618, 14, 17, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = INK; g.font = F(700, 22); g.fillText("Hatchcast", 98, 626);
+  g.fillStyle = MUTE; fit(`hatchcast-sol.vercel.app · checked ${utc(Date.now() / 1000)} · data: GeckoTerminal · not financial advice`, 400, 17, W - 300);
+  g.fillText(`hatchcast-sol.vercel.app · checked ${utc(Date.now() / 1000)} · data: GeckoTerminal · not financial advice`, 230, 625);
+  const blob = await new Promise((r) => c.toBlob(r, "image/png")), name = `hatchcast-call-check-${(S.sym || S.mint.slice(0, 6)).replace(/[^\w-]/g, "")}.png`;
+  const file = new File([blob], name, { type: "image/png" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], text: `Call Check: ${S.name}`, url: `${location.origin}/search.html?q=${S.mint}` }); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
 const themeTagsWarn = (x) => themeWarn(x).map((k) => `<span class="tag warn" title="All launches: ${pct(WARN_BASE[k].rate, 0)}. Based on ${x.warnings.n} sampled launches in 24 h.">${pct(x.warnings[k].rate, 0)} of launches: ${SHORT[k]}</span>`).join(" ");
 const warnTag = (f) => { const r = raised(f.flags).filter(telling); return r.length ? `<span class="tag warn" title="${esc(r.map((k) => FLAG[k](f.flags)).join("; "))}">${r.length} warning${r.length > 1 ? "s" : ""}</span>` : ""; };
 const tokCell = (f) => `<div class="tok">${avatar(f)}<div class="nm"><div><a href="t.html?mint=${encodeURIComponent(f.mint)}">${esc(f.name || short(f.mint))}</a>${f.symbol ? `<span class="sym">${esc(f.symbol)}</span>` : ""}</div>
@@ -259,7 +355,7 @@ function quad(pts, o) {
   const box = { tl: [L, T, cx - L, cy - T], tr: [cx, T, L + pw - cx, cy - T], bl: [L, cy, cx - L, T + ph - cy], br: [cx, cy, L + pw - cx, T + ph - cy] }[o.bad];
   // labels: to the right of the dot, or to the left near the right edge; then push overlapping labels apart vertically
   const lab = pts.map((p) => { const r = rr(p.n), w = p.label.length * 7.4;
-    if (o.marker === "pill") return { p, r, x: X(p.x), y: Y(p.y) + 4, anchor: "middle", w: w + 18, pill: true };
+    if (o.marker === "pill") return { p, r, x: Math.max(L + (w + 18) / 2, Math.min(L + pw - (w + 18) / 2, X(p.x))), y: Y(p.y) + 4, anchor: "middle", w: w + 18, pill: true };   // kept inside the plot
     const right = X(p.x) + r + 6 + w < W - 4;
     return { p, r, x: right ? X(p.x) + r + 6 : X(p.x) - r - 6, y: Y(p.y) + 4, anchor: right ? "start" : "end", w }; })
     .sort((a, b) => a.y - b.y);
@@ -289,7 +385,7 @@ function quad(pts, o) {
     ${corner(o.corners[0], L + 4, T + 12, "start")}${corner(o.corners[1], L + pw - 4, T + 12, "end")}${corner(o.corners[2], L + 4, T + ph - 6, "start")}${corner(o.corners[3], L + pw - 4, T + ph - 6, "end")}
     <text class="q-end" x="${L + pw / 2}" y="${Hh - 10}" text-anchor="middle">${esc(o.x.name)}</text>
     <text class="q-end" x="${L + 2}" y="${T - 14}">${esc(o.y.name)}</text>
-    <text class="q-tick" x="${L}" y="${T + ph + 16}" text-anchor="middle">0</text><text class="q-tick" x="${L + pw}" y="${T + ph + 16}" text-anchor="end">${pct(xmax, 0)}</text>
+    <text class="q-tick" x="${L}" y="${T + ph + 16}" text-anchor="middle">${esc(o.x.lo || "0")}</text><text class="q-tick" x="${L + pw}" y="${T + ph + 16}" text-anchor="end">${esc(o.x.hi || pct(xmax, 0))}</text>
     <text class="q-tick" x="${L - 6}" y="${T + ph}" text-anchor="end">0</text><text class="q-tick" x="${L - 6}" y="${T + 8}" text-anchor="end">${pct(ymax, 0)}</text>
     ${o.marker === "pill" ? lab.map((l, i) => { const px = X(l.p.x), py = Y(l.p.y), moved = Math.abs(l.y - 4 - py) > 6;
         return `<g class="q-pt" tabindex="0"><title>${esc(l.p.tip)}</title>${moved ? `<line x1="${px}" y1="${py}" x2="${px}" y2="${l.y - 4}" class="q-lead"/><circle cx="${px}" cy="${py}" r="2.5" class="q-anchor"/>` : ""}
@@ -429,6 +525,8 @@ const pages = {
     let sort = SORTS[q.get("sort")] ? q.get("sort") : "odds";
     $("#main").innerHTML = `
       <h1 class="vh">Hatchcast radar: hot Solana launches, ranked by our chance they are still trading at 2 hours</h1>
+      <form class="panel sform callbox" action="search.html" role="search"><label for="cq"><strong>Check a call</strong><span class="muted small">Paste a pump.fun link or token address before you follow a callout.</span></label>
+        <input id="cq" name="q" type="search" placeholder="pump.fun/coin/… or a token address" autocomplete="off"><button class="btn primary" type="submit">Check</button></form>
       <div class="grid home">
         <div class="stack">
           ${panel("Hot now", `${open.length} open calls, ranked by our chance they are still trading at 2 h. Each call is on Solana before its outcome.`, `<div id="hot"></div>`, `<div class="tools"><div id="sort"></div><a class="btn small sep" href="live.html">All launches${ICON.next}</a></div>`, `<span>${DEF}</span><a href="live.html">All ${all.length} recent calls${ICON.next}</a>`)}
@@ -543,11 +641,12 @@ const pages = {
       tip: `${int(x.launches_24h)} launches in 24 h; ${int(x.launches_prior_72h / 3)} a day over the 3 days before; ${int(x.launches_1h)} in the last hour` })), Math.max(...list.map((x) => x.launches_24h), 1), true);
     const tp = t.surging.concat(t.biggest).filter((x, i, arr) => x.alive_2h.of_live_labelled >= 20 && arr.findIndex((y) => y.theme === x.theme) === i).slice(0, 12);
     const liveRate = card.facts.outcomes_among_live.y5.rate;
-    const heat = (x) => Math.min(1, (x.lift_vs_own_history - 1) / 9);   // 1x its usual rate = 0, 10x or more = the right edge
+    // log scale: 0.5x its usual rate (or less) = left edge, 1x = the dividing line, 10x or more = right edge
+    const heat = (x) => Math.max(0, Math.min(1, Math.log(Math.max(x.lift_vs_own_history, 1e-6) / 0.5) / Math.log(20)));
     const themeQuad = tp.length >= 2 ? safe(() => quad(tp.map((x) => ({ label: x.theme, x: heat(x), y: x.alive_2h.survived / x.alive_2h.of_live_labelled, n: x.alive_2h.of_live_labelled,
         tip: `${x.theme}: ${int(x.launches_24h)} launches in 24 h (${x.lift_vs_own_history}x its usual rate); ${x.alive_2h.survived} of ${x.alive_2h.of_live_labelled} graded launches still trading at 2 h` })),
-      { id: "theme", marker: "pill", aria: "Themes by how fast they are surging and how many of their launches last two hours", x: { name: "surging harder (1x to 10x its usual rate)", avg: heat({ lift_vs_own_history: 2 }), max: 1, avgLabel: "2x usual" },
-        y: { name: "still trading at 2 hours", avg: liveRate }, corners: ["Steady and lasting", "Hot and lasting", "Steady and fading", "Hot air"], bad: "br", badName: "surging, but launches do not last", size: "launches graded" })) : "";
+      { id: "theme", marker: "pill", aria: "Themes by how fast they are surging and how many of their launches last two hours", x: { name: "launched less ← than usual → launched more (log scale)", avg: heat({ lift_vs_own_history: 1 }), max: 1, avgLabel: "usual rate", lo: "0.5x", hi: "10x+" },
+        y: { name: "still trading at 2 hours", avg: liveRate }, corners: ["Cooling, still lasting", "Hot and lasting", "Cooling and fading", "Hot air"], bad: "br", badName: "surging, but launches do not last", size: "launches graded" })) : "";
     $("#main").innerHTML = `<div class="page-h"><div><h1>Narratives</h1><p class="lede">Words in new token names, and which ones are surging. ${int(t.launches_24h)} tokens launched in the last 24 hours.</p></div></div>
       <div class="grid split">
         <div class="stack">
@@ -662,6 +761,76 @@ const pages = {
 `;
   },
   async search() {
+    const ADDR = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+    // a pasted link (pump.fun/coin/<mint>, GeckoTerminal, Solscan...) becomes its address
+    const mintOf = (s) => { if (ADDR.test(s)) return s; const m = /[/:=]/.test(s) && s.match(/[1-9A-HJ-NP-Za-km-z]{32,44}/); return m ? m[0] : s; };
+    // An address outside our sample: the reader's browser asks GeckoTerminal's public API directly (no key, none of our
+    // budget). Nothing here is a Hatchcast forecast; the sample rule (sha256(mint) % 100 < 12) is frozen and never bent.
+    const gtSnap = async (mint) => {
+      const box = () => { const b = document.getElementById("gtsnap"); return b && b.dataset.mint === mint ? b : null; };
+      let bucket = null; const b0 = box();
+      try { const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(mint)));
+        bucket = Number(BigInt("0x" + [...h].map((b) => b.toString(16).padStart(2, "0")).join("")) % 100n); } catch (e) { /* older browser: skip the reason */ }
+      let d = null;
+      try { const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${encodeURIComponent(mint)}?include=top_pools`, { headers: { Accept: "application/json" } });
+        if (r.ok) d = await r.json(); } catch (e) { /* network or rate limit: say so below */ }
+      const b = box(); if (!b) return;
+      const a = d && d.data && d.data.attributes, pools = ((d && d.included) || []).filter((p) => p.type === "pool");
+      const born = pools.map((p) => Date.parse(p.attributes.pool_created_at) / 1000).filter((x) => x > 0);
+      const t0 = born.length ? Math.min(...born) : null, old = t0 && Date.now() / 1000 - t0 > 86400;
+      const sampled = b0 && b0.dataset.sampled;
+      const why = sampled ? "This coin is in our 12% sample: our call on it is in the table above."
+        : bucket == null ? "Hatchcast forecasts a fixed 12% of launches, chosen by a hash of the token address so nobody picks them."
+        : bucket >= 12 ? "Hatchcast forecasts a fixed 12% of launches, chosen by a hash of the token address so nobody picks them. This address falls outside that 12%."
+        : old ? "This address is in our 12% sample, but it launched more than 24 hours ago and search covers the last 24 hours. Its call, if it had one, is on the Track record page."
+        : "This address is in our 12% sample but not in the index yet. New launches appear here about 15 minutes after their first trade; try again shortly.";
+      const links = acts({ mint, dex: mint.endsWith("pump") ? "pump-fun" : "" }, true);
+      if (!a) { b.innerHTML = `<p class="empty">${why}<br><br>GeckoTerminal has no data for this address right now, or could not be reached.<br><br>${links}</p>`; return; }
+      const n = (x) => x == null || x === "" ? null : Number(x), lp = a.launchpad_details || {};
+      const price = n(a.price_usd), cell = (k, v, s) => `<div><span>${k}</span><strong>${v}</strong>${s ? `<small>${s}</small>` : ""}</div>`;
+      // "right now": the busiest pool's trader counts, and liquidity across the listed pools
+      const main = pools.slice().sort((x, y) => (n(y.attributes.volume_usd && y.attributes.volume_usd.h24) || 0) - (n(x.attributes.volume_usd && x.attributes.volume_usd.h24) || 0))[0];
+      const tx = (main && main.attributes.transactions) || {}, h1 = tx.h1 || {}, h24 = tx.h24 || {};
+      const fdv = n(a.fdv_usd), liq = pools.reduce((s, p) => s + (n(p.attributes.reserve_in_usd) || 0), 0), vol24 = main ? n(main.attributes.volume_usd.h24) : null;
+      const S = { mint, name: a.name || "Unnamed", sym: a.symbol || "", fdv, t0, grad: lp.completed, t1: h1.unique_traders, b1: h1.buyers, s1: h1.sellers,
+        t24: h24.unique_traders, b24: h24.buyers, s24: h24.sellers, vpt: vol24 != null && h24.unique_traders ? vol24 / h24.unique_traders : null, liqPct: fdv ? liq / fdv : null, liq, pc: null };
+      const nowRow = main ? `<p class="small muted" style="margin:14px 0 6px">Right now, on its busiest pool (${esc(main.attributes.name)}):</p>
+        <div class="kpis">${cell("Traders, last hour", int(S.t1), `${int(S.b1)} buying · ${int(S.s1)} selling`)}${cell("Traders, 24 h", int(S.t24), `${int(S.b24)} buying · ${int(S.s24)} selling`)}
+          ${cell("Volume per trader, 24 h", usd(S.vpt))}${cell("Liquidity", S.liqPct == null ? "–" : pct(S.liqPct, 1), `${usd(liq)} in pool reserves (both sides) vs market cap`)}</div>` : "";
+      b.innerHTML = `<p class="muted small">${why}${sampled ? "" : " So there is no forecast here, only GeckoTerminal's live market for it."}</p>
+        <h3>Call Check: ${esc(a.name || "Unnamed")} <span class="muted">${esc(a.symbol || "")}</span></h3>
+        <div class="kpis">${cell("Price", price == null ? "–" : "$" + (price < 1 ? price.toPrecision(3) : price.toFixed(2)))}${cell("FDV", usd(n(a.fdv_usd)))}
+          ${cell("Volume, 24 h", usd(n(a.volume_usd && a.volume_usd.h24)))}${cell("Oldest pool listed", t0 ? ago(t0) : "–", t0 ? utc(t0) : "")}</div>${nowRow}
+        ${lp.completed != null ? `<p class="small">${lp.completed ? `<span class="tag hit">Graduated</span> ${lp.completed_at ? "at " + utc(Date.parse(lp.completed_at) / 1000) : ""}` : `<span class="tag open">On its bonding curve</span> ${lp.graduation_percentage != null ? Math.round(lp.graduation_percentage) + "% of the way" : ""}`}</p>` : ""}
+        ${pools.length ? `<div class="scroll"><table class="tt"><thead><tr><th>Pool</th><th>Exchange</th><th class="r">Liquidity</th><th class="r">Opened</th></tr></thead><tbody>${pools.map((p) => { const pa = p.attributes, dx = p.relationships && p.relationships.dex && p.relationships.dex.data;
+          return `<tr><td>${esc(pa.name)}</td><td>${esc(dx ? dx.id : "")}</td><td class="r">${usd(n(pa.reserve_in_usd))}</td><td class="r small">${utc(Date.parse(pa.pool_created_at) / 1000)}</td></tr>`; }).join("")}</tbody></table></div>` : ""}
+        <p class="muted small">Live from GeckoTerminal, read ${utc(Date.now() / 1000)}. Not a Hatchcast forecast; not financial advice.</p>${links}
+        <div class="tools" style="margin-top:12px"><button class="btn small primary" type="button" id="sh-card">Share card</button><button class="btn small" type="button" id="sh-link">Copy link</button><span class="small muted" id="sh-msg" aria-live="polite"></span></div>
+        <div id="pcheck"><p class="muted small">Checking its first 15 minutes…</p></div>`;
+      $("#sh-link").onclick = async () => { try { await navigator.clipboard.writeText(`${location.origin}/search.html?q=${mint}`); $("#sh-msg").textContent = "Link copied."; } catch (e) { $("#sh-msg").textContent = "Copy failed: select the address bar instead."; } };
+      $("#sh-card").onclick = () => shareCard(S).catch(() => { $("#sh-msg").textContent = "Could not make the card in this browser."; });
+      const pc = await patternCheck(mint, pools, Date.now() / 1000), pb = box() && document.getElementById("pcheck"); if (!pb) return;
+      S.pc = pc;
+      const hhmm = (s) => new Date(s * 1000).toISOString().slice(11, 16);
+      const msg = { nopool: "", young: `Its first 15 minutes end at ${pc.T ? hhmm(pc.T) : ""} UTC. Search again after that to see how it traded.`,
+        old: "It launched more than 24 hours ago, and GeckoTerminal's free trade feed no longer holds its first 15 minutes.",
+        busy: `Its first 15 minutes can't be checked any more. GeckoTerminal's free trade feed keeps only each pool's latest 300 trades, and its ${esc(pc.pool || "")} pool has traded 300+ times since ${pc.since ? hhmm(pc.since) + " UTC" : "then"}, so its earliest trades are gone. A token can be checked from minute 15 until it gets that busy.`,
+        error: "GeckoTerminal's trade feed could not be reached (it allows about 30 requests a minute per visitor). Try again shortly." }[pc.status];
+      const head = `<h3>How it traded in its first 15 minutes</h3>`;
+      if (pc.status !== "ok") { pb.innerHTML = msg ? head + `<p class="muted small">${msg}</p>` : ""; return; }
+      if (!pc.n) { pb.innerHTML = head + `<p class="muted small">No trades in its first 15 minutes.</p>`; return; }
+      const pctx = (x) => x == null ? "–" : pct(x, 0);
+      const rows = [["f3_concentrated", "Top 5 wallets made 80%+ of buying", pctx(pc.top5) + " of buying"],
+                    ["f1_launch_heavy", "Launch wallet bought half or more of early buying", pctx(pc.share) + " of tokens bought"],
+                    ["f2_launch_sold_out", "Launch wallet sold out within 15 minutes", pc.kept == null ? "bought none" : pctx(Math.max(0, pc.kept)) + " kept"]]
+        .map(([k, label, val]) => { const t = TRACK[k], yes = pc[k];
+          const rec = t && t.shown ? `with it ${pct(t.with.rate, 1)} still trading at 2 h (${int(t.with.k)} of ${int(t.with.n)}); without ${pct(t.without.rate, 1)}${telling(k) ? "" : ". No measurable difference"}` : "track record shown once 30 sampled launches have it";
+          return `<tr><td>${label}</td><td class="r"><strong class="${yes && telling(k) ? "down" : ""}">${yes ? "Yes" : "No"}</strong><div class="small muted">${val}</div></td><td class="small muted">${rec}</td></tr>`; }).join("");
+      pb.innerHTML = head + `<p class="muted small">From ${int(pc.n)} trades by ${int(pc.buyers)} buying wallets, ${utc(pc.t0)} to ${hhmm(pc.t0 + T15)} UTC, using the same frozen rules as our sampled launches.
+          ${pc.live ? "" : " It had no trade in its last 5 of those minutes, so it was already quiet; the records below are for launches still trading at minute 15."}</p>
+        <div class="scroll"><table class="tt"><thead><tr><th>Pattern</th><th class="r">This token</th><th>How sampled launches with it did</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="muted small">Launch wallet = the sender of its first trade, usually the creator. A description of trading, not of anyone's intent. Instant check in your browser from GeckoTerminal's free data: not a forecast, not on-chain, not graded.</p>`;
+    };
     const [card, idx, themes] = await Promise.all([get("scorecard.json"), get("search.json"), get("themes.json").catch(() => null), loadMarket()]);
     shell("search", false, idx.updated, card);
     setThemes(themes);
@@ -672,7 +841,8 @@ const pages = {
     const decode = (r) => ({ mint: r[0], name: r[1], symbol: r[2], dex: r[3], t0: r[4], live: r[5], p_y5: r[6], y5: r[7],
       flags: Object.fromEntries(idx.flags.map((k, i) => [k, !!(r[8] & (1 << i))])) });
     const draw = () => {
-      const q = $("#sq").value.trim(), ql = q.toLowerCase().replace(/^\$/, "");
+      const q = mintOf($("#sq").value.trim()), ql = q.toLowerCase().replace(/^\$/, "");
+      if (q !== $("#sq").value.trim()) $("#sq").value = q;
       history.replaceState(null, "", location.pathname + (q ? "?q=" + encodeURIComponent(q) : ""));
       if (ql.length < 2) { $("#sres").innerHTML = `<p class="empty">Type at least two letters.</p>`; return; }
       const words = Object.values(THEMES).filter((t) => t.theme.includes(ql) || ql.includes(t.theme)).sort((a, b) => b.launches_24h - a.launches_24h).slice(0, 8);
@@ -691,14 +861,15 @@ const pages = {
       const out = (c) => c.y5 === 1 ? `<span class="tag hit">Still trading</span>` : c.y5 === 0 ? `<span class="tag miss">Gone</span>` : c.live ? (c.t0 + 7200 > Date.now() / 1000 ? `<span class="tag open">Open</span>` : `<span class="tag open">Grading</span>`) : `<span class="tag">Quiet by 15 min</span>`;
       const table = order.length ? `<div class="scroll"><table class="tt"><thead><tr><th>Token</th><th class="r">Our chance at 2 h</th><th>Status</th><th class="r hide-s">FDV · 1 h</th><th class="r nosort">Go to</th></tr></thead><tbody>
         ${order.map((c) => `<tr><td>${tokCell(c)}</td><td class="r">${c.p_y5 != null ? `<strong>${pct(c.p_y5)}</strong>` : `<span class="muted small">${c.live ? "not sampled for a call" : "no call: quiet by 15 min"}</span>`}</td>
-          <td>${out(c)}</td><td class="r hide-s">${mcell(c)}</td><td>${acts(c)}</td></tr>`).join("")}</tbody></table></div>`
-        : /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q)      // a token address we did not sample: still give the reader somewhere to go
-          ? `<p class="empty">This address is not in our 12% sample of the last 24 hours, so Hatchcast has no call on it.<br><br>${acts({ mint: q, dex: q.endsWith("pump") ? "pump-fun" : "" }, true)}</p>`
+          <td>${out(c)}</td><td class="r hide-s">${mcell(c)}</td><td>${acts(c)}</td></tr>`).join("")}</tbody></table></div>${ADDR.test(q) ? `<div id="gtsnap" data-mint="${esc(q)}" data-sampled="1"><p class="empty">Loading its Call Check…</p></div>` : ""}`
+        : ADDR.test(q)      // a token address we did not sample: say why, and show its live market from GeckoTerminal
+          ? `<div id="gtsnap" data-mint="${esc(q)}"><p class="empty">Hatchcast has no call on this address. Loading its live market from GeckoTerminal…</p></div>`
           : `<p class="empty">No launch in our 24-hour sample matches "${esc(q)}".</p>`;
       $("#sres").innerHTML = `<div class="section">${panel(`Results for "${esc(q)}"`, "12% sample of all launches, last 24 hours", sum)}</div>
         <div class="grid split section">${panel("Coins", order.length < coins.length ? `top ${order.length} of ${coins.length}` : `${coins.length} found`, table, "",
             `<span>${DEF} Warnings show only where launches with them measurably did worse.</span>`)}
           ${panel("Narratives", "words in token names", wordList, "", `<a href="themes.html">All narratives${ICON.next}</a>`)}</div>`;
+      if (ADDR.test(q)) gtSnap(q);
     };
     $("#sform").addEventListener("submit", draw);
     let tmr; $("#sq").addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(draw, 250); });
@@ -708,4 +879,4 @@ const pages = {
   async method() { const card = await get("scorecard.json").catch(() => ({ models: {} })); shell("method", false, card.updated, card); },
 };
 const page = document.body.dataset.page;
-pages[page]().catch((e) => { $("#main").innerHTML = `<h1 class="long">The numbers did not load.</h1><p class="lede">They are published every few minutes. Try again shortly.</p><p class="muted small">${esc(e.message)}</p>`; });
+pages[page]().then(() => liveMarket()).catch((e) => { $("#main").innerHTML = `<h1 class="long">The numbers did not load.</h1><p class="lede">They are published every few minutes. Try again shortly.</p><p class="muted small">${esc(e.message)}</p>`; });
