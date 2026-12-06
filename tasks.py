@@ -63,7 +63,7 @@ def dataset(out="build/dataset"):
     exp = pathlib.Path("build/export")
     shutil.rmtree(exp, ignore_errors=True); exp.mkdir(parents=True)
     sh("git", "-C", "data", "fetch", "-q")
-    tables = ["launches", "trades_index", "features_T", "labels_y1", "labels_y2", "labels_y5", "labels_y6"]
+    tables = ["launches", "trades_index", "features_T", "labels_y1", "labels_y2", "labels_y5", "labels_y6", "labels_r"]
     tar = subprocess.run(["git", "-C", "data", "archive", "origin/data", *tables], check=True, capture_output=True).stdout
     tarfile.open(fileobj=io.BytesIO(tar)).extractall(exp)
     sh("git", "-C", "private", "pull", "-q", "--rebase")

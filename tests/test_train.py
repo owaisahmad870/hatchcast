@@ -96,3 +96,25 @@ def test_fit_final_carries_b1p_only_for_price_targets(monkeypatch):
     art = train.fit_final(df, FEATS + ["ret_t0_T", "max_drawdown", "ret_last5"], targets=("y5", "y6", "r1"))
     assert set(art["targets"]) == {"y5", "y6", "r1"}
     assert "b1p" in art["targets"]["r1"]["baselines"] and "b1p" not in art["targets"]["y5"]["baselines"]
+
+
+def test_fit_final_cli_carries_decided_tuning_floor_and_not_validated(tmp_path, monkeypatch):
+    monkeypatch.setattr(train, "SEEDS", [11])
+    df = world(1500)
+    df["y6"] = ((df["y5"] == 1) & (np.random.default_rng(2).random(len(df)) < 0.6)).astype(float)
+    df.to_parquet(tmp_path / "v1.parquet")
+    (tmp_path / "manifest.json").write_text(train.json.dumps({"sha256": "x", "features": FEATS}))
+    dec = {"y5": {"config": {}, "passes_bar": True},
+           "y6": {"config": {"params": {"num_leaves": 7}, "feats": len(FEATS)}, "passes_bar": False, "frozen_as_b1r_by_floor": True}}
+    (tmp_path / "decisions.json").write_text(train.json.dumps({"decisions": dec}))
+    monkeypatch.setattr("sys.argv", ["train.py", "--data", str(tmp_path), "--out", str(tmp_path), "--fit-final"])
+    train.main()
+    art = train.json.loads((tmp_path / "model.json").read_text())
+    assert art["targets"]["y6"]["params"]["num_leaves"] == 7 and art["targets"]["y5"]["params"]["num_leaves"] == 15
+    assert art["targets"]["y6"]["serve"] == "b1r" and "serve" not in art["targets"]["y5"] and art["not_validated"] == ["y6"]
+    dec["y6"]["config"]["feats"] = len(FEATS) + 1                  # an adopted feature set fit_final cannot build: refuse
+    (tmp_path / "decisions.json").write_text(train.json.dumps({"decisions": dec}))
+    try:
+        train.main(); assert False, "should refuse"
+    except SystemExit as e:
+        assert "cannot build" in str(e)

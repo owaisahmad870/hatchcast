@@ -144,6 +144,7 @@ def run(data, priv, now, model=None, do_memo=True, max_age=D_SEC - T_SEC):
     meta = {"batch_id": batch_id, "n": len(out), "sha256": sha, "model_sha256": model["sha256"], "model_name": model["name"],
             "sample": model["sample"], "created": now_s, "memo_sig": None, "block_time": None,
             "served_as_baseline": sorted(t for t, a in model["targets"].items() if a.get("serve") == "b1r"),
+            "not_validated": model.get("not_validated", []),
             "memo_text": f"{'LTS' if model['sample'] else 'LT1'}|{batch_id}|{sha}|{model['sha256'][:8]}"}
     side = folder / f"{now.strftime('%H%M%S')}.meta.json"
     side.write_text(json.dumps(meta, sort_keys=True))

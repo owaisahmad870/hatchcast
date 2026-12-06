@@ -264,7 +264,7 @@ def fit_final(df, feats, config=None, targets=("y5", "y6")):
         art["targets"][t] = {"boosters": [m.booster_.model_to_string() for m in models],
                              "platt": [float(cal.coef_[0, 0]), float(cal.intercept_[0])], "baselines": base,
                              "categories": {c: [str(v) for v in x[c].cat.categories] for c in cats},
-                             "rows": int(len(d)), "positives": int(y.sum()),
+                             "rows": int(len(d)), "positives": int(y.sum()), "params": pr,
                              "t0_min": float(d["t0"].min()), "t0_max": float(d["t0"].max())}
     return art
 
@@ -352,11 +352,19 @@ def main():
         dj = out / "decisions.json"
         if dj.exists():
             for t, r in json.loads(dj.read_text())["decisions"].items():
-                extra = set(r.get("config", {})) - {"params"}
-                if extra:
+                c = r.get("config") or {}
+                extra = set(c) - {"params", "feats"} | ({"feats"} if c.get("feats", len(feats)) != len(feats) else set())
+                if extra:                              # decide() records feats (as a count) once any candidate is adopted
                     raise SystemExit(f"{t}: adopted {sorted(extra)}, which fit_final cannot build yet; implement it before freezing")
-        ship = [t for t, r in (json.loads(dj.read_text())["decisions"].items() if dj.exists() else []) if t in RT and r.get("ship")]
-        art = {**fit_final(df, feats, targets=("y5", "y6", *ship)), "dataset_sha256": man["sha256"], "versions": report["versions"]}
+        dec = json.loads(dj.read_text())["decisions"] if dj.exists() else {}
+        ship = [t for t, r in dec.items() if t in RT and r.get("ship")]
+        cfg = {t: r.get("config") or {} for t, r in dec.items()}       # adopted tuning (candidate 4) is refitted as decided
+        art = {**fit_final(df, feats, config=cfg, targets=("y5", "y6", *ship)), "dataset_sha256": man["sha256"], "versions": report["versions"]}
+        for t, r in dec.items():
+            if r.get("frozen_as_b1r_by_floor") and t in art["targets"]:
+                art["targets"][t]["serve"] = "b1r"                     # the floor rule: lt/predict.py publishes B1r
+        # forecast and scored live, but labelled "not yet validated" (model_protocol_v1.md, "The frozen model")
+        art["not_validated"] = sorted(t for t in art["targets"] if not dec.get(t, {}).get("passes_bar", False))
         (out / "model.json").write_text(json.dumps(art, sort_keys=True))
         for t, v in art["targets"].items():
             print(t, "fitted on", v["rows"], "rows,", v["positives"], "positives")
