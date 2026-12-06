@@ -65,6 +65,7 @@ def run(data, now):
         for r in fc:
             rows.append({**r, "batch_id": meta["batch_id"], "block_time": meta.get("block_time"), "model_name": meta["model_name"],
                          "created": meta.get("created", 0), "served_as_baseline": ",".join(meta.get("served_as_baseline") or []),
+                         "not_validated": ",".join(meta.get("not_validated") or []),
                          "model_sha": meta["model_sha256"][:8], "batch_file": rel, "batch_sha256": meta.get("sha256"),
                          "memo_sig": meta.get("memo_sig"), "memo_text": meta.get("memo_text")})
     first = {}
@@ -77,6 +78,7 @@ def run(data, now):
             lag = (v["block_time"] - (v["t0"] + T_SEC)).astype(float)
             m = {"name": g["model_name"].iloc[0], "sample": bool(g["sample"].iloc[0]), "batches": int(g["batch_id"].nunique()),
                  "first_batch_utc": int(g["created"].min()), "served_as_baseline": [x for x in g["served_as_baseline"].iloc[-1].split(",") if x],
+                 "not_validated": [x for x in g["not_validated"].iloc[-1].split(",") if x],
                  "forecasts": int(len(g)), "counted": int(len(v)), "excluded_memo_after_deadline": int((g["block_time"].notna() & ~g["valid"]).sum()),
                  "memo_pending": int(g["block_time"].isna().sum()),
                  "memo_lag_seconds_after_T": {q: float(lag.quantile(p)) for q, p in (("p50", .5), ("p90", .9), ("max", 1.0))} if len(lag) else None,
