@@ -5,12 +5,12 @@
  "facts": {
   "alive_at_minute_15": {
    "ci95": [
-    0.13956,
-    0.148
+    0.13952,
+    0.14796
    ],
    "k": 3814,
-   "n": 26536,
-   "rate": 0.14373
+   "n": 26543,
+   "rate": 0.14369
   },
   "by_launchpad": [
    {
@@ -25,43 +25,43 @@
     },
     "alive_at_minute_15": {
      "ci95": [
-      0.12181,
-      0.1301
+      0.12178,
+      0.13007
      ],
      "k": 3098,
-     "n": 24607,
-     "rate": 0.1259
+     "n": 24614,
+     "rate": 0.12586
     },
-    "launches_24h": 33744,
+    "launches_24h": 33745,
     "launchpad": "pump-fun",
     "r1_among_live": {
      "ci95": [
-      0.08505,
-      0.10605
+      0.08502,
+      0.10602
      ],
      "k": 285,
-     "n": 2999,
-     "rate": 0.09503
+     "n": 3000,
+     "rate": 0.095
     },
     "r2_among_live": {
      "ci95": [
-      0.03296,
-      0.04691
+      0.03295,
+      0.0469
      ],
      "k": 118,
-     "n": 2999,
-     "rate": 0.03935
+     "n": 3000,
+     "rate": 0.03933
     },
     "r3_among_live": {
      "ci95": [
-      0.0197,
-      0.03086
+      0.01969,
+      0.03085
      ],
      "k": 74,
-     "n": 2999,
+     "n": 3000,
      "rate": 0.02467
     },
-    "sample_tokens": 24607
+    "sample_tokens": 24614
    },
    {
     "alive_2h_among_live": {
@@ -82,7 +82,7 @@
      "n": 882,
      "rate": 0.62812
     },
-    "launches_24h": 1533,
+    "launches_24h": 1532,
     "launchpad": "meteora-dbc",
     "r1_among_live": {
      "ci95": [
@@ -408,8 +408,8 @@
     "busy_funder": 56,
     "busy_wallet": 694,
     "found": 166,
-    "none": 2161,
-    "pending": 736
+    "none": 2166,
+    "pending": 732
    },
    "track": {
     "f1_launch_heavy": {
@@ -576,39 +576,39 @@
   "outcomes_among_live": {
    "r1": {
     "ci95": [
-     0.18102,
-     0.2065
+     0.18097,
+     0.20645
     ],
     "k": 714,
-    "n": 3691,
-    "rate": 0.19344
+    "n": 3692,
+    "rate": 0.19339
    },
    "r1b": {
     "ci95": [
-     0.09927,
-     0.11937
+     0.09924,
+     0.11934
     ],
     "k": 402,
-    "n": 3691,
-    "rate": 0.10891
+    "n": 3692,
+    "rate": 0.10888
    },
    "r2": {
     "ci95": [
-     0.05191,
-     0.06714
+     0.05189,
+     0.06712
     ],
     "k": 218,
-    "n": 3691,
-    "rate": 0.05906
+    "n": 3692,
+    "rate": 0.05905
    },
    "r3": {
     "ci95": [
-     0.02949,
-     0.04137
+     0.02948,
+     0.04136
     ],
     "k": 129,
-    "n": 3691,
-    "rate": 0.03495
+    "n": 3692,
+    "rate": 0.03494
    },
    "y3": {
     "ci95": null,
@@ -638,24 +638,24 @@
   "pairing": {
    "by_pairing": {
     "SOL": {
-     "launches": 246018,
+     "launches": 246065,
      "share": 0.8918
     },
     "USDC": {
-     "launches": 3007,
+     "launches": 3009,
      "share": 0.0109
     },
     "token": {
-     "launches": 26835,
+     "launches": 26838,
      "share": 0.0973
     }
    },
    "examples_token_paired": [
+    "AffebQgeHCCz2bz3frYtDjz9FjgrJ5rzG55JhMDYpump",
+    "BtMhtSY9R4Ki5U2of88jRqt3XJrYTMb1xP78Utb3pwNd",
+    "9k7QCGhXMY6t5xdStM3kUfpFtoGEutushbXz6TFmpump",
     "26ChCGphDDmosZVyJoZx64RZmCqB9k7pntVoWiecG5SW",
-    "CBhFULZdKjid1XkSF6khRdSjAufwz9BGpLqYahqFpump",
-    "aKrmsB5df9HY3vPoeX2JgwTwsnnoEnM7gHgwvGWrXLH",
-    "2GdxJLpRjVHJEKr87P3VEftzvzXVyYAqHt4rZCZcrrzi",
-    "DdyE1gJgcoqgXs82gyQy4tFCd5skysKogK7Xjg9hpump"
+    "CBhFULZdKjid1XkSF6khRdSjAufwz9BGpLqYahqFpump"
    ],
    "graduated_24h_among_live_at_15min": {
     "SOL": {
@@ -686,11 +686,11 @@
      "rate": 0.0305
     }
    },
-   "launches": 275860,
+   "launches": 275912,
    "since_utc": 1795926788
   },
   "sample_percent": 12,
-  "sample_tokens": 26536
+  "sample_tokens": 26543
  },
  "live_tokens_since_first_batch": 1400,
  "live_tokens_without_counted_forecast": 1,
@@ -1316,20 +1316,20 @@
     0.00058,
     0.00318
    ],
-   "n": 3679,
+   "n": 3680,
    "rate": 0.00136,
    "survived": 5
   },
   "y6": {
    "ci95": [
     0.0003,
-    0.00257
+    0.00256
    ],
-   "n": 3434,
+   "n": 3435,
    "rate": 0.00087,
    "survived": 3
   }
  },
  "typical_minutes_between_updates": 3.0,
- "updated": "2026-12-06T12:24:40Z"
+ "updated": "2026-12-06T12:27:54Z"
 }
