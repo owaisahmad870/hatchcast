@@ -368,7 +368,8 @@ footer a { color: var(--ink-2); }
 .sform input:focus { border-color: var(--yolk); outline: none; }
 @media (max-width: 60rem) { .side .sbox { display: none; } .side.open .sbox { display: block; padding-top: 10px; } }
 .btn-more { width: 100%; border: 0; border-top: 1px solid var(--line); background: transparent; text-align: left; cursor: pointer; font: 500 var(--t-xs) var(--font); }
-#surv.tall .scroll { max-height: 560px; overflow-y: auto; }
+#surv.tall .scroll, .scroll.tall { max-height: 560px; overflow-y: auto; }
+.scroll.tall thead th { position: sticky; top: 0; background: var(--panel); z-index: 1; }
 /* Collapsible sidebar: an icon rail on wide screens. Labels stay readable to screen readers; search becomes an icon that reopens the bar. */
 .rail-btn, .s-ico { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: var(--r); background: transparent; color: var(--muted); cursor: pointer; }
 .rail-btn:hover, .s-ico:hover { background: var(--hover); color: var(--ink); }
