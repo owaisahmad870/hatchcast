@@ -1,8 +1,9 @@
 """Live market snapshot for the tokens the site lists: price, FDV, the token's top pool's price change and volume, and
 its GeckoTerminal image. Display only: no model, label or score reads this file. Output: data/market.json.
 
-Cost: one tokens/multi call per 30 tokens. Open calls (before their 2-hour mark) and the newest are refreshed every
-run; the whole list every FULL_EVERY seconds. Reserves are never published (dead bonding curves report phantom
+Cost: one tokens/multi call per 30 tokens. Tokens with no record yet are fetched every NEW_EVERY seconds (for their
+image and first FDV), the whole list every FULL_EVERY seconds. Visitors' browsers refresh the prices on screen from
+GeckoTerminal's free API (site/app.js liveMarket), so this file only needs a slow refresh (budget, 7 Dec 2026). Reserves are never published (dead bonding curves report phantom
 reserves). A change is withheld when the pool is younger than its window, so "1 h change" never means "since birth".
 """
 import json, pathlib
@@ -10,7 +11,8 @@ from urllib.parse import urlparse
 from . import cg
 from .capture import NET, ts
 
-FULL_EVERY = 1800
+FULL_EVERY = 7200
+NEW_EVERY = 900
 CHUNK = 30
 IMG_HOSTS = {"assets.geckoterminal.com", "coin-images.coingecko.com"}   # anything else falls back to the letter badge
 H = 3600
@@ -56,10 +58,9 @@ def run(data, now, budget_ok=True):
     tk = json.loads((data / "track.json").read_text(encoding="utf-8")) if (data / "track.json").exists() else {}
     rows = live.get("forecasts", []) + live.get("survivors", []) + tk.get("best", []) + tk.get("missed_high", []) + tk.get("missed_low", [])
     want = list(dict.fromkeys(r["mint"] for r in rows))
-    hot = list(dict.fromkeys([r["mint"] for r in rows if r.get("t0", 0) + 2 * H > now_s] +
-                             [r["mint"] for r in sorted(rows, key=lambda r: -r.get("t0", 0))[:CHUNK]]))
     full = budget_ok and now_s - old.get("full_utc", 0) >= FULL_EVERY
-    todo = want if full else hot
+    fresh = now_s - old.get("new_utc", 0) >= NEW_EVERY
+    todo = want if full else [m for m in want if m not in old.get("tokens", {})] if fresh else []
     tokens = {m: v for m, v in old.get("tokens", {}).items() if m in set(want)}
     for i in range(0, len(todo), CHUNK):
         try:
@@ -67,7 +68,10 @@ def run(data, now, budget_ok=True):
             tokens.update(parse(d, now_s))
         except RuntimeError as e:                 # keep the older snapshot for these tokens
             print("market error", str(e)[:80])
+    if not todo and path.exists():
+        return 0, len(tokens)                     # nothing due: leave the file (and its "updated" time) as it is
     doc = {"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "full_utc": now_s if full else old.get("full_utc", 0),
+           "new_utc": now_s if (full or fresh) else old.get("new_utc", 0),
            "source": "GeckoTerminal via the CoinGecko API (tokens/multi, top pool)", "tokens": tokens}
     path.write_text(json.dumps(doc, sort_keys=True, ensure_ascii=False), encoding="utf-8", newline="\n")
     return len(todo), len(tokens)

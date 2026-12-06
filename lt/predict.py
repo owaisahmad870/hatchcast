@@ -112,7 +112,12 @@ def run(data, priv, now, model=None, do_memo=True, max_age=D_SEC - T_SEC):
     # Refresh the hourly SOL price when its newest point is over 65 minutes old. (Keyed on the data, not the file's
     # modification time: a fresh checkout always looks "just modified", so the price would never refresh.)
     newest = max((r["ts"] for r in dataset.read_all(pathlib.Path(priv) / "context")), default=0)
-    if newest < now_s // 3600 * 3600:          # the current hour's point is missing: batch rows will have it, so fetch
+    # The hour's point is published ~30 min after the hour; until then every 3-min run refetched (~260 calls/day).
+    # Retry at most every 15 min: a missing point means features use the previous hour's price, as before.
+    tried = pathlib.Path(priv) / "context" / "sol_last_try.txt"
+    last_try = int(tried.read_text()) if tried.exists() else 0
+    if newest < now_s // 3600 * 3600 and now_s - last_try >= 900:   # current hour's point missing: fetch
+        tried.parent.mkdir(parents=True, exist_ok=True); tried.write_text(str(now_s))
         try:
             dataset.fetch_sol(priv, now_s)
         except Exception as e:

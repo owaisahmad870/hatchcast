@@ -23,3 +23,19 @@ def test_young_pool_and_foreign_image():
     r = market.parse(doc(40 * 60, now, "https://evil.example/x.png"), now)["M1"]
     assert r["chg_h1"] is None and r["chg_h24"] is None and r["img"] is None
     assert market.parse(doc(2 * 3600, now, "missing.png"), now)["M1"]["chg_h1"] == -3.7
+
+
+def test_refresh_schedule_new_every_15_min_full_every_2_h(tmp_path, monkeypatch):
+    import json
+    calls = []
+    monkeypatch.setattr(market.cg, "get", lambda path, params=None: (calls.append(path) or {"data": [], "included": []}, None))
+    live = lambda mints: (tmp_path / "live.json").write_text(json.dumps({"forecasts": [{"mint": m, "t0": 0} for m in mints]}))
+    at = lambda s: dt.datetime.fromtimestamp(1_800_000_000 + s, dt.timezone.utc)
+    live(["A", "B"]); market.run(tmp_path, at(0))
+    assert len(calls) == 1                                    # first run: full list
+    (tmp_path / "market.json").write_text(json.dumps({**json.loads((tmp_path / "market.json").read_text()),
+                                                       "tokens": {"A": {}, "B": {}}}))
+    market.run(tmp_path, at(180)); assert len(calls) == 1     # 3 min later: nothing due
+    live(["A", "B", "C"]); market.run(tmp_path, at(600)); assert len(calls) == 1   # new token, but < 15 min
+    market.run(tmp_path, at(960)); assert len(calls) == 2 and calls[-1].endswith("/multi/C")   # 16 min: only the new one
+    market.run(tmp_path, at(7300)); assert len(calls) == 3 and calls[-1].endswith("/multi/A,B,C")  # 2 h: full list
