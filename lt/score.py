@@ -164,6 +164,11 @@ def run(data, now):
                      "sample_percent": 12, "sample_tokens": len(feats), "alive_at_minute_15": rate(len(livem), len(feats)),
                      "outcomes_among_live": outcomes, "by_launchpad": sorted(pads, key=lambda p: -p["launches_24h"]),
                      "creator_flags": creator_facts}
+    try:                                           # pump.fun pairing (lt/pairing.py): a display fact, never a model input
+        from . import pairing
+        card["facts"]["pairing"] = pairing.compute(data, wilson)
+    except Exception as e:
+        print("pairing failed:", repr(e)[:200])
     (data / "scorecard.json").write_text(json.dumps(card, indent=1, sort_keys=True), newline="\n")
     # track record since launch (lt/track.py): never allowed to fail the scorecard
     try:
