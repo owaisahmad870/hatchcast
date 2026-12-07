@@ -29,8 +29,18 @@ jobs:
           ssh-key: ${{ secrets.RAW_DEPLOY_KEY }}
           path: private
       - uses: actions/setup-python@v5
-        with: { python-version: "3.13", cache: pip }
-      - run: pip install -q --require-hashes -r requirements.txt
+        id: py
+        with: { python-version: "3.13" }
+      # The installed environment is cached whole (keyed on the exact Python and the hashed requirements): a cache hit
+      # skips the ~16 s install. A miss installs from requirements.txt with --require-hashes, as before.
+      - uses: actions/cache@v4
+        id: venv
+        with:
+          path: ~/venv
+          key: venv-${{ runner.os }}-${{ steps.py.outputs.python-version }}-${{ hashFiles('requirements.txt') }}
+      - if: steps.venv.outputs.cache-hit != 'true'
+        run: python -m venv ~/venv && ~/venv/bin/pip install -q --require-hashes -r requirements.txt
+      - run: echo "$HOME/venv/bin" >> "$GITHUB_PATH"
       - run: python -m lt.capture
         env:
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
