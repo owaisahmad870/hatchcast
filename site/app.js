@@ -63,7 +63,7 @@ const mcell = (f) => { const m = MKT[f.mint];
 // Same rules as lt/market.py: the top pool's 1 h change is withheld until that pool is an hour old.
 let MK_LIVE_AT = 0;
 // Net volume for the [data-nv] cells on screen: one free trade-feed call per token (its top pool's latest 300 trades),
-// at most 8 tokens a minute, spaced out, each value kept 3 minutes. Busier tokens show "partial" (latest 300 trades).
+// at most 8 trade-feed calls a minute, spaced out: top 8 rows refresh each minute, others every 5. Busier tokens show "partial" (latest 300 trades).
 const NV = {}; let NV_BUSY = false;
 const fmtNet = (x) => { if (x == null) return "–"; const r = Math.abs(x) < 0.5 ? 0 : x; return (r > 0 ? "+" : r < 0 ? "−" : "") + usd(Math.abs(r)); };
 function paintNet() {
@@ -74,8 +74,9 @@ function paintNet() {
 async function liveNet() {
   if (NV_BUSY) return; NV_BUSY = true;
   try {
-    const now = Date.now() / 1000, todo = [...new Set([...document.querySelectorAll("[data-nv]")].map((e) => e.dataset.nv))]
-      .filter((m) => !NV[m] || now - NV[m].at > 180);
+    // the top 8 rows on the page refresh every minute, the rest every 5 minutes; top rows are fetched first
+    const now = Date.now() / 1000, all = [...new Set([...document.querySelectorAll("[data-nv]")].map((e) => e.dataset.nv))];
+    const todo = all.filter((m, i) => !NV[m] || now - NV[m].at > (i < 8 ? 50 : 300));
     let calls = 0;
     paintNet();
     for (const m of todo) {
