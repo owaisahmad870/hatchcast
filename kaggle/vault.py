@@ -46,9 +46,11 @@ def run(data, model_path, dry_run=False):
     if mp.parent.parent != ROOT / "models":
         raise SystemExit("model must be models/<name>/model.json")
     model = load_model(mp.parent.name)
+    if float(man.get("label_usd", 500.0)) != float(model.get("label_usd", 500.0)):   # prereg/labels_v1_4.md: v1 $500, v2 $1,000
+        raise SystemExit(f"dataset labels at ${man.get('label_usd', 500.0):,.0f} but the model is graded at ${model.get('label_usd', 500.0):,.0f}")
     out = {"window_utc": [pd.Timestamp(lo, unit="s").isoformat() + "Z", pd.Timestamp(hi, unit="s").isoformat() + "Z"],
            "dry_run": dry_run, "dataset_sha256": man["sha256"], "model_sha256": model["sha256"],
-           "not_validated": model.get("not_validated", []), "targets": {}}
+           "label_usd": float(model.get("label_usd", 500.0)), "not_validated": model.get("not_validated", []), "targets": {}}
     for t in TARGETS:
         if t not in model["targets"]:
             continue

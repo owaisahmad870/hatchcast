@@ -6,7 +6,7 @@ Output: data/themes.json. Inputs: launches (every launch, names), features_T and
 """
 import collections, json, math, pathlib, re, unicodedata
 from .capture import LAUNCHPADS, read_all, ts
-from .labels import is_live
+from .labels import is_live, live_usd, relabel
 
 H = 3600
 STOP = {"the", "of", "and", "coin", "token", "sol", "solana", "pump", "fun", "official", "inu", "for", "you", "new", "meme",
@@ -109,7 +109,8 @@ def run(data, now):
     now_s = int(now.timestamp())
     doc = build(read_all(data / "launches", ["token", "dex", "pool_created_at", "token_name", "token_symbol"]),
                 read_all(data / "features_T", ["mint", "secs_since_last_trade"]),
-                {r["mint"]: r["y"] for r in read_all(data / "labels_y5", ["mint", "y"])}, now_s, flags=latest(data))
+                {r["mint"]: r["y"] for r in relabel(read_all(data / "labels_y5", ["mint", "y", "wallets", "usd", "exhausted"]), live_usd())},
+                now_s, flags=latest(data))
     doc["updated"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     (data / "themes.json").write_text(json.dumps(doc, indent=1, sort_keys=True, ensure_ascii=False), encoding="utf-8", newline="\n")
     return doc

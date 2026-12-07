@@ -6,7 +6,7 @@ as amended). Everything else is counted and shown, never scored. Output: data/sc
 import collections, datetime as dt, importlib.util, json, math, pathlib
 import numpy as np, pandas as pd
 from .capture import LAUNCHPADS, T_SEC, in_sample, read_all, ts
-from .labels import is_live
+from .labels import is_live, live_usd, relabel
 from .predict import D_SEC, batches
 RT = ("r1", "r1b", "r2", "r3")
 FLAGS = ("f1_launch_heavy", "f2_launch_sold_out", "f3_concentrated", "f4_repeat_launcher", "f5_shared_funder")
@@ -42,11 +42,17 @@ def reliability(o):
 def run(data, now):
     data, tr = pathlib.Path(data), harness()
     now_s = int(now.timestamp())
-    labels = {t: {r["mint"]: r["y"] for r in read_all(data / f"labels_{t}", ["mint", "y"])} for t in ("y5", "y6")}
-    y3 = {r["mint"]: r["y"] for r in read_all(data / "labels_y3", ["mint", "y"])}     # 7-day survival, 2% sub-sample, shown only
+    # "still trading" under each rule (prereg/labels_v1_4.md): a batch is graded by the label_usd its own sidecar records
+    # (v0/v1 $500, v2 $1,000); descriptive rates follow the rule of the live model (models/ACTIVE)
+    raw = {t: read_all(data / f"labels_{t}", ["mint", "y", "wallets", "usd", "exhausted"]) for t in ("y5", "y6", "y3")}
+    alive = {u: {t: {r["mint"]: r["y"] for r in relabel(raw[t], u)} for t in raw} for u in (500.0, 1000.0)}
+    act_usd = live_usd(ROOT)
+    labels = {t: alive[act_usd][t] for t in ("y5", "y6")}
+    y3 = alive[act_usd]["y3"]                                                        # 7-day survival, 2% sub-sample, shown only
     risk = read_all(data / "labels_r", ["mint", "r1", "r1b", "r2", "r3"])
     labels.update({t: {r["mint"]: r[t] for r in risk} for t in RT})                 # graded only where a model forecasts them
-    card = {"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "deadline_seconds_after_launch": D_SEC, "models": {}, "batch_hash_mismatches": 0}
+    card = {"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "deadline_seconds_after_launch": D_SEC, "models": {}, "batch_hash_mismatches": 0,
+            "label_usd": act_usd}
     # typical minutes between pipeline updates (median gap of the last runs), so the site can say when the next is due
     cf = data / "credits.csv"
     if cf.exists():
@@ -64,6 +70,7 @@ def run(data, now):
             continue
         for r in fc:
             rows.append({**r, "batch_id": meta["batch_id"], "block_time": meta.get("block_time"), "model_name": meta["model_name"],
+                         "label_usd": float(meta.get("label_usd") or 500.0),
                          "created": meta.get("created", 0), "served_as_baseline": ",".join(meta.get("served_as_baseline") or []),
                          "not_validated": ",".join(meta.get("not_validated") or []),
                          "model_sha": meta["model_sha256"][:8], "batch_file": rel, "batch_sha256": meta.get("sha256"),
@@ -76,7 +83,9 @@ def run(data, now):
             first[sha] = int(g["t0"].min())
             v = g[g["valid"]]
             lag = (v["block_time"] - (v["t0"] + T_SEC)).astype(float)
-            m = {"name": g["model_name"].iloc[0], "sample": bool(g["sample"].iloc[0]), "batches": int(g["batch_id"].nunique()),
+            usd = float(g["label_usd"].iloc[0])
+            glab = {**labels, "y5": alive[usd]["y5"], "y6": alive[usd]["y6"]}
+            m = {"label_usd": usd, "name": g["model_name"].iloc[0], "sample": bool(g["sample"].iloc[0]), "batches": int(g["batch_id"].nunique()),
                  "first_batch_utc": int(g["created"].min()), "served_as_baseline": [x for x in g["served_as_baseline"].iloc[-1].split(",") if x],
                  "not_validated": [x for x in g["not_validated"].iloc[-1].split(",") if x],
                  "forecasts": int(len(g)), "counted": int(len(v)), "excluded_memo_after_deadline": int((g["block_time"].notna() & ~g["valid"]).sum()),
@@ -84,7 +93,7 @@ def run(data, now):
                  "memo_lag_seconds_after_T": {q: float(lag.quantile(p)) for q, p in (("p50", .5), ("p90", .9), ("max", 1.0))} if len(lag) else None,
                  "targets": {}}
             for t in ("y5", "y6") + tuple(t for t in RT if f"p_{t}" in g and g[f"p_{t}"].notna().any()):
-                o = v.assign(y=v["mint"].map(labels[t])).rename(columns={f"p_{t}": "p", f"b0_{t}": "b0", f"b1_{t}": "b1", f"b1r_{t}": "b1r", f"b1p_{t}": "b1p"})
+                o = v.assign(y=v["mint"].map(glab[t])).rename(columns={f"p_{t}": "p", f"b0_{t}": "b0", f"b1_{t}": "b1", f"b1r_{t}": "b1r", f"b1p_{t}": "b1p"})
                 o = o[o["y"].notna()][["mint", "t0", "y", "p", "b0", "b1", "b1r", *(["b1p"] if "b1p" in o else []), "active_at_T"]].copy()
                 o["b0"] = o["b0"].ffill().bfill().fillna(0.0)       # never filled from the outcomes being graded
                 res = {"scored": int(len(o)), "positives": int(o["y"].sum()) if len(o) else 0,
@@ -197,7 +206,10 @@ def run(data, now):
         live_n = {k: sum(1 for m in livem if m in fl) for k in FLAGS}
         wt = {k: {**v, "fired": int(sum(1 for m in livem if m in fl and fl[m][k])), "of": live_n[k]} for k, v in creator_facts["track"].items()}
         names = {m: (v[2], v[3], v[1]) for m, v in firstp.items()}
-        doc, calls = track.build(every, labels, y3, {r["mint"]: r for r in risk}, names, wt, now_s, tr.metrics, wilson)
+        # shortcut: a mint forecast by two models with different rules is graded by the later row's rule here; only
+        # tokens inside the minutes of a switch can be affected. Upgrade: grade per row in lt/track.py.
+        tlab = {t: {r["mint"]: alive[r["label_usd"]][t].get(r["mint"]) for r in every} for t in ("y5", "y6")}
+        doc, calls = track.build(every, tlab, y3, {r["mint"]: r for r in risk}, names, wt, now_s, tr.metrics, wilson)
         track.write(data, doc, calls, now_s)
     except Exception as e:
         print("track record failed:", repr(e)[:200])
@@ -225,6 +237,6 @@ def run(data, now):
     # every counted call of the active model whose token was still trading at 6 hours (or 7 days), newest first
     survivors = [entry(r) for r in newest if r["mint"] in counted
                  and (labels["y6"].get(r["mint"]) == 1 or y3.get(r["mint"]) == 1)]       # all of them: survivors are rare
-    (data / "live.json").write_text(json.dumps({"updated": card["updated"], "forecasts": feed, "survivors": survivors}, sort_keys=True, ensure_ascii=False),
+    (data / "live.json").write_text(json.dumps({"updated": card["updated"], "label_usd": act_usd, "forecasts": feed, "survivors": survivors}, sort_keys=True, ensure_ascii=False),
                                     encoding="utf-8", newline="\n")
     return card

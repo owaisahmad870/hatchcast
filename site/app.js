@@ -231,7 +231,7 @@ const mult = (p, b) => { if (!b || p == null) return `<span class="mult">–</sp
 // Live net volume (buy $ minus sell $, last hour) from GeckoTerminal's free trade feed, filled in by liveNet().
 // The dot keeps the graded 2-hour result visible: green = still trading at 2 h, red = gone (the frozen rule).
 const nv = (mint) => `<span class="nv" data-nv="${esc(mint)}" title="Net volume, last hour: buys minus sells in USD, live from GeckoTerminal">…</span>`;
-const graded = (y, mint, what = "2 h") => `<span class="dot ${y ? "hit" : "miss"}" title="Graded at ${what}: ${y ? "still trading (5+ wallets and $500 of volume in the hour before)" : "gone"}"></span>${nv(mint)}`;
+const graded = (y, mint, what = "2 h") => `<span class="dot ${y ? "hit" : "miss"}" title="Graded at ${what}: ${y ? "still trading (5+ wallets and $1,000 of volume in the hour before; $500 for calls by v0 and v1)" : "gone"}"></span>${nv(mint)}`;
 // Status of the 2-hour call: open (outcome pending) with the time left, or the live net volume once graded.
 const state = (f) => { const y = (f.outcome || {}).y5;
   if (y === 1 || y === 0) return graded(y, f.mint);
@@ -518,7 +518,7 @@ function pulse(feed, el, opts) {
   render();
 }
 
-const DEF = `"Still trading" means at least 5 different wallets and $500 of volume in the hour before the mark. It does not mean the price went up. Not financial advice.`;
+const DEF = `"Still trading" means at least 5 different wallets and $1,000 of volume in the hour before the mark (model v2, from 7 Dec 2026; calls by v0 and v1 were graded at $500 and keep that grade). It does not mean the price went up. Not financial advice.`;
 const SORTS = { odds: [(a, b) => b.p_y5 - a.p_y5, "Highest chance"], edge: [(a, b) => b.p_y5 / (b.b0_y5 || 1) - a.p_y5 / (a.b0_y5 || 1), "Most above typical"], new: [(a, b) => b.t0 - a.t0, "Newest"] };
 const segBtns = (opts, cur, key) => `<div class="seg" role="group">${opts.map(([v, t]) => `<button type="button" data-${key}="${v}" aria-pressed="${v === cur}">${t}</button>`).join("")}</div>`;
 

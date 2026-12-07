@@ -7,6 +7,7 @@ Kinds: forecast, outcome, theme, copycat, launchpad.
 """
 import collections, json, pathlib
 from .capture import LAUNCHPADS, read_all, ts
+from .labels import live_usd, relabel
 from .themes import terms
 
 H = 3600
@@ -25,7 +26,7 @@ def build(data, now_s, old=None):
     live = json.loads((data / "live.json").read_text(encoding="utf-8")) if (data / "live.json").exists() else {"forecasts": []}
     themes = json.loads((data / "themes.json").read_text(encoding="utf-8")) if (data / "themes.json").exists() else {}
     surging = {t["theme"] for t in themes.get("surging", [])}
-    y5 = {r["mint"]: r for r in read_all(data / "labels_y5", ["mint", "y", "fetched_utc", "wallets", "usd"])}
+    y5 = {r["mint"]: r for r in relabel(read_all(data / "labels_y5", ["mint", "y", "fetched_utc", "wallets", "usd", "exhausted"]), live_usd())}
 
     for f in live.get("forecasts", []):
         if f.get("sample") or not f.get("memo_sig"):

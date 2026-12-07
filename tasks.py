@@ -91,6 +91,12 @@ def open_vault(out="build/vault_v1"):
     sys.path.insert(0, "kaggle"); import vault
     vault.public_table(src, out)
     sh(sys.executable, "kaggle/vault.py", "--data", str(out), "--out", str(out / "result.json"))
+    # the same single opening scores v2 on the same rows at $1,000 (prereg/labels_v1_4.md section 5, model_v2.md)
+    src2, out2 = pathlib.Path("build/vault_v2_src"), out.parent / "vault_v2"
+    shutil.rmtree(src2, ignore_errors=True)
+    dataset(str(src2), open_vault=True, label_usd="1000")
+    vault.public_table(src2, out2)
+    sh(sys.executable, "kaggle/vault.py", "--data", str(out2), "--model", "models/v2/model.json", "--out", str(out2 / "result.json"))
 
 
 def vault_ready(out="build/vault_ready"):

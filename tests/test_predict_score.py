@@ -57,7 +57,7 @@ def test_scorecard_counts_only_forecasts_memoed_before_the_deadline(tmp_path):
     batch("pending", ["f"], None, [0.9])                                           # memo not confirmed: excluded
     for t, ys in (("y5", {"a": 1, "b": 0, "c": 0, "e": 1, "f": 1}), ("y6", {"a": 1})):
         d = tmp_path / f"labels_{t}" / "x"; d.mkdir(parents=True)
-        pq.write_table(pa.Table.from_pylist([{"mint": m, "y": y} for m, y in ys.items()]), d / "a.parquet")
+        pq.write_table(pa.Table.from_pylist([{"mint": m, "y": y, "wallets": 12 * y, "usd": 2500.0 * y, "exhausted": True} for m, y in ys.items()]), d / "a.parquet")
     f = tmp_path / "features_T" / "x"; f.mkdir(parents=True)
     pq.write_table(pa.Table.from_pylist([{"mint": m, "t0": t0, "secs_since_last_trade": 10} for m in "abcdef"]), f / "a.parquet")
     card = score.run(tmp_path, now)

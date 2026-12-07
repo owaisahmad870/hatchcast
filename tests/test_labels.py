@@ -150,3 +150,14 @@ def test_price_risk_outcomes_from_minute_closes():
     r = measure_risk("m", T0, ["P"], mk({"P": [c(-2, 1.0)]}))
     assert (r["r1"], r["r2"], r["r3"], r["close_2h"]) == (0, 0, 0, None)                 # no trade after T: no price move
     assert measure_risk("m", T0, ["P"], mk({"P": [c(5, 1.2)]}))["r1"] is None             # no candle before T: undefined
+
+
+def test_relabel_at_1000_from_stored_counts():
+    """prereg/labels_v1_4.md: the $1,000 label is derived from stored wallets/usd; the stored $500 y is left alone."""
+    from lt.labels import relabel
+    rows = [{"wallets": 6, "usd": 700.0, "exhausted": True, "y": 1},      # $500 yes, $1,000 no
+            {"wallets": 12, "usd": 2500.0, "exhausted": False, "y": 1},   # stopped at the strict variant: yes at both
+            {"wallets": 3, "usd": 5000.0, "exhausted": True, "y": 0},     # too few wallets: no at both
+            {"wallets": 6, "usd": 800.0, "exhausted": False, "y": 1}]     # page limit hit below $1,000: undetermined
+    assert [r["y"] for r in relabel(rows, 1000.0)] == [0, 1, 0, None]
+    assert relabel(rows, 500.0) is rows and [r["y"] for r in rows] == [1, 1, 0, 1]
