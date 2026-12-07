@@ -430,7 +430,10 @@ function quad(pts, o) {
   const narrow = innerWidth < 640, W = narrow ? 360 : 680, Hh = narrow ? 400 : 460, L = 34, R = narrow ? 10 : 26, T = 40, B = 46, pw = W - L - R, ph = Hh - T - B;
   const nice = (v) => [0.05, 0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.8, 1].find((s) => s >= v) || 1;
   const xmax = o.x.max || nice(Math.max(...pts.map((p) => p.x), o.x.avg) * 1.12), ymax = o.y.max || nice(Math.max(...pts.map((p) => p.y), o.y.avg) * 1.12);
-  const X = (v) => L + (v / xmax) * pw, Y = (v) => T + ph - (v / ymax) * ph;
+  const X = (v) => L + (v / xmax) * pw;
+  // o.y.split: the average sits at mid-height, 0..average in the lower half and average..max in the upper half
+  const Y = o.y.split ? (v) => T + ph - (v <= o.y.avg ? (v / o.y.avg) * ph / 2 : ph / 2 + ((v - o.y.avg) / Math.max(ymax - o.y.avg, 1e-9)) * ph / 2)
+                      : (v) => T + ph - (v / ymax) * ph;
   const cx = X(o.x.avg), cy = Y(o.y.avg), nmax = Math.max(...pts.map((p) => p.n), 1);
   const rr = o.marker === "pill" ? () => 0 : (n) => 11 + 9 * Math.sqrt(n / nmax);
   const box = { tl: [L, T, cx - L, cy - T], tr: [cx, T, L + pw - cx, cy - T], bl: [L, cy, cx - L, T + ph - cy], br: [cx, cy, L + pw - cx, T + ph - cy] }[o.bad];
@@ -732,11 +735,11 @@ const pages = {
     const tp = t.surging.concat(t.biggest).filter((x, i, arr) => x.alive_2h.of_live_labelled >= 20 && arr.findIndex((y) => y.theme === x.theme) === i).slice(0, 12);
     const liveRate = card.facts.outcomes_among_live.y5.rate;
     // log scale: 0.5x its usual rate (or less) = left edge, 1x = the dividing line, 10x or more = right edge
-    const heat = (x) => Math.max(0, Math.min(1, Math.log(Math.max(x.lift_vs_own_history, 1e-6) / 0.5) / Math.log(20)));
+    const heat = (x) => Math.max(0, Math.min(1, Math.log(Math.max(x.lift_vs_own_history, 1e-6) / 0.1) / Math.log(100)));   // 0.1x left, 1x middle, 10x right
     const themeQuad = tp.length >= 2 ? safe(() => quad(tp.map((x) => ({ label: x.theme, x: heat(x), y: x.alive_2h.survived / x.alive_2h.of_live_labelled, n: x.alive_2h.of_live_labelled,
         tip: `${x.theme}: ${int(x.launches_24h)} launches in 24 h (${x.lift_vs_own_history}x its usual rate); ${x.alive_2h.survived} of ${x.alive_2h.of_live_labelled} graded launches active at 2 h` })),
-      { id: "theme", marker: "pill", aria: "Themes by how fast they are surging and how many of their launches last two hours", x: { name: "launched less ← than usual → launched more (log scale)", avg: heat({ lift_vs_own_history: 1 }), max: 1, avgLabel: "usual rate", lo: "0.5x", hi: "10x+" },
-        y: { name: "active at 2 hours", avg: liveRate }, corners: ["Cooling, still lasting", "Hot and lasting", "Cooling and fading", "Hot air"], bad: "br", badName: "surging, but launches do not last", size: "launches graded" })) : "";
+      { id: "theme", marker: "pill", aria: "Themes by how fast they are surging and how many of their launches last two hours", x: { name: "launched less ← than usual → launched more (log scale)", avg: heat({ lift_vs_own_history: 1 }), max: 1, avgLabel: "usual rate", lo: "0.1x", hi: "10x+" },
+        y: { name: "active at 2 hours", avg: liveRate, split: true }, corners: ["Cooling, still lasting", "Hot and lasting", "Cooling and fading", "Hot air"], bad: "br", badName: "surging, but launches do not last", size: "launches graded" })) : "";
     $("#main").innerHTML = `<div class="page-h"><div><h1>Narratives</h1><p class="lede">Words in new token names, and which ones are surging. ${int(t.launches_24h)} tokens launched in the last 24 hours.</p></div></div>
       <div class="grid split">
         <div class="stack">
