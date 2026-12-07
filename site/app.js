@@ -492,6 +492,14 @@ const themeTags = (e) => (e.themes || []).map((t) => `<a class="chip" href="them
 // One event as a row: what happened in plain words on the left, the one figure that matters on the right, and the
 // token's links. Launch-wallet warnings ride on token events when the launch carries them.
 const FLAGS = {};   // mint -> flag row, from live.json (the feed itself carries no flags)
+// Links for events that are not one token: the word or name in Search, the launchpad's calls on Launches.
+const evLinks = (e) => { const go = (href, label, tip) => `<a class="act" href="${href}" title="${tip}">${ICON.next}<span class="lbl">${label}</span></a>`;
+  const q = e.kind === "theme" ? e.theme : e.kind === "copycat" ? e.name : null;
+  if (q) return `<div class="acts">${go(`search.html?q=${encodeURIComponent(q)}`, "See launches", `Every sampled launch named with ${esc(q)} in the last 24 hours`)}${e.kind === "theme" ? go("themes.html", "Narratives", "All surging and biggest narratives") : ""}</div>`;
+  if (e.kind === "launchpad" && e.dex) return `<div class="acts">${go(`live.html?pad=${encodeURIComponent(e.dex)}`, "See calls", `Our recent calls on ${esc(PAD[e.dex] || e.dex)}`)}${lpHome(e.dex)}</div>`;
+  return ""; };
+const LP_HOME = { "pump-fun": "https://pump.fun", "bags-fm": "https://bags.fm", "raydium-launchlab": "https://raydium.io/launchpad/", "letsbonk-fun": "https://bonk.fun", "meteora-dbc": "https://www.meteora.ag" };
+const lpHome = (d) => LP_HOME[d] ? `<a class="act" href="${LP_HOME[d]}" target="_blank" rel="noopener" title="${esc(PAD[d] || d)} website">${LOGO[d] ? `<img src="${LOGO[d]}" alt="">` : ICON.out}<span class="lbl">${esc(PAD[d] || d)}</span></a>` : "";
 function message(e) {
   const g = FLAGS[e.mint], f = { mint: e.mint, name: e.name, symbol: e.symbol, dex: e.dex, memo_sig: e.sig, flags: g };
   const warn = g ? raised(g).filter(telling) : [];
@@ -527,7 +535,7 @@ function message(e) {
     <div class="msg-main"><div class="msg-head">${head}</div>${body ? `<div class="msg-body">${body}</div>` : ""}
       ${warn.length ? `<div class="msg-warn">${warn.map((k) => `<span class="tag warn">${esc(FLAG[k](g))}</span>`).join("")}</div>` : ""}
       <div class="msg-meta"><time datetime="${new Date(e.ts * 1000).toISOString()}" title="${utc(e.ts)}">${ago(e.ts)}</time>${e.dex && token ? `<span>${padIcon(e.dex)} ${pad(e.dex)}</span>` : ""}${themeTags(e)}</div></div>
-    <div class="msg-side"><div class="msg-fig">${fig}</div>${token ? acts(f) : ""}</div></li>`;
+    <div class="msg-side"><div class="msg-fig">${fig}</div>${token ? acts(f) : evLinks(e)}</div></li>`;
 }
 const BUCKETS = [[15 * 60, "Last 15 minutes"], [3600, "15 to 60 minutes ago"], [6 * 3600, "1 to 6 hours ago"], [Infinity, "Earlier"]];
 const FILTERS = [["", "Everything"], ["forecast", "New calls"], ["hit", "Active"], ["miss", "Gone"], ["warned", "With warnings"],
@@ -716,7 +724,7 @@ const pages = {
     const [card, t] = await Promise.all([get("scorecard.json"), get("themes.json")]);
     shell("themes", false, t.updated, card);
     setThemes(t);
-    const surge = (list) => barlist(list.map((x) => ({ name: `<strong>${esc(x.theme)}</strong> <span class="tag state-${esc(x.state)}">${esc(x.state)}</span>`, sub: esc(x.examples.slice(0, 2).join(", ")) + (themeWarn(x).length ? `<br>${themeTagsWarn(x)}` : ""),
+    const surge = (list) => barlist(list.map((x) => ({ name: `<a href="search.html?q=${encodeURIComponent(x.theme)}" title="See every sampled launch with this word"><strong>${esc(x.theme)}</strong></a> <span class="tag state-${esc(x.state)}">${esc(x.state)}</span>`, sub: esc(x.examples.slice(0, 2).join(", ")) + (themeWarn(x).length ? `<br>${themeTagsWarn(x)}` : ""),
       v: x.launches_24h, tick: x.launches_prior_72h / 3, text: int(x.launches_24h), small: x.launches_prior_72h ? `usually ${int(x.launches_prior_72h / 3)} a day` : "new word",
       tip: `${int(x.launches_24h)} launches in 24 h; ${int(x.launches_prior_72h / 3)} a day over the 3 days before; ${int(x.launches_1h)} in the last hour` })), Math.max(...list.map((x) => x.launches_24h), 1), true);
     const tp = t.surging.concat(t.biggest).filter((x, i, arr) => x.alive_2h.of_live_labelled >= 20 && arr.findIndex((y) => y.theme === x.theme) === i).slice(0, 12);
@@ -737,7 +745,7 @@ const pages = {
           ${themeQuad ? panel("Hype or staying power?", "narratives with at least 20 graded launches", `<div class="panel-b">${themeQuad}</div>`) : ""}
         </div>
         <div class="stack">
-          ${panel("Copycat storms", "same name, 5+ launches in the last hour", t.copycats_last_hour.length ? `<ul class="nar">${t.copycats_last_hour.map((c) => `<li><div class="w"><span>${esc(c.name)}</span></div><div class="x">× ${int(c.launches)}</div></li>`).join("")}</ul>` : `<p class="empty">No copycat storm in the last hour.</p>`)}
+          ${panel("Copycat storms", "same name, 5+ launches in the last hour", t.copycats_last_hour.length ? `<ul class="nar">${t.copycats_last_hour.map((c) => `<li><div class="w"><a href="search.html?q=${encodeURIComponent(c.name)}" title="See the launches with this name"><span>${esc(c.name)}</span></a></div><div class="x">× ${int(c.launches)}</div></li>`).join("")}</ul>` : `<p class="empty">No copycat storm in the last hour.</p>`)}
           ${panel("Biggest", "most common words, last 24 hours", `<div class="panel-b">${surge(t.biggest.slice(0, 10)) + legend(["k-tick", "its usual day"])}</div>`)}
         </div>
       </div>`;
