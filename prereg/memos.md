@@ -21,3 +21,5 @@ Verify: `git show e292754ded:prereg/labels_v1.md | sha256sum` must print the has
 `python -m lt.memo read <signature>` (or any Solana explorer) must show that memo text.
 
 Correction, model_v1.md: its line "Written 6 Dec 2026, 22:30 to 23:00 UTC" is wrong; it was written between about 22:12 and 22:20 UTC (commits `c17d3bcf37` 22:14:41Z and `7ac0cb296e` 22:20:44Z), before this memo at 22:25:45Z. The file is frozen, so the correction lives here.
+
+Correction, labels_v1_4.md and model_v2.md: their "Written" times are approximate. labels_v1_4.md was committed at 01:07:53Z (`073a8c9bd4`), before its memo at 01:16:34Z; model_v2.md at 01:22:49Z (`1d2acfec39`), after the decision run (01:20:04 to 01:20:22Z) and before its memo at 01:28:58Z. v2 went live with commit `4113c65c` at 01:34:15Z; its first batch is `20261207-013739`. The files are frozen, so the correction lives here.

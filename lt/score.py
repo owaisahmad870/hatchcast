@@ -206,10 +206,13 @@ def run(data, now):
         live_n = {k: sum(1 for m in livem if m in fl) for k in FLAGS}
         wt = {k: {**v, "fired": int(sum(1 for m in livem if m in fl and fl[m][k])), "of": live_n[k]} for k, v in creator_facts["track"].items()}
         names = {m: (v[2], v[3], v[1]) for m, v in firstp.items()}
-        # shortcut: a mint forecast by two models with different rules is graded by the later row's rule here; only
-        # tokens inside the minutes of a switch can be affected. Upgrade: grade per row in lt/track.py.
-        tlab = {t: {r["mint"]: alive[r["label_usd"]][t].get(r["mint"]) for r in every} for t in ("y5", "y6")}
-        doc, calls = track.build(every, tlab, y3, {r["mint"]: r for r in risk}, names, wt, now_s, tr.metrics, wilson)
+        # one record per rule, never pooled (prereg/labels_v1_4.md): v0/v1 at $500 at the top level, v2 at $1,000 under "v2"
+        rec = lambda u: track.build([r for r in every if r["label_usd"] == u], {t: alive[u][t] for t in ("y5", "y6")}, alive[u]["y3"],
+                                    {r["mint"]: r for r in risk}, names, wt, now_s, tr.metrics, wilson)
+        doc, calls = rec(500.0)
+        doc["rule_usd"] = 500.0
+        if any(r["label_usd"] == 1000.0 for r in every):
+            doc["v2"] = {**rec(1000.0)[0], "rule_usd": 1000.0}
         track.write(data, doc, calls, now_s)
     except Exception as e:
         print("track record failed:", repr(e)[:200])

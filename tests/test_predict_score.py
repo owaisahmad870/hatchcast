@@ -87,3 +87,28 @@ def test_floor_serves_the_recency_baseline_and_sample_is_explicit(monkeypatch):
     art["targets"]["y6"]["serve"] = "b1r"
     got = predict.score(df.head(50).to_dict("records"), art)
     assert np.allclose(got["y6"]["p"], got["y6"]["b1r"]) and not np.allclose(got["y5"]["p"], got["y5"]["b1r"])
+
+
+def test_each_model_is_graded_by_its_own_rule_and_records_are_not_pooled(tmp_path):
+    """prereg/labels_v1_4.md: a $700 window is 'still trading' for a $500 model (v0/v1), not for a $1,000 model (v2)."""
+    now = dt.datetime(2026, 12, 7, 12, tzinfo=dt.timezone.utc); now_s = int(now.timestamp()); t0 = now_s - 5 * 3600
+    f = tmp_path / "predictions" / "2026-12-07"; f.mkdir(parents=True)
+    for name, sha, usd in (("old", "aaaaaaaa", None), ("new", "bbbbbbbb", 1000.0)):
+        body = predict.canonical([{"mint": "x", "t0": t0, "dex": "pump-fun", "active_at_T": True, "model": sha, "sample": False,
+                                   **{f"{k}_{t}": 0.5 for k in ("p", "b0", "b1", "b1r") for t in ("y5", "y6")}}])
+        (f / f"{name}.jsonl").write_bytes(body); h = hashlib.sha256(body).hexdigest()
+        (f / f"{name}.meta.json").write_text(json.dumps({"batch_id": name, "model_sha256": sha + "0" * 56, "model_name": name, "sha256": h,
+                                                         "memo_text": f"LT1|{name}|{h}|{sha}", "sample": False, "created": now_s, "memo_sig": "s",
+                                                         "block_time": t0 + 1000, **({"label_usd": usd} if usd else {})}))
+    for t in ("y5", "y6"):
+        d = tmp_path / f"labels_{t}" / "x"; d.mkdir(parents=True)
+        pq.write_table(pa.Table.from_pylist([{"mint": "x", "y": 1, "wallets": 6, "usd": 700.0, "exhausted": True}]), d / "a.parquet")
+    f = tmp_path / "features_T" / "x"; f.mkdir(parents=True)
+    pq.write_table(pa.Table.from_pylist([{"mint": "x", "t0": t0, "secs_since_last_trade": 10}]), f / "a.parquet")
+    card = score.run(tmp_path, now)
+    old, new = card["models"]["aaaaaaaa"], card["models"]["bbbbbbbb"]
+    assert (old["label_usd"], old["targets"]["y5"]["positives"]) == (500.0, 1)
+    assert (new["label_usd"], new["targets"]["y5"]["scored"], new["targets"]["y5"]["positives"]) == (1000.0, 1, 0)
+    tk = json.loads((tmp_path / "track.json").read_text())
+    assert (tk["rule_usd"], tk["calls"], tk["still_trading_2h"]) == (500.0, 1, 1)
+    assert (tk["v2"]["rule_usd"], tk["v2"]["calls"], tk["v2"]["graded_2h"], tk["v2"]["still_trading_2h"]) == (1000.0, 1, 1, 0)

@@ -24,7 +24,7 @@ function status() {
   el.classList.toggle("late", late);
   const c = $("#clock"); if (c) c.textContent = new Date().toISOString().slice(11, 16) + " UTC";
 }
-setInterval(status, 15000);
+setInterval(() => { status(); tickLeft(); }, 15000);
 // When new data is published the page redraws itself in place, keeping the reader's scroll position.
 setInterval(async () => {
   if (document.hidden || !STATE) return;
@@ -235,8 +235,11 @@ const graded = (y, mint, what = "2 h") => `<span class="dot ${y ? "hit" : "miss"
 // Status of the 2-hour call: open (outcome pending) with the time left, or the live net volume once graded.
 const state = (f) => { const y = (f.outcome || {}).y5;
   if (y === 1 || y === 0) return graded(y, f.mint);
-  const left = Math.round((f.t0 + 7200 - Date.now() / 1000) / 60);
-  return left > 0 ? `<span class="tag open" title="Open call: graded at the 2-hour mark">${left < 60 ? left + "m" : Math.floor(left / 60) + "h " + (left % 60) + "m"} left</span>` : `<span class="tag open" title="Past the 2-hour mark; the outcome is being measured">Grading</span>`; };
+  // open call: live net volume now, and a countdown to its 2-hour grade that ticks every 15 s (tickLeft)
+  return `${nv(f.mint)}<div class="muted small" data-left="${f.t0 + 7200}">${leftText(f.t0 + 7200)}</div>`; };
+const leftText = (end) => { const left = Math.round((end - Date.now() / 1000) / 60);
+  return left > 0 ? `graded in ${left < 60 ? left + "m" : Math.floor(left / 60) + "h " + (left % 60) + "m"}` : "grading now"; };
+const tickLeft = () => document.querySelectorAll("[data-left]").forEach((e) => { e.textContent = leftText(+e.dataset.left); });
 const callRank = (f) => { const y = (f.outcome || {}).y5; return y === 1 ? 1e9 : y === 0 ? -1e9 : f.t0 + 7200 - Date.now() / 1000; };
 // The forecast table used on Radar and Launches. cols: rank, mult, six, links.
 function tokenTable(fs, o = {}) {
@@ -642,7 +645,7 @@ const pages = {
         return { name: n, v: Math.max(0, v), lo: Math.max(0, c[0]), hi: Math.max(0, c[1]), text: (v >= 0 ? "+" : "") + v.toFixed(3), small: `${c[0].toFixed(3)} to ${c[1].toFixed(3)}`, dim: c[0] <= 0,
                  tip: `Brier skill ${v.toFixed(3)} against ${n.toLowerCase()}, 95% confidence range ${c[0].toFixed(3)} to ${c[1].toFixed(3)}` }; });
       return chart("How much better than each baseline", "Brier skill: 0 is no better than the baseline, 1 is perfect. Grey means the range includes zero.", barlist(rows, niceMax(Math.max(0.1, ...rows.map((r) => r.hi))), true) + legend(CI, ["k-dim", "not clearly above zero"])); };
-    const model = ([sha, v]) => panel(`Model ${esc(sha)}`, v.sample ? "sample, never counted" : sha === card.active_model ? "active" : "retired", `<div class="panel-b">
+    const model = ([sha, v]) => panel(`Model ${esc(sha)}`, (v.sample ? "sample, never counted" : sha === card.active_model ? "active" : "retired") + (v.label_usd ? ` · graded at $${Number(v.label_usd).toLocaleString("en-US")}` : ""), `<div class="panel-b">
       ${chart("Calls made, and how many count", "A call counts only if its Solana memo landed within 45 minutes of launch.", barlist([
         { name: "Made", v: v.forecasts, text: int(v.forecasts), small: `${int(v.batches)} batches`, tip: `${int(v.forecasts)} forecasts in ${int(v.batches)} batches` },
         { name: "Counted", v: v.counted, text: int(v.counted), small: v.memo_lag_seconds_after_T ? `memo typically ${Math.round(v.memo_lag_seconds_after_T.p50 / 60)} min after the call` : "", tip: `${int(v.counted)} memo'd before the deadline` },
@@ -745,8 +748,12 @@ const pages = {
       <div class="section">${panel("Proof", `batch ${esc(f.batch_id)}`, `<div class="panel-b"><p class="small">Hash <span class="mono">${esc(f.batch_sha256 || "")}</span><br>${f.block_time ? "Memo landed " + utc(f.block_time) + ", " : ""}${tx(f.memo_sig)}</p>${verifyBtn(f)}</div>`)}</div>`;
   },
   async track() {
-    const [card, t] = await Promise.all([get("scorecard.json"), get("track.json"), loadMarket()]);
-    shell("track", false, t.updated, card);
+    const [card, T] = await Promise.all([get("scorecard.json"), get("track.json"), loadMarket()]);
+    shell("track", false, T.updated, card);
+    // one record per "still trading" rule, never pooled: $500 for models v0 and v1, $1,000 for v2 (prereg/labels_v1_4.md)
+    const hi = new URLSearchParams(location.search).get("rule") === "1000" && T.v2, t = hi ? T.v2 : T;
+    const rule = hi ? `the $1,000 rule (model v2, from 7 Dec 2026)` : `the $500 rule (models v0 and v1)`;
+    const other = T.v2 ? ` · <a href="track.html${hi ? "" : "?rule=1000"}">${hi ? "Show the $500 record (v0, v1)" : "Show the $1,000 record (v2)"}</a>` : "";
     const since = t.since_utc ? new Date(t.since_utc * 1000).toUTCString().slice(5, 22) + " UTC" : "–";
     const kpi = `<div class="kpis">
       <div><span>Calls since launch</span><strong>${int(t.calls)}</strong><small>since ${since}</small></div>
@@ -773,7 +780,7 @@ const pages = {
         <td class="r num">${pct(x.without.rate, 1)}<div class="muted small">${x.without.k} of ${x.without.n}</div></td>
         <td>${telling(k) ? `<span class="tag warn">Clear effect</span>` : `<span class="tag">No clear effect</span>`}</td></tr>`; }).join("");
     $("#main").innerHTML = `<div class="page-h"><div><h1>Track record</h1><p class="lede">How our calls turned out since we went live. Every call was written to Solana before its outcome existed, and every one is graded here, hits and misses alike.</p></div></div>
-      ${panel("Since launch", "counted calls of every frozen model", kpi)}
+      ${panel("Since launch", `counted calls graded under ${rule}${other}`, kpi)}
       <div class="grid halves section">
         ${panel("Did our odds come true?", "share still trading 2 hours after launch, by what we said", `<div class="panel-b">${bands}
           <p class="note">If the odds are honest, each bar lands near its mark. For comparison, ${pct(t.base_rate_2h, 1)} of all graded launches were still trading.</p></div>`)}
