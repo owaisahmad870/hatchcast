@@ -788,6 +788,16 @@ const pages = {
       <div class="section">${panel("Launch-wallet warnings", "how often each fired on live launches, and survival with and without it",
         warn ? `<div class="scroll"><table class="tt"><thead><tr><th>Warning</th><th class="r">Fired on</th><th class="r">Still trading at 2 h, with it</th><th class="r">Without it</th><th>Effect</th></tr></thead><tbody>${warn}</tbody></table></div>` : `<p class="empty">Not enough graded launches yet.</p>`,
         "", `<span>Rules frozen on Solana before the first result. A clear effect means the 95% ranges do not overlap.</span><a href="method.html">How warnings work${ICON.next}</a>`)}</div>
+      ${(() => { const S = ((card.facts || {}).creator_flags || {}).stability; if (!S) return "";
+        const names = (S[Object.keys(S)[0]] || { slices: [] }).slices.map((r) => r.name);
+        const cell = (r) => { const w = r.with, o = r.without, ok = w.n >= 20 && o.n >= 20, clear = ok && w.ci95 && o.ci95 && w.ci95[1] < o.ci95[0];
+          return `<td class="r num" data-v="${ok ? w.rate - o.rate : 9}" title="with it: ${w.k} of ${w.n}; without: ${o.k} of ${o.n}${ok ? "" : " (fewer than 20 with it: not judged)"}">${ok ? `<strong class="${clear ? "down" : ""}">${pct(w.rate, 1)}</strong><div class="muted small">vs ${pct(o.rate, 1)}</div>` : `<span class="muted small">too few</span>`}</td>`; };
+        const rows = Object.keys(FLAG).filter((k) => S[k]).map((k) => { const x = S[k];
+          return `<tr><td>${esc(SHORT[k][0].toUpperCase() + SHORT[k].slice(1))}</td>${x.slices.map(cell).join("")}
+            <td data-v="${x.judged ? x.clearly_worse_in / x.judged : -1}">${x.judged ? `<span class="tag ${x.clearly_worse_in === x.judged ? "warn" : ""}">${x.clearly_worse_in} of ${x.judged}</span>` : `<span class="muted small">–</span>`}</td></tr>`; }).join("");
+        return `<div class="section">${panel("Does each warning hold up?", "the same test on slices of the graded launches: still trading at 2 h with the warning vs without",
+          `<div class="scroll"><table class="tt"><thead><tr><th>Warning</th>${names.map((n) => `<th class="r">${esc(n)}</th>`).join("")}<th title="slices where launches with it clearly did worse (95% ranges apart)">Holds in</th></tr></thead><tbody>${rows}</tbody></table></div>`,
+          "", `<span>Red: launches with the warning clearly did worse in that slice (95% ranges apart). A slice is judged only when 20+ launches carry the warning. Recomputed on every update.</span>`)}</div>`; })()}
       ${(() => { const P = (card.facts || {}).pairing; if (!P) return "";
         const by = P.by_pairing, g = P.graduated_24h_among_live_at_15min, since = new Date(P.since_utc * 1000).toUTCString().slice(5, 16);
         const row = (k, name) => `<tr><td>${name}</td><td class="r num">${int(by[k].launches)}<div class="muted small">${pct(by[k].share, 1)} of launches</div></td>

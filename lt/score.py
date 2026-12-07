@@ -152,9 +152,28 @@ def run(data, now):
     for k in FLAGS:
         w, wo = [y for m, y in lab5.items() if fl[m][k]], [y for m, y in lab5.items() if not fl[m][k]]
         track[k] = {"with": rate(sum(w), len(w)), "without": rate(sum(wo), len(wo)), "shown": len(w) >= 30}
+    # Stability check per pattern: the same with/without comparison on slices of the graded launches (time halves,
+    # pump.fun only, launch wallets with no earlier sampled launch). A pattern "holds" when its launches did worse in
+    # every slice where at least 20 carry it and the 95% ranges do not overlap (the site's "telling" rule). Display only: no rule, threshold or past result changes.
+    _st_t0s = sorted(fl[m]["t0"] for m in lab5)
+    _st_mid = _st_t0s[len(_st_t0s) // 2] if _st_t0s else 0
+    _st_slices = [("all", "All graded launches", lambda m: True), ("first", "First half of the period", lambda m: fl[m]["t0"] <= _st_mid),
+              ("second", "Second half of the period", lambda m: fl[m]["t0"] > _st_mid), ("pump", "pump.fun only", lambda m: fdex.get(m) == "pump-fun"),
+              ("newwallet", "New launch wallets only", lambda m: not fl[m].get("prior_launches"))]
+    _stab = {}
+    for k in FLAGS:
+        _st_rows = []
+        for _st_key, _st_name, _st_keep in _st_slices:
+            _st_sub = {m: y for m, y in lab5.items() if _st_keep(m)}
+            w, wo = [y for m, y in _st_sub.items() if fl[m][k]], [y for m, y in _st_sub.items() if not fl[m][k]]
+            _st_rows.append({"slice": _st_key, "name": _st_name, "with": rate(sum(w), len(w)), "without": rate(sum(wo), len(wo))})
+        _st_judged = [r for r in _st_rows if r["with"]["n"] >= 20 and r["without"]["n"] >= 20]
+        _st_clear = lambda r: r["with"]["ci95"] and r["without"]["ci95"] and r["with"]["ci95"][1] < r["without"]["ci95"][0]
+        _stab[k] = {"slices": _st_rows, "judged": len(_st_judged), "clearly_worse_in": sum(1 for r in _st_judged if _st_clear(r)),
+                   "lower_in": sum(1 for r in _st_judged if r["with"]["rate"] < r["without"]["rate"]), "split_at_t0": _st_mid}
     st = collections.Counter(r["funder_status"] for m, r in fl.items() if m in livem)
     done = sum(v for k, v in st.items() if k not in ("pending", "no_wallet"))
-    creator_facts = {"track": track, "funder_status_live": dict(st), "funder_found_share": round(st["found"] / done, 4) if done else None}
+    creator_facts = {"track": track, "stability": _stab, "funder_status_live": dict(st), "funder_found_share": round(st["found"] / done, 4) if done else None}
     hour0 = now_s // H * H                                    # launches per clock hour, last 48 complete hours
     per_hour = [0] * 48
     for t, _, _, _ in firstp.values():
