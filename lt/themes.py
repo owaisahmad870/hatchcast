@@ -82,6 +82,7 @@ def build(launches, feats, y5, now_s, min_24h=15, top=30, flags=None):
                      "lift_vs_own_history": round(lift, 2), "z": round((c24 - expected) / math.sqrt(expected + 1), 2),
                      "state": state, "share_of_launches_24h": round(c24 / n24, 5) if n24 else None,
                      "examples": [n for n, _ in names.most_common(5)],
+                     "first_seen_utc": min(t for t, _, _ in ms),          # earliest launch with the word in the 96 h window
                      "sample_tokens": len(sample), "alive_at_minute_15": sum(live[m] for m in sample),
                      "alive_2h": {"survived": int(k), "of_live_labelled": len(lab), "ci95": wilson(k, len(lab))}, "_m": mints,
                      **({"warnings": warn_share(mints, flags)} if flags and sum(m in flags for m in mints) >= MIN_WARN_N else {})})

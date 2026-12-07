@@ -724,7 +724,7 @@ const pages = {
     const [card, t] = await Promise.all([get("scorecard.json"), get("themes.json")]);
     shell("themes", false, t.updated, card);
     setThemes(t);
-    const surge = (list) => barlist(list.map((x) => ({ name: `<a href="search.html?q=${encodeURIComponent(x.theme)}" title="See every sampled launch with this word"><strong>${esc(x.theme)}</strong></a> <span class="tag state-${esc(x.state)}">${esc(x.state)}</span>`, sub: esc(x.examples.slice(0, 5).join(", ")) + (themeWarn(x).length ? `<br>${themeTagsWarn(x)}` : ""),
+    const surge = (list) => barlist(list.map((x) => ({ name: `<a href="search.html?q=${encodeURIComponent(x.theme)}" title="See every sampled launch with this word"><strong>${esc(x.theme)}</strong></a> <span class="tag state-${esc(x.state)}">${esc(x.state)}</span>`, sub: `<span class="small muted" title="Earliest launch with this word in the last 4 days of launch data">${x.first_seen_utc ? (Date.now() / 1000 - x.first_seen_utc > 95 * 3600 ? "first seen over 4 days ago" : "first seen " + ago(x.first_seen_utc)) : ""}</span>${x.first_seen_utc ? " · " : ""}` + esc(x.examples.slice(0, 5).join(", ")) + (themeWarn(x).length ? `<br>${themeTagsWarn(x)}` : ""),
       v: x.launches_24h, tick: x.launches_prior_72h / 3, text: int(x.launches_24h), small: x.launches_prior_72h ? `usually ${int(x.launches_prior_72h / 3)} a day` : "new word",
       tip: `${int(x.launches_24h)} launches in 24 h; ${int(x.launches_prior_72h / 3)} a day over the 3 days before; ${int(x.launches_1h)} in the last hour` })), Math.max(...list.map((x) => x.launches_24h), 1), true);
     const tp = t.surging.concat(t.biggest).filter((x, i, arr) => x.alive_2h.of_live_labelled >= 20 && arr.findIndex((y) => y.theme === x.theme) === i).slice(0, 12);
