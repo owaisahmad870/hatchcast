@@ -153,7 +153,13 @@ const ICON = {
   next: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`,
   out: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5"/></svg>` };
 // Outbound links: pump.fun only for pump.fun launches; GeckoTerminal for every token; the forecast's memo on Solscan.
-const acts = (f, full) => `<div class="acts">${f.dex === "pump-fun" ? `<a class="act pump" href="https://pump.fun/coin/${encodeURIComponent(f.mint)}" target="_blank" rel="noopener" title="Open ${esc(f.symbol || "this token")} on pump.fun"><img src="${LOGO["pump-fun"]}" alt=""><span class="lbl">pump.fun</span></a>` : ""}
+// The token's own launchpad page where its link format was checked on a live token (7 Dec 2026); Jupiter otherwise.
+const LP_LINK = { "pump-fun": [(m) => `https://pump.fun/coin/${m}`, "pump.fun"], "bags-fm": [(m) => `https://bags.fm/${m}`, "bags.fm"],
+  "raydium-launchlab": [(m) => `https://raydium.io/launchpad/token/?mint=${m}`, "LaunchLab"], "letsbonk-fun": [(m) => `https://bonk.fun/token/${m}`, "bonk.fun"] };
+const lpAct = (f) => { const m = encodeURIComponent(f.mint), lp = LP_LINK[f.dex];
+  if (lp) return `<a class="act${f.dex === "pump-fun" ? " pump" : ""}" href="${lp[0](m)}" target="_blank" rel="noopener" title="Open ${esc(f.symbol || "this token")} on ${lp[1]}">${LOGO[f.dex] ? `<img src="${LOGO[f.dex]}" alt="">` : ICON.out}<span class="lbl">${lp[1]}</span></a>`;
+  return `<a class="act" href="https://jup.ag/tokens/${m}" target="_blank" rel="noopener" title="Trade ${esc(f.symbol || "this token")} on Jupiter">${ICON.out}<span class="lbl">Jupiter</span></a>`; };
+const acts = (f, full) => `<div class="acts">${lpAct(f)}
   <a class="act" href="https://www.geckoterminal.com/solana/tokens/${encodeURIComponent(f.mint)}" target="_blank" rel="noopener" title="Price chart on GeckoTerminal">${ICON.chart}<span class="lbl">${full ? "GeckoTerminal" : "Chart"}</span></a>
   ${f.memo_sig ? `<a class="act" href="https://solscan.io/tx/${encodeURIComponent(f.memo_sig)}" target="_blank" rel="noopener" title="This forecast's memo on Solana, written before the outcome" aria-label="Forecast memo on Solana">${ICON.proof}${full ? "Memo on Solana" : ""}</a>` : ""}</div>`;
 // Launch-wallet warnings (prereg/creator_flags_v1.md): facts about the first 15 minutes, never about a person.
