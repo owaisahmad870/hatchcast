@@ -86,14 +86,15 @@ def build(launches, feats, y5, now_s, min_24h=15, top=30, flags=None):
                      "alive_2h": {"survived": int(k), "of_live_labelled": len(lab), "ci95": wilson(k, len(lab))}, "_m": mints,
                      **({"warnings": warn_share(mints, flags)} if flags and sum(m in flags for m in mints) >= MIN_WARN_N else {})})
 
-    def dedupe(rows):                                          # drop a theme whose launches mostly belong to a stronger one
+    def dedupe(rows, cap=None):                                # drop a theme whose launches mostly belong to a stronger one
         kept = []
         for r in rows:
             if all(len(r["_m"] & k["_m"]) < 0.8 * len(r["_m"]) for k in kept):
                 kept.append(r)
-        return [{k: v for k, v in r.items() if k != "_m"} for r in kept[:top]]
+        return [{k: v for k, v in r.items() if k != "_m"} for r in (kept[:cap] if cap else kept)]
+    # every surging word is published (the site groups and scrolls them); "biggest" stays a top list
     surging = dedupe(sorted((c for c in cand if c["lift_vs_own_history"] >= 2), key=lambda c: (-c["z"], c["theme"])))
-    biggest = dedupe(sorted(cand, key=lambda c: (-c["launches_24h"], c["theme"])))
+    biggest = dedupe(sorted(cand, key=lambda c: (-c["launches_24h"], c["theme"])), top)
     hour = collections.Counter(unicodedata.normalize("NFKC", n).strip().lower() for t, n, _ in first.values() if now_s - H <= t and n.strip())
     recent = {m for m, (t, _, _) in first.items() if now_s - 24 * H <= t}
     return {"launches_24h": n24, "window_hours": 96, "surging": surging, "biggest": biggest,

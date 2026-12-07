@@ -724,7 +724,7 @@ const pages = {
     const [card, t] = await Promise.all([get("scorecard.json"), get("themes.json")]);
     shell("themes", false, t.updated, card);
     setThemes(t);
-    const surge = (list) => barlist(list.map((x) => ({ name: `<a href="search.html?q=${encodeURIComponent(x.theme)}" title="See every sampled launch with this word"><strong>${esc(x.theme)}</strong></a> <span class="tag state-${esc(x.state)}">${esc(x.state)}</span>`, sub: esc(x.examples.slice(0, 2).join(", ")) + (themeWarn(x).length ? `<br>${themeTagsWarn(x)}` : ""),
+    const surge = (list) => barlist(list.map((x) => ({ name: `<a href="search.html?q=${encodeURIComponent(x.theme)}" title="See every sampled launch with this word"><strong>${esc(x.theme)}</strong></a> <span class="tag state-${esc(x.state)}">${esc(x.state)}</span>`, sub: esc(x.examples.slice(0, 5).join(", ")) + (themeWarn(x).length ? `<br>${themeTagsWarn(x)}` : ""),
       v: x.launches_24h, tick: x.launches_prior_72h / 3, text: int(x.launches_24h), small: x.launches_prior_72h ? `usually ${int(x.launches_prior_72h / 3)} a day` : "new word",
       tip: `${int(x.launches_24h)} launches in 24 h; ${int(x.launches_prior_72h / 3)} a day over the 3 days before; ${int(x.launches_1h)} in the last hour` })), Math.max(...list.map((x) => x.launches_24h), 1), true);
     const tp = t.surging.concat(t.biggest).filter((x, i, arr) => x.alive_2h.of_live_labelled >= 20 && arr.findIndex((y) => y.theme === x.theme) === i).slice(0, 12);
@@ -738,10 +738,8 @@ const pages = {
     $("#main").innerHTML = `<div class="page-h"><div><h1>Narratives</h1><p class="lede">Words in new token names, and which ones are surging. ${int(t.launches_24h)} tokens launched in the last 24 hours.</p></div></div>
       <div class="grid split">
         <div class="stack">
-          ${panel("Surging", "words at twice their usual rate or more", `<form class="filters" id="tfilters" aria-label="Filter narratives" onsubmit="return false">
-            <label>Trend<select name="state"><option value="">All</option><option value="born">Born</option><option value="rising">Rising</option><option value="peaking">Peaking</option><option value="fading">Fading</option></select></label>
-            <label>At least<select name="min"><option value="0">Any size</option><option value="100">100 launches</option><option value="500">500 launches</option></select></label></form>
-            <div class="panel-b" id="surge"></div>`, "", `<span>Born: almost never seen before. Rising, peaking, fading: the last 6 hours against the last 24.</span>`)}
+          ${panel("Surging", `${int(t.surging.length)} words at twice their usual rate or more, grouped by trend`, `<div class="panel-b" id="surge"></div>`,
+            `<div class="tools" id="tfilters"></div>`, `<span>Born: almost never seen before. Rising, peaking, fading: the last 6 hours against the last 24.</span>`)}
           ${themeQuad ? panel("Hype or staying power?", "narratives with at least 20 graded launches", `<div class="panel-b">${themeQuad}</div>`) : ""}
         </div>
         <div class="stack">
@@ -749,10 +747,18 @@ const pages = {
           ${panel("Biggest", "most common words, last 24 hours", `<div class="panel-b">${surge(t.biggest.slice(0, 10)) + legend(["k-tick", "its usual day"])}</div>`)}
         </div>
       </div>`;
-    const tf = $("#tfilters");
-    const tdraw = () => { const v = Object.fromEntries(new FormData(tf)), list = t.surging.filter((x) => (!v.state || x.state === v.state) && x.launches_24h >= +v.min);
-      $("#surge").innerHTML = list.length ? surge(list.slice(0, 15)) + legend(["k-tick", "its usual day"]) : `<p class="empty">No surging narrative matches.</p>`; };
-    tf.addEventListener("input", tdraw); tdraw();
+    // every surging word, one group per trend, filters as buttons, the list scrolls inside its panel
+    const STATES = [["born", "Born"], ["rising", "Rising"], ["peaking", "Peaking"], ["fading", "Fading"]], tv = { state: "", min: 0 };
+    const tdraw = () => {
+      const keep = t.surging.filter((x) => x.launches_24h >= tv.min), n = (k) => keep.filter((x) => x.state === k).length;
+      $("#tfilters").innerHTML = segBtns([["", `All ${int(keep.length)}`], ...STATES.map(([k, l]) => [k, `${l} ${int(n(k))}`])], tv.state, "tstate")
+        + segBtns([["0", "Any size"], ["100", "100+"], ["500", "500+"]], String(tv.min), "tmin");
+      const groups = STATES.filter(([k]) => !tv.state || tv.state === k).map(([k, l]) => [k, l, keep.filter((x) => x.state === k).sort((a, b) => b.launches_24h - a.launches_24h)]).filter(([, , g]) => g.length);
+      $("#surge").innerHTML = groups.length ? `<div class="surge-scroll">${groups.map(([k, l, g]) => `<h3 class="bucket"><span class="tag state-${k}">${l}</span> ${int(g.length)} words</h3>${surge(g)}`).join("")}</div>` + legend(["k-tick", "its usual day"])
+        : `<p class="empty">No surging narrative matches.</p>`;
+      $("#tfilters").querySelectorAll("[data-tstate]").forEach((b) => b.onclick = () => { tv.state = b.dataset.tstate; tdraw(); });
+      $("#tfilters").querySelectorAll("[data-tmin]").forEach((b) => b.onclick = () => { tv.min = +b.dataset.tmin; tdraw(); }); };
+    tdraw();
   },
   async t() {
     const [card, live] = await Promise.all([get("scorecard.json"), get("live.json"), loadMarket()]);
