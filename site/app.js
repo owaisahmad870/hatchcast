@@ -593,20 +593,6 @@ const pages = {
     const band = (lo, hi) => { const g = resolved.filter((x) => x.counted && x.p_y5 >= lo && x.p_y5 < hi); return { n: g.length, k: g.filter((x) => x.outcome.y5 === 1).length }; };
     const hiB = band(0.2, 1.01), loB = band(0, 0.05);
     const record = hiB.n >= 5 && loB.n >= 5 ? `Calls at 20% or more: <strong>${hiB.k} of ${hiB.n}</strong> active at 2 h. Under 5%: <strong>${loB.k} of ${loB.n}</strong>. Base rate ${pct(o.y5.rate, 1)}.` : "Late memos are shown but never graded.";
-    // price outcomes
-    const pr = [rateRow("Lost half or more", o.r1, "within 2 hours"), rateRow("Fell 90% or more", o.r1b, "within 2 hours"), rateRow("At least doubled", o.r2, "at some point in 2 hours"), rateRow("Tripled, then gave back over half", o.r3, "within 6 hours")];
-    const prMax = niceMax(Math.max(...pr.map((r) => r.hi || r.v)));
-    // launchpad quadrants
-    const padPts = f.by_launchpad.filter((p) => p.alive_2h_among_live.n >= 20);
-    const padQuad = padPts.length >= 2 ? safe(() => quad(padPts.map((p) => ({ label: PAD[p.launchpad] || p.launchpad, logo: LOGO[p.launchpad], x: p.alive_at_minute_15.rate, y: p.alive_2h_among_live.rate, n: p.alive_2h_among_live.n,
-        tip: `${PAD[p.launchpad] || p.launchpad}: ${pct(p.alive_at_minute_15.rate, 1)} active at 15 min; of those, ${pct(p.alive_2h_among_live.rate, 1)} active at 2 h (${p.alive_2h_among_live.k} of ${p.alive_2h_among_live.n}, 95% range ${range(p.alive_2h_among_live.ci95)})` })),
-      { id: "pad", aria: "Launchpads by share active at 15 minutes and share of those active at 2 hours", x: { name: "active at 15 minutes", avg: a.rate }, y: { name: "of those, active at 2 hours", avg: o.y5.rate },
-        corners: ["Few start, more last", "Start strong and last", "Quiet and gone", "Start strong, then fade"], bad: "br", badName: "busy at first, gone by 2 hours", size: "launches graded" })) : "";
-    const riskPts = padPts.filter((p) => p.r1_among_live && p.r2_among_live && p.r1_among_live.n >= 20 && p.r2_among_live.n >= 20);   // older data may lack these
-    const riskQuad = riskPts.length >= 2 ? safe(() => quad(riskPts.map((p) => ({ label: PAD[p.launchpad] || p.launchpad, logo: LOGO[p.launchpad], x: p.r1_among_live.rate, y: p.r2_among_live.rate, n: p.r1_among_live.n,
-        tip: `${PAD[p.launchpad] || p.launchpad}: ${pct(p.r1_among_live.rate, 1)} lost half or more within 2 h; ${pct(p.r2_among_live.rate, 1)} at least doubled (of ${p.r1_among_live.n} launches trading at 15 min)` })),
-      { id: "risk", aria: "Launchpads by share that halved and share that doubled within 2 hours", x: { name: "lost half or more within 2 hours", avg: o.r1.rate }, y: { name: "at least doubled within 2 hours", avg: o.r2.rate },
-        corners: ["Upside, little downside", "Wild both ways", "Calm", "Mostly downside"], bad: "br", badName: "more halve than double", size: "launches measured" })) : "";
     // right column: narratives and launchpads
     const surging = themes ? themes.surging.slice(0, 6) : [];
     const nar = surging.length ? `<ul class="nar">${surging.map((t) => `<li><div class="w"><span>${esc(t.theme)}</span><span class="tag state-${esc(t.state)}">${esc(t.state)}</span></div>
@@ -636,11 +622,7 @@ const pages = {
           ${panel("Launchpads", "who lasts", padTable, "", `<span>Then 2 h: of those trading at 15 min</span>`)}
         </div>
       </div>
-      <div class="grid halves section">
-        ${padQuad ? panel("Which launchpads last", "lines cross at the average", `<div class="panel-b">${padQuad}</div>`) : ""}
-        ${riskQuad ? panel("Where prices go after minute 15", "among launches active at 15 minutes", `<div class="panel-b">${riskQuad}</div>`) : ""}
-      </div>
-      ${o.r1.n ? `<div class="section">${panel("Price paths of live launches", `measured from one-minute prices, scale 0 to ${pct(prMax, 0)}`, `<div class="panel-b">${barlist(pr, prMax, true) + legend(CI)}</div>`)}</div>` : ""}`;
+`;
     const drawHot = () => {
       $("#hot").innerHTML = tokenTable(open.slice().sort(SORTS[sort][0]).slice(0, 12), { rank: true, six: false, mult: false, empty: "No open calls right now. New launches are forecast 15 minutes after they start trading." });
       $("#sort").innerHTML = segBtns(Object.entries(SORTS).map(([k, v]) => [k, v[1]]), sort, "sort");
