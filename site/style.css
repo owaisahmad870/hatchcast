@@ -416,3 +416,8 @@ html:not([data-theme="light"]) .theme-btn svg { fill: currentColor; }
 .nv { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 .nv.up { color: var(--up); } .nv.down { color: var(--down); }
 .tag.rule { margin: 0 5px 0 2px; font-weight: 500; }
+/* "Live" status: one word; moving dots while connecting or when the next update is due */
+.side .live b { margin: 0; }
+.dots::after { content: ""; display: inline-block; width: 1.4em; text-align: left; animation: dots 1.2s steps(4, end) infinite; }
+@keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75%, 100% { content: "..."; } }
+@media (prefers-reduced-motion: reduce) { .dots::after { animation: none; content: "…"; } }

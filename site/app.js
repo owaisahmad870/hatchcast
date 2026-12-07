@@ -19,8 +19,10 @@ function status() {
   const age = (Date.now() - STATE.updated) / 60000, every = STATE.every || 5, late = age > Math.max(20, 4 * every);
   const mins = (m) => m < 1 ? "under a minute" : Math.round(m) + (Math.round(m) === 1 ? " minute" : " minutes");
   const next = every - age;
-  el.innerHTML = late ? `<b>Delayed</b>Last update ${mins(age)} ago. Updates usually arrive every ${mins(every)}.`
-    : `<b>Live</b>Updated ${mins(age)} ago. ${next > 0.5 ? "Next in about " + mins(next) + "." : "Next update due now."}`;
+  // one word on screen; the details are in the tooltip. Moving dots while an update is due (or still loading).
+  el.innerHTML = late ? `<b>Delayed</b>` : `<b>Live${next > 0.5 ? "" : '<span class="dots" aria-hidden="true"></span>'}</b>`;
+  el.title = late ? `Last update ${mins(age)} ago. Updates usually arrive every ${mins(every)}.`
+    : `Updated ${mins(age)} ago. ${next > 0.5 ? "Next in about " + mins(next) + "." : "Next update due now."}`;
   el.classList.toggle("late", late);
   const c = $("#clock"); if (c) c.textContent = new Date().toISOString().slice(11, 16) + " UTC";
 }
@@ -65,6 +67,14 @@ let MK_LIVE_AT = 0;
 // Net volume for the [data-nv] cells on screen: one free trade-feed call per token (its top pool's latest 300 trades),
 // at most 8 trade-feed calls a minute, spaced out: top 8 rows refresh each minute, others every 5. Busier tokens show "partial" (latest 300 trades).
 const NV = {}; let NV_BUSY = false;
+// Top-10 holder share from GeckoTerminal's free token info (it reports holders.distribution_percentage.top_10 and when
+// it last updated them): top 8 rows refresh every 10 minutes, after net volume, within the same call budget.
+const TH = {};
+const top10 = (mint) => `<span class="nv muted" data-th="${esc(mint)}">…</span>`;
+function paintTop() {
+  document.querySelectorAll("[data-th]").forEach((e) => { const v = TH[e.dataset.th]; if (!v) return;
+    e.textContent = v.top10 == null ? "–" : pct(v.top10 / 100, 0);
+    e.title = v.top10 == null ? "GeckoTerminal has no holder data for this token" : `Top 10 holders own ${v.top10.toFixed(1)}% of supply (${int(v.count)} holders). GeckoTerminal, updated ${v.upd ? utc(Date.parse(v.upd) / 1000) : "–"}.`; }); }
 const fmtNet = (x) => { if (x == null) return "–"; const r = Math.abs(x) < 0.5 ? 0 : x; return (r > 0 ? "+" : r < 0 ? "−" : "") + usd(Math.abs(r)); };
 function paintNet() {
   document.querySelectorAll("[data-nv]").forEach((e) => { const v = NV[e.dataset.nv]; if (!v) return;
@@ -78,12 +88,12 @@ async function liveNet() {
     const now = Date.now() / 1000, all = [...new Set([...document.querySelectorAll("[data-nv]")].map((e) => e.dataset.nv))];
     const todo = all.filter((m, i) => !NV[m] || now - NV[m].at > (i < 8 ? 50 : 300));
     let calls = 0;
-    paintNet();
+    paintNet(); paintTop();
     for (const m of todo) {
       const mk = MKT[m] || {}, pool = mk.pool;
       if (mk.vol_h1 === 0 && now - (mk.at || 0) < 600) { NV[m] = { net: 0, buy: 0, sell: 0, n: 0, at: now }; continue; }   // no volume: net is $0
       if (!pool) { NV[m] = { none: true, at: now }; paintNet(); continue; }
-      if (calls++ >= 8) break;                       // at most 8 trade-feed calls per minute
+      if (calls++ >= 5) break;                       // at most 5 trade-feed calls a minute (1 more goes to holder data)
       let d; try { const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${encodeURIComponent(pool)}/trades`, { headers: { Accept: "application/json" } });
         if (!r.ok) break; d = await r.json(); } catch (e) { break; }          // rate limit or offline: try next minute
       const t = Date.now() / 1000, rows = (d.data || []).map((x) => x.attributes), hour = rows.filter((a) => !a.is_anomalous && Date.parse(a.block_timestamp) / 1000 >= t - 3600);
@@ -94,6 +104,17 @@ async function liveNet() {
       paintNet(); await new Promise((r) => setTimeout(r, 6000));
     }
     paintNet();
+    const tt = [...new Set([...document.querySelectorAll("[data-th]")].map((e) => e.dataset.th))].slice(0, 8).filter((m) => !TH[m] || now - TH[m].at > 600);
+    let hcalls = 0;
+    for (const m of tt) {
+      if (hcalls++ >= 1) break;                      // at most 1 holder lookup a minute
+      let d; try { const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${encodeURIComponent(m)}/info`, { headers: { Accept: "application/json" } });
+        if (!r.ok) break; d = await r.json(); } catch (e) { break; }
+      const h = ((d.data || {}).attributes || {}).holders || {}, t10 = h.distribution_percentage && h.distribution_percentage.top_10;
+      TH[m] = { top10: t10 == null ? null : Number(t10), count: h.count, upd: h.last_updated, at: Date.now() / 1000 };
+      paintTop(); await new Promise((r) => setTimeout(r, 6000));
+    }
+    paintTop();
   } finally { NV_BUSY = false; }
 }
 async function liveMarket() {
@@ -248,10 +269,10 @@ const callRank = (f) => { const y = (f.outcome || {}).y5; return y === 1 ? 1e9 :
 // The forecast table used on Radar and Launches. cols: rank, mult, six, links.
 function tokenTable(fs, o = {}) {
   if (!fs.length) return `<p class="empty">${o.empty || "No forecasts match."}</p>`;
-  return `<div class="scroll"><table class="tt"><thead><tr>${o.rank ? `<th class="rank">#</th>` : ""}<th>Token</th><th class="r" title="Our model's odds that this token has 5+ wallets and $1,000 of volume in the hour before its 2-hour mark, scored from 64 signals in its first 15 minutes: trading activity, who's buying, the launch wallet, the price path and market context."><span class="hide-s">Chance active at </span><span class="show-s">Chance at </span>2 h</th>${o.mult === false ? "" : `<th class="r hide-s" title="our chance divided by the launchpad's typical rate">× typical</th>`}<th class="r hide-s">FDV · 1 h</th>${fs.some((f) => f.p_r2 != null) ? `<th class="r hide-s" title="our chance the price at least doubles, and at least halves, within 2 hours of minute 15">Doubles · halves</th>` : ""}${o.six === false ? "" : `<th class="r hide-s">At 6 h${Y6_BASELINE ? " <span title=\"served by the simple recency baseline; not yet validated\">(baseline)</span>" : Y6_NOTVAL ? " <span class=\"muted\" title=\"fails the pre-registered bar or has fewer than 150 positives: shown, not yet validated\">(not yet validated)</span>" : ""}</th>`}<th${o.rank ? ' class="hide-s"' : ""} title="Buys minus sells in USD over the last hour, live. Dot: graded result at 2 h">Net volume · 1 h</th><th class="r nosort">Go to</th></tr></thead><tbody>
+  return `<div class="scroll"><table class="tt"><thead><tr>${o.rank ? `<th class="rank">#</th>` : ""}<th>Token</th><th class="r" title="Our model's odds that this token has 5+ wallets and $1,000 of volume in the hour before its 2-hour mark, scored from 64 signals in its first 15 minutes: trading activity, who's buying, the launch wallet, the price path and market context."><span class="hide-s">Chance active at </span><span class="show-s">Chance at </span>2 h</th>${o.mult === false ? "" : `<th class="r hide-s" title="our chance divided by the launchpad's typical rate">× typical</th>`}<th class="r hide-s">FDV · 1 h</th>${fs.some((f) => f.p_r2 != null) ? `<th class="r hide-s" title="our chance the price at least doubles, and at least halves, within 2 hours of minute 15">Doubles · halves</th>` : ""}${o.six === false ? "" : `<th class="r hide-s">At 6 h${Y6_BASELINE ? " <span title=\"served by the simple recency baseline; not yet validated\">(baseline)</span>" : Y6_NOTVAL ? " <span class=\"muted\" title=\"fails the pre-registered bar or has fewer than 150 positives: shown, not yet validated\">(not yet validated)</span>" : ""}</th>`}<th class="r hide-s" title="Share of supply held by the 10 largest holders, as GeckoTerminal reports it, refreshed live for the top rows">Top 10 hold</th><th${o.rank ? ' class="hide-s"' : ""} title="Buys minus sells in USD over the last hour, live. Dot: graded result at 2 h">Net volume · 1 h</th><th class="r nosort">Go to</th></tr></thead><tbody>
     ${fs.map((f, i) => `<tr>${o.rank ? `<td class="rank">${i + 1}</td>` : ""}<td>${tokCell(f)}</td><td class="r">${odds(f.p_y5, f.b0_y5)}<div class="show-s">${state(f)}</div></td>${o.mult === false ? "" : `<td class="r hide-s">${mult(f.p_y5, f.b0_y5)}</td>`}
       <td class="r hide-s">${mcell(f)}</td>${fs.some((x) => x.p_r2 != null) ? `<td class="r hide-s num">${pct(f.p_r2)} · ${pct(f.p_r1)}</td>` : ""}
-      ${o.six === false ? "" : `<td class="r num hide-s">${pct(f.p_y6)}</td>`}<td${o.rank ? ' class="hide-s"' : ""} data-v="${callRank(f)}">${state(f)}${f.counted ? "" : ` <span class="tag" title="memo landed after the 45-minute deadline, so this call is not graded">not graded</span>`}</td><td>${acts(f)}</td></tr>`).join("")}</tbody></table></div>`;
+      ${o.six === false ? "" : `<td class="r num hide-s">${pct(f.p_y6)}</td>`}<td class="r hide-s">${top10(f.mint)}</td><td${o.rank ? ' class="hide-s"' : ""} data-v="${callRank(f)}">${state(f)}${f.counted ? "" : ` <span class="tag" title="memo landed after the 45-minute deadline, so this call is not graded">not graded</span>`}</td><td>${acts(f)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 // Calls whose token was active at 6 hours (or 7 days): what we said at minute 15, and the market now.
 const survivorTable = (fs) => `<div class="scroll"><table class="tt"><thead><tr><th>Token</th><th class="r">We said (2 h)</th><th title="Buys minus sells in USD over the last hour, live. Dot: graded result at 6 h">Net volume · 1 h</th><th class="hide-s">7 d</th><th class="r hide-s">FDV · 1 h</th><th class="r nosort">Go to</th></tr></thead><tbody>

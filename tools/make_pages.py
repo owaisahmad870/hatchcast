@@ -51,7 +51,7 @@ def page(name, title, body, current):
   <form class="sbox" action="search.html" role="search"><button class="s-ico" type="button" aria-label="Search" title="Search" onclick="document.documentElement.classList.remove('rail');try{{localStorage.setItem('rail','0')}}catch(e){{}}this.nextElementSibling.focus()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button><input name="q" type="search" placeholder="Search coins, words" aria-label="Search coins and narratives" autocomplete="off"></form>
   <nav id="side-nav" aria-label="Pages">{nav}</nav>
   <nav class="sub" aria-label="About the forecasts">{sub}{THEME}</nav>
-  <div class="live" id="live" aria-live="polite"><b>Connecting</b>Loading the latest numbers.</div>
+  <div class="live" id="live" aria-live="polite" title="Connecting: loading the latest numbers"><b>Live<span class="dots" aria-hidden="true"></span></b></div>
   <div class="meta">On-chain data by <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a>, via the <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a>.</div>
 </aside>
 <div class="content">
