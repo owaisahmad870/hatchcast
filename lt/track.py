@@ -51,7 +51,7 @@ def build(rows, labels, y3, risk, names, flags_track, now_s, metrics, wilson):
     def card(r):
         nm = names.get(r["mint"], (None, None, None))
         return {"mint": r["mint"], "name": nm[0], "symbol": nm[1], "dex": nm[2] or r.get("dex"), "t0": r["t0"], "p_y5": r["p_y5"],
-                "b0_y5": r.get("b0_y5"), "memo_sig": r.get("memo_sig"),
+                "b0_y5": r.get("b0_y5"), "memo_sig": r.get("memo_sig"), "label_usd": r.get("label_usd"),
                 "outcome": {"y5": y5.get(r["mint"]), "y6": y6.get(r["mint"]), "y3": y3.get(r["mint"]),
                             "r1": (risk.get(r["mint"]) or {}).get("r1"), "r2": (risk.get(r["mint"]) or {}).get("r2")}}
     survived = [r for r in real if y6.get(r["mint"]) == 1 or y3.get(r["mint"]) == 1]

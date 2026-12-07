@@ -40,7 +40,7 @@ def build(data, now_s, old=None):
         o = y5.get(f["mint"])
         if f.get("counted") and o and o["y"] is not None:
             add({**base, "id": "o:" + f["mint"], "kind": "outcome", "ts": int(o["fetched_utc"]), "hit": bool(o["y"]),
-                 "p": f.get("p_y5"), "wallets": o["wallets"], "usd": round(o["usd"])})
+                 "p": f.get("p_y5"), "wallets": o["wallets"], "usd": round(o["usd"]), "label_usd": f.get("label_usd")})
 
     seen_theme = {e["theme"] for e in events.values() if e["kind"] == "theme"}
     # strongest first, at most 5 new theme alerts a run, so a first run or a burst never floods the stream

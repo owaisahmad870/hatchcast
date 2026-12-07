@@ -228,7 +228,7 @@ def run(data, now):
     def entry(r):
         nm = firstp.get(r["mint"], (0, "", None, None))
         return {**{k: r.get(k) for k in ("mint", "t0", "dex", "p_y5", "p_y6", "b0_y5", "b0_y6", "sample", "model_sha", "batch_id",
-                                         "batch_file", "batch_sha256", "memo_sig", "block_time")},
+                                         "batch_file", "batch_sha256", "memo_sig", "block_time", "label_usd")},
                 **{k: r.get(k) for t in RT for k in (f"p_{t}", f"b0_{t}") if r.get(k) is not None},
                 "flags": {k: v for k, v in (fl.get(r["mint"]) or {}).items() if k not in ("mint", "t0", "at")} or None,
                 "name": nm[2], "symbol": nm[3],
