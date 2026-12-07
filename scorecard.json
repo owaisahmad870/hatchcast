@@ -5,12 +5,12 @@
  "facts": {
   "alive_at_minute_15": {
    "ci95": [
-    0.14011,
-    0.14785
+    0.14008,
+    0.14781
    ],
    "k": 4557,
-   "n": 31660,
-   "rate": 0.14394
+   "n": 31668,
+   "rate": 0.1439
   },
   "by_launchpad": [
    {
@@ -25,14 +25,14 @@
     },
     "alive_at_minute_15": {
      "ci95": [
-      0.12292,
-      0.13051
+      0.12289,
+      0.13047
      ],
      "k": 3740,
-     "n": 29527,
-     "rate": 0.12666
+     "n": 29535,
+     "rate": 0.12663
     },
-    "launches_24h": 38188,
+    "launches_24h": 38187,
     "launchpad": "pump-fun",
     "r1_among_live": {
      "ci95": [
@@ -61,7 +61,7 @@
      "n": 3621,
      "rate": 0.02403
     },
-    "sample_tokens": 29527
+    "sample_tokens": 29535
    },
    {
     "alive_2h_among_live": {
@@ -82,7 +82,7 @@
      "n": 1026,
      "rate": 0.62865
     },
-    "launches_24h": 1767,
+    "launches_24h": 1766,
     "launchpad": "meteora-dbc",
     "r1_among_live": {
      "ci95": [
@@ -182,7 +182,7 @@
      "n": 535,
      "rate": 0.16262
     },
-    "launches_24h": 159,
+    "launches_24h": 158,
     "launchpad": "stonkfun",
     "r1_among_live": {
      "ci95": [
@@ -403,11 +403,11 @@
    }
   ],
   "creator_flags": {
-   "funder_found_share": 0.0672,
+   "funder_found_share": 0.0674,
    "funder_status_live": {
     "busy_funder": 106,
-    "busy_wallet": 857,
-    "found": 306,
+    "busy_wallet": 858,
+    "found": 307,
     "none": 3286
    },
    "stability": {
@@ -1104,7 +1104,7 @@
     }
    }
   },
-  "launches_24h": 40524,
+  "launches_24h": 40521,
   "launches_per_hour": {
    "counts": [
     1653,
@@ -1223,24 +1223,24 @@
   "pairing": {
    "by_pairing": {
     "SOL": {
-     "launches": 281551,
+     "launches": 281607,
      "share": 0.8896
     },
     "USDC": {
-     "launches": 3448,
+     "launches": 3449,
      "share": 0.0109
     },
     "token": {
-     "launches": 31485,
+     "launches": 31496,
      "share": 0.0995
     }
    },
    "examples_token_paired": [
-    "HmNPVXxPvuvxStLx8HfAnqhs4nMvD3G5umisuDAk5FFT",
-    "HLbUkdk8Arymisj54gWKzXJM7SY7cLcsEA5qavjPpump",
-    "4X67yqpTQRXbmJcSLaUUuLzPj5W7abVv31sDv7QApump",
-    "HRvCMF7b6fZZVHBxPXDrCYmZx8pwffxqgzpuzvuapump",
-    "83rbaeSPqiHNm9j2xuFrTYq7UNduKkryKar3Hyx7pump"
+    "GnksnU1BJHkaCaGKgZcb1Mpgy32ih4iAksorycWQpump",
+    "HPca6bHYQCUExqg9MVnaKgzucgn4FiLwfAtD2bWXpump",
+    "3R9SVJXSww65oG2x83xtMFxLkhSTbxhzhc8gcfwUpump",
+    "HntmAEJeShwxrURemshW23966DgaKdmZHArZun84HsEE",
+    "FmLrnD8EJUtLgWzF4qjW4VAcJHB8SRrTtWJkD7NNpump"
    ],
    "graduated_24h_among_live_at_15min": {
     "SOL": {
@@ -1271,11 +1271,11 @@
      "rate": 0.0283
     }
    },
-   "launches": 316484,
+   "launches": 316552,
    "since_utc": 1795926788
   },
   "sample_percent": 12,
-  "sample_tokens": 31660
+  "sample_tokens": 31668
  },
  "label_usd": 1000.0,
  "live_tokens_since_first_batch": 324,
@@ -2260,7 +2260,7 @@
     0.00052,
     0.00287
    ],
-   "n": 4074,
+   "n": 4076,
    "rate": 0.00123,
    "survived": 5
   },
@@ -2274,6 +2274,6 @@
    "survived": 2
   }
  },
- "typical_minutes_between_updates": 2.8,
- "updated": "2026-12-07T14:23:20Z"
+ "typical_minutes_between_updates": 2.9,
+ "updated": "2026-12-07T14:26:14Z"
 }
