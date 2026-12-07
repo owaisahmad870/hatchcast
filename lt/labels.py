@@ -46,6 +46,20 @@ def derive_alive(row, wallets_key="wallets", n=5, usd=500.0):
 derive_y2 = derive_alive
 
 
+def relabel(rows, usd=500.0):
+    """Y5/Y6 rows with `y` derived at `usd` from the stored raw counts (prereg/labels_v1_4.md). The stored `y` is the
+    $500 rule; the labeller pages until 10 wallets and $2,000, so any threshold up to that is exact."""
+    return rows if usd == 500.0 else [{**r, "y": derive_alive(r, usd=usd)} for r in rows]
+
+
+def live_usd(root=None):
+    """Volume threshold of the rule the live model (models/ACTIVE) is graded on: v0/v1 $500, v2 $1,000."""
+    import json, pathlib
+    root = pathlib.Path(root or pathlib.Path(__file__).resolve().parent.parent)
+    info = root / "models" / (root / "models" / "ACTIVE").read_text().strip() / "info.json"
+    return float(json.loads(info.read_text()).get("label_usd", 500.0)) if info.exists() else 500.0
+
+
 def measure_alive(mint, t0, launch_w, lo_h, hi_h, get=None):
     """Page the window [t0+lo_h, t0+hi_h] newest-first until the strictest variant is met or it is exhausted."""
     get = get or cg.get

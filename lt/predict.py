@@ -122,7 +122,7 @@ def run(data, priv, now, model=None, do_memo=True, max_age=D_SEC - T_SEC):
             dataset.fetch_sol(priv, now_s)
         except Exception as e:
             print("sol context fetch failed:", str(e)[:80])
-    P = dataset.prepare(dataset.load(data, priv))
+    P = dataset.prepare(dataset.load(data, priv, model.get("label_usd", 500.0)))
     wall = int(time.time())
     todo = [m for m in P["live"] if m not in done and wall - (P["cohort"][m]["t0"] + T_SEC) <= max_age
             and P["cohort"][m]["t0"] + T_SEC <= wall]
@@ -149,7 +149,7 @@ def run(data, priv, now, model=None, do_memo=True, max_age=D_SEC - T_SEC):
     meta = {"batch_id": batch_id, "n": len(out), "sha256": sha, "model_sha256": model["sha256"], "model_name": model["name"],
             "sample": model["sample"], "created": now_s, "memo_sig": None, "block_time": None,
             "served_as_baseline": sorted(t for t, a in model["targets"].items() if a.get("serve") == "b1r"),
-            "not_validated": model.get("not_validated", []),
+            "not_validated": model.get("not_validated", []), "label_usd": model.get("label_usd", 500.0),
             "memo_text": f"{'LTS' if model['sample'] else 'LT1'}|{batch_id}|{sha}|{model['sha256'][:8]}"}
     side = folder / f"{now.strftime('%H%M%S')}.meta.json"
     side.write_text(json.dumps(meta, sort_keys=True))

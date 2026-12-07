@@ -57,7 +57,7 @@ def _env():
     return env
 
 
-def dataset(out="build/dataset", open_vault=False):
+def dataset(out="build/dataset", open_vault=False, label_usd="500"):
     """Build the training table from a clean export of the published data branch plus the private checkout."""
     import pathlib, shutil, tarfile, io
     exp = pathlib.Path("build/export")
@@ -68,7 +68,7 @@ def dataset(out="build/dataset", open_vault=False):
     tarfile.open(fileobj=io.BytesIO(tar)).extractall(exp)
     sh("git", "-C", "private", "pull", "-q", "--rebase")
     sh(sys.executable, "-m", "lt.dataset", "--data", str(exp), "--private", "private", "--out", out, "--fetch-sol",
-       *(["--open-vault"] if open_vault else []))
+       *(["--open-vault"] if open_vault else []), "--label-usd", str(label_usd))
 
 
 def train(data="build/dataset", out="build/train"):

@@ -359,7 +359,8 @@ def main():
         dec = json.loads(dj.read_text())["decisions"] if dj.exists() else {}
         ship = [t for t, r in dec.items() if t in RT and r.get("ship")]
         cfg = {t: r.get("config") or {} for t, r in dec.items()}       # adopted tuning (candidate 4) is refitted as decided
-        art = {**fit_final(df, feats, config=cfg, targets=("y5", "y6", *ship)), "dataset_sha256": man["sha256"], "versions": report["versions"]}
+        art = {**fit_final(df, feats, config=cfg, targets=("y5", "y6", *ship)), "dataset_sha256": man["sha256"], "versions": report["versions"],
+               "label_usd": man.get("label_usd", 500.0)}
         for t, r in dec.items():
             if r.get("frozen_as_b1r_by_floor") and t in art["targets"]:
                 art["targets"][t]["serve"] = "b1r"                     # the floor rule: lt/predict.py publishes B1r

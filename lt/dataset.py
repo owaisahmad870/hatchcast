@@ -12,7 +12,7 @@ import argparse, bisect, collections, hashlib, json, math, pathlib, statistics, 
 import pyarrow as pa, pyarrow.parquet as pq
 from .capture import LAUNCHPADS, P as SAMPLE_P, T_SEC, in_sample, read_all, ts
 from .features import FEATURE_VERSION
-from .labels import derive_y2, is_live
+from .labels import derive_y2, is_live, relabel
 
 H = 3600
 CAPTURE_START = ts("2026-12-04T01:35:22Z")
@@ -72,13 +72,14 @@ def accepted_hours(pool_times):
     return ok, bad
 
 
-def load(data, priv):
+def load(data, priv, label_usd=500.0):
+    """label_usd: volume threshold of the Y5/Y6 rule (prereg/labels_v1_4.md); B0 and wallet outcome rates follow it."""
     data, priv = pathlib.Path(data), pathlib.Path(priv)
     return {"launches": read_all(data / "launches", ["pool", "token", "quote", "dex", "pool_created_at", "token_name", "token_symbol"]),
             "index": read_all(data / "trades_index", ["mint", "t0", "pool", "capture_lag_s", "complete"]),
             "features": read_all(data / "features_T"),
             "y1": read_all(data / "labels_y1"), "y2": read_all(data / "labels_y2"),
-            "y5": read_all(data / "labels_y5"), "y6": read_all(data / "labels_y6"),
+            "y5": relabel(read_all(data / "labels_y5"), label_usd), "y6": relabel(read_all(data / "labels_y6"), label_usd),
             "r": read_all(data / "labels_r", ["mint", *RT]),
             "buyers": read_all(priv / "buyers"),
             "sol": sorted((r["ts"], r["price"]) for r in read_all(priv / "context"))}
@@ -270,17 +271,18 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True); ap.add_argument("--private", default="private"); ap.add_argument("--out", required=True)
     ap.add_argument("--fetch-sol", action="store_true"); ap.add_argument("--open-vault", action="store_true")
+    ap.add_argument("--label-usd", type=float, default=500.0, help="Y5/Y6 volume threshold (prereg/labels_v1_4.md)")
     a = ap.parse_args()
     if a.fetch_sol:
         print("sol hourly points", fetch_sol(a.private, int(dt.datetime.now(dt.timezone.utc).timestamp())))
-    prep = prepare(load(a.data, a.private))
+    prep = prepare(load(a.data, a.private, a.label_usd))
     rows = build(prep, a.open_vault)
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     pq.write_table(pa.Table.from_pylist(rows), out / "v1.parquet", compression="zstd")
     feats = [k for k in rows[0] if k not in NON_FEATURES] if rows else []
     manifest = {"rows": len(rows), "sha256": hashlib.sha256((out / "v1.parquet").read_bytes()).hexdigest(),
-                "feature_version": FEATURE_VERSION, "sample_percent": SAMPLE_P, "vault_from": VAULT_FROM, "vault_open": a.open_vault,
+                "feature_version": FEATURE_VERSION, "sample_percent": SAMPLE_P, "vault_from": VAULT_FROM, "vault_open": a.open_vault, "label_usd": a.label_usd,
                 "features": feats, "non_features": NON_FEATURES,
                 "private_derived_aggregates": [k for k in feats if k.startswith("wh_")],
                 "dropped": dict(prep["drops"]), "rejected_backfill_hours": sorted(prep["rejected"])} if rows else {"rows": 0}
