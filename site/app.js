@@ -753,13 +753,11 @@ const pages = {
   async track() {
     const [card, T] = await Promise.all([get("scorecard.json"), get("track.json"), loadMarket()]);
     shell("track", false, T.updated, card);
-    // one record per "still trading" rule, never pooled: $500 for models v0 and v1, $1,000 for v2 (prereg/labels_v1_4.md)
-    const hi = new URLSearchParams(location.search).get("rule") === "1000" && T.v2, t = hi ? T.v2 : T;
-    const rule = hi ? `the $1,000 rule (model v2, from 7 Dec 2026)` : `the $500 rule (models v0 and v1)`;
-    const other = T.v2 ? ` · <a href="track.html${hi ? "" : "?rule=1000"}">${hi ? "Show the $500 record (v0, v1)" : "Show the $1,000 record (v2)"}</a>` : "";
+    // the record restarted with model v2 (7 Dec 2026): one record, under the current rule only
+    const t = T, rule = `the $${int(T.rule_usd || 1000)} rule (model v2 onward)`, other = "";
     const since = t.since_utc ? new Date(t.since_utc * 1000).toUTCString().slice(5, 22) + " UTC" : "–";
     const kpi = `<div class="kpis">
-      <div><span>Calls since launch</span><strong>${int(t.calls)}</strong><small>since ${since}</small></div>
+      <div><span>Calls in this record</span><strong>${int(t.calls)}</strong><small>since ${since}</small></div>
       <div><span>Graded at 2 hours</span><strong>${int(t.graded_2h)}</strong><small>the rest are still inside their 2 hours</small></div>
       <div><span>Still trading at 2 h</span><strong>${int(t.still_trading_2h)}</strong><small>${pct(t.base_rate_2h, 1)} of graded calls</small></div>
       <div><span>On Solana before the outcome</span><strong>${int(t.calls)}</strong><small>every counted call, memo within 45 min</small></div></div>`;
@@ -782,8 +780,8 @@ const pages = {
         <td class="r num">${x.shown ? pct(x.with.rate, 1) : "–"}<div class="muted small">${x.shown ? `${x.with.k} of ${x.with.n}` : "fewer than 30"}</div></td>
         <td class="r num">${pct(x.without.rate, 1)}<div class="muted small">${x.without.k} of ${x.without.n}</div></td>
         <td>${telling(k) ? `<span class="tag warn">Clear effect</span>` : `<span class="tag">No clear effect</span>`}</td></tr>`; }).join("");
-    $("#main").innerHTML = `<div class="page-h"><div><h1>Track record</h1><p class="lede">How our calls turned out since we went live. Every call was written to Solana before its outcome existed, and every one is graded here, hits and misses alike.</p></div></div>
-      ${panel("Since launch", `counted calls graded under ${rule}${other}`, kpi)}
+    $("#main").innerHTML = `<div class="page-h"><div><h1>Track record</h1><p class="lede">How our calls turned out since the record restarted with model v2 on 7 Dec 2026. Every call was written to Solana before its outcome existed, and every one is graded here, hits and misses alike.</p></div></div>
+      ${panel("This record", `counted calls graded under ${rule}${other}`, kpi)}
       <div class="grid halves section">
         ${panel("Did our odds come true?", "share still trading 2 hours after launch, by what we said", `<div class="panel-b">${bands}
           <p class="note">If the odds are honest, each bar lands near its mark. For comparison, ${pct(t.base_rate_2h, 1)} of all graded launches were still trading.</p></div>`)}

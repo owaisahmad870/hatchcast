@@ -75,6 +75,10 @@ def run(data, now):
                          "not_validated": ",".join(meta.get("not_validated") or []),
                          "model_sha": meta["model_sha256"][:8], "batch_file": rel, "batch_sha256": meta.get("sha256"),
                          "memo_sig": meta.get("memo_sig"), "memo_text": meta.get("memo_text")})
+    # The public record restarts with the current rule (owner's decision, 7 Dec 2026): forecasts graded under an earlier
+    # rule (v0, v1, smoke at $500) stay on Solana and in the data branch but leave the scorecard, track record and feed.
+    rec_usd = max(rows, key=lambda r: r["created"])["label_usd"] if rows else act_usd    # the newest batch's own rule
+    rows = [r for r in rows if r["label_usd"] == rec_usd]
     first = {}
     if rows:
         df = pd.DataFrame(rows)
@@ -206,13 +210,10 @@ def run(data, now):
         live_n = {k: sum(1 for m in livem if m in fl) for k in FLAGS}
         wt = {k: {**v, "fired": int(sum(1 for m in livem if m in fl and fl[m][k])), "of": live_n[k]} for k, v in creator_facts["track"].items()}
         names = {m: (v[2], v[3], v[1]) for m, v in firstp.items()}
-        # one record per rule, never pooled (prereg/labels_v1_4.md): v0/v1 at $500 at the top level, v2 at $1,000 under "v2"
-        rec = lambda u: track.build([r for r in every if r["label_usd"] == u], {t: alive[u][t] for t in ("y5", "y6")}, alive[u]["y3"],
-                                    {r["mint"]: r for r in risk}, names, wt, now_s, tr.metrics, wilson)
-        doc, calls = rec(500.0)
-        doc["rule_usd"] = 500.0
-        if any(r["label_usd"] == 1000.0 for r in every):
-            doc["v2"] = {**rec(1000.0)[0], "rule_usd": 1000.0}
+        # one record, under the current rule only (the record restarted with v2; earlier rules are not shown)
+        doc, calls = track.build(every, {t: alive[rec_usd][t] for t in ("y5", "y6")}, alive[rec_usd]["y3"],
+                                 {r["mint"]: r for r in risk}, names, wt, now_s, tr.metrics, wilson)
+        doc["rule_usd"] = rec_usd
         track.write(data, doc, calls, now_s)
     except Exception as e:
         print("track record failed:", repr(e)[:200])

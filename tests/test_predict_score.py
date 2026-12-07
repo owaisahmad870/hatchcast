@@ -89,7 +89,7 @@ def test_floor_serves_the_recency_baseline_and_sample_is_explicit(monkeypatch):
     assert np.allclose(got["y6"]["p"], got["y6"]["b1r"]) and not np.allclose(got["y5"]["p"], got["y5"]["b1r"])
 
 
-def test_each_model_is_graded_by_its_own_rule_and_records_are_not_pooled(tmp_path):
+def test_record_restarts_with_the_newest_rule_and_grades_it_at_that_rule(tmp_path):
     """prereg/labels_v1_4.md: a $700 window is 'still trading' for a $500 model (v0/v1), not for a $1,000 model (v2)."""
     now = dt.datetime(2026, 12, 7, 12, tzinfo=dt.timezone.utc); now_s = int(now.timestamp()); t0 = now_s - 5 * 3600
     f = tmp_path / "predictions" / "2026-12-07"; f.mkdir(parents=True)
@@ -106,9 +106,9 @@ def test_each_model_is_graded_by_its_own_rule_and_records_are_not_pooled(tmp_pat
     f = tmp_path / "features_T" / "x"; f.mkdir(parents=True)
     pq.write_table(pa.Table.from_pylist([{"mint": "x", "t0": t0, "secs_since_last_trade": 10}]), f / "a.parquet")
     card = score.run(tmp_path, now)
-    old, new = card["models"]["aaaaaaaa"], card["models"]["bbbbbbbb"]
-    assert (old["label_usd"], old["targets"]["y5"]["positives"]) == (500.0, 1)
-    assert (new["label_usd"], new["targets"]["y5"]["scored"], new["targets"]["y5"]["positives"]) == (1000.0, 1, 0)
+    # the public record restarted with the newest rule (owner, 7 Dec): the $500 model leaves the scorecard and the record
+    assert set(card["models"]) == {"bbbbbbbb"}
+    new = card["models"]["bbbbbbbb"]
+    assert (new["label_usd"], new["targets"]["y5"]["scored"], new["targets"]["y5"]["positives"]) == (1000.0, 1, 0)   # $700 fails at $1,000
     tk = json.loads((tmp_path / "track.json").read_text())
-    assert (tk["rule_usd"], tk["calls"], tk["still_trading_2h"]) == (500.0, 1, 1)
-    assert (tk["v2"]["rule_usd"], tk["v2"]["calls"], tk["v2"]["graded_2h"], tk["v2"]["still_trading_2h"]) == (1000.0, 1, 1, 0)
+    assert (tk["rule_usd"], tk["calls"], tk["graded_2h"], tk["still_trading_2h"]) == (1000.0, 1, 1, 0) and "v2" not in tk
