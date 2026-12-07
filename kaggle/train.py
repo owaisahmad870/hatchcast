@@ -341,8 +341,9 @@ def main():
     df = pd.read_parquet(data / "v1.parquet")
     man = json.loads((data / "manifest.json").read_text())
     drop = tuple(p for p in a.drop_prefix.split(",") if p)
-    # weekday is excluded by rule (prereg/model_protocol_v1.md): under seven days of data it is a day label
-    feats = [f for f in man["features"] if f != "weekday" and not (drop and f.startswith(drop))]
+    # weekday is excluded by rule (prereg/model_protocol_v1.md): under seven days of data it is a day label; dow_utc and
+    # is_weekend enter only as the one extra candidate of prereg/model_v3_protocol_addendum.md
+    feats = [f for f in man["features"] if f not in ("weekday", "dow_utc", "is_weekend") and not (drop and f.startswith(drop))]
     report = {"dataset_sha256": man["sha256"], "rows": int(len(df)), "n_features": len(feats), "dropped_prefixes": list(drop),
               "params": PARAMS, "seeds": SEEDS, "targets": {},
               "versions": {"lightgbm": lgb.__version__, "numpy": np.__version__, "pandas": pd.__version__,

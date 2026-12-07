@@ -89,3 +89,15 @@ def test_cohort_filters_and_backfill_hours():
     ok, bad = accepted_hours(times + [h0 - 10])
     # the thin hour on day 0, and the two empty hours on day 4 (other days had 100 pools), are rejected
     assert bad == {h0 + H, h0 + 4 * day, h0 + H + 4 * day} and h0 + H + day in ok and h0 - H not in ok | bad
+
+
+def test_day_of_week_and_weekend_are_utc_from_t0():
+    """dow_utc (0 = Monday) and is_weekend come from t0 in UTC alone (prereg/model_v3_protocol_addendum.md)."""
+    tb, mints = world()
+    P = prepare(tb)
+    m = next(iter(P["cohort"]))
+    for iso, dow, wkend in (("2026-12-04T23:59:59Z", 4, 0), ("2026-12-05T00:00:00Z", 5, 1),     # Friday -> Saturday
+                            ("2026-12-06T23:59:59Z", 6, 1), ("2026-12-07T00:00:00Z", 0, 0)):    # Sunday -> Monday
+        P["cohort"][m] = {**P["cohort"][m], "t0": dataset.ts(iso)}
+        r = dataset.row(P, m)
+        assert (r["dow_utc"], r["is_weekend"]) == (dow, wkend), iso

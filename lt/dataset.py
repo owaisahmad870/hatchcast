@@ -224,6 +224,8 @@ def row(P, m, open_vault=False):
     when = dt.datetime.fromtimestamp(t0, dt.timezone.utc)
     out.update({"dex": c["dex"], "quote_class": "sol" if c["quote"] == SOL else "usdc" if c["quote"] == USDC else "other",
                 "hour_utc": when.hour, "weekday": when.weekday(), "launches_1h": n_all,
+                # day of week from t0 alone (UTC, 0 = Monday): only the v3 addendum's candidate may use these
+                "dow_utc": when.weekday(), "is_weekend": int(when.weekday() >= 5),
                 "launchpad_launches_1h": count(P["lp_t"], t0 - H, t0),
                 "dex_share_1h": count(P["dex_t"][c["dex"]], t0 - H, t0) / n_all if n_all else None,
                 "sol_ret_1h": s_now / s_1h - 1 if s_now and s_1h else None,
