@@ -1,7 +1,7 @@
 # Addendum to `model_v3_protocol.md`: one extra candidate with day of week
 
-Frozen once its SHA-256 is posted in a Solana mainnet memo (see `prereg/memos.md`). Written 7 Dec 2026, between 02:00 and
-02:15 UTC, at the owner's request, before any outcome after v2's freeze was looked at. It adds to `model_v3_protocol.md`
+Frozen once its SHA-256 is posted in a Solana mainnet memo (see `prereg/memos.md`). Written 7 Dec 2026, between 01:52 and
+01:59 UTC, at the owner's request, before any outcome after v2's freeze was looked at. It adds to `model_v3_protocol.md`
 (memo 2026-12-07T01:51:31Z) and changes nothing in it or in any earlier file.
 
 ## 1. The two inputs
