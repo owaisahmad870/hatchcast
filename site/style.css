@@ -144,9 +144,12 @@ th.r, td.r { text-align: right; }
 .tag.hit { background: var(--up-soft); color: var(--up); }
 .tag.miss { background: var(--down-soft); color: var(--down); }
 .tag.open { background: transparent; color: var(--muted); border: 1px solid var(--line-2); }
-.tag.state-born, .tag.state-rising { background: var(--yolk-soft); color: var(--yolk); }
-.tag.state-peaking { color: var(--ink); }
-.tag.state-fading { color: var(--muted); }
+/* narrative states, one colour each: born = new (blue), rising = up (green), peaking = at the top (amber), fading = down (red) */
+.tag.state-born { background: rgba(110, 168, 255, .14); color: #7fb2ff; }
+.tag.state-rising { background: var(--up-soft); color: var(--up); }
+.tag.state-peaking { background: var(--yolk-soft); color: var(--yolk); }
+.tag.state-fading { background: var(--down-soft); color: var(--down); }
+[data-theme="light"] .tag.state-born { background: rgba(37, 99, 235, .1); color: #1d4ed8; }
 
 /* segmented control */
 .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--r); overflow: hidden; }
