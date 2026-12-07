@@ -40,8 +40,8 @@
 <p class="lede">Every rule below was written down and fingerprinted on Solana before the data it governs was looked at. The design changed three times on the first day, after the first outcomes came in. Each change is its own file with its own memo, and none was edited afterwards.</p>
 
 <h2>What is forecast</h2>
-<p>Fifteen minutes after a token's first pool is created on one of eight Solana launchpads, Hatchcast looks at its trades. If at least one ordinary trade happened in the last five of those minutes, the token gets two forecasts: the chance it is still trading one to two hours after launch, and four to six hours after launch.</p>
-<p>"Still trading" means at least 5 different wallets, not counting wallets that traded in the token's launch block, and at least 1,000 US dollars of volume inside that window. The bar was raised from 500 to 1,000 dollars on 7 December 2026, with model v2 (<code>prereg/labels_v1_4.md</code>, <a href="https://solscan.io/tx/J7aQhj61CqbCdmT1L7ix3MXR8MC1qSsQkhi1XY8wkXphSVdyTx9jxK4XdeRW8mQCoZZrMgBLcTfG1fFgeGgtbfV" target="_blank" rel="noopener">memo</a>, and <code>prereg/model_v2.md</code>, each memo'd before use). Calls made by models v0 and v1 were graded at 500 dollars and keep that grade; the records of the two rules are shown apart and never pooled.</p>
+<p>Fifteen minutes after a token's first pool is created on one of eight Solana launchpads, Hatchcast looks at its trades. If at least one ordinary trade happened in the last five of those minutes, the token gets two forecasts: the chance it is active one to two hours after launch, and four to six hours after launch.</p>
+<p>"Active" means at least 5 different wallets, not counting wallets that traded in the token's launch block, and at least 1,000 US dollars of volume inside that window. The bar was raised from 500 to 1,000 dollars on 7 December 2026, with model v2 (<code>prereg/labels_v1_4.md</code>, <a href="https://solscan.io/tx/J7aQhj61CqbCdmT1L7ix3MXR8MC1qSsQkhi1XY8wkXphSVdyTx9jxK4XdeRW8mQCoZZrMgBLcTfG1fFgeGgtbfV" target="_blank" rel="noopener">memo</a>, and <code>prereg/model_v2.md</code>, each memo'd before use). Calls made by models v0 and v1 were graded at 500 dollars and keep that grade; the records of the two rules are shown apart and never pooled.</p>
 <p>Tokens with no trade in those last five minutes get no model forecast. Their measured survival rate is published instead, from a 1% monitor sample.</p>
 
 <h2>The sample</h2>
@@ -60,7 +60,7 @@
 <p>A theme is a word in token names. It is surging when its launches in the last 24 hours run at twice its own rate over the three days before, or more. No language model is involved.</p>
 
 <h2>Survivors and the 7-day check</h2>
-<p>Survivors are counted calls whose token was still trading 6 hours after launch, by the same rule as every other outcome. Whether a token is still trading 7 days after launch is measured for a fixed 2% sample of live launches (the window from day 6 to day 7), as pre-registered. It is shown, never forecast.</p>
+<p>Survivors are counted calls whose token was active 6 hours after launch, by the same rule as every other outcome. Whether a token is active 7 days after launch is measured for a fixed 2% sample of live launches (the window from day 6 to day 7), as pre-registered. It is shown, never forecast.</p>
 
 <h2>Launch wallet warnings</h2>
 <p>For every sampled launch we record how its first wallets traded in the first 15 minutes. The launch wallet is the wallet that sent the first trade; on 29 pump.fun launches checked, it was the creator's wallet in 26. Five warnings, with thresholds frozen on Solana before any result was computed:</p>
@@ -71,7 +71,7 @@
 <li>the launch wallet opened 3 or more earlier launches in our sample;</li>
 <li>the wallet that first funded the launch wallet also funded the launch wallets of 2 or more earlier sampled launches. Funders are found from public Solana data. A high-volume wallet (1,000 transactions or more), such as an exchange, is never treated as a link, and coverage is published.</li>
 </ul>
-<p>Each warning shows how often launches carrying it were still trading two hours later, once 30 launches carry it. Tables tag a launch only with warnings whose launches measurably did worse (the 95% range with the warning lies wholly below the range without it); this display rule was added after the first track record was read. The token page always lists all five. For a narrative, we show the share of its sampled launches in the last 24 hours carrying each warning (once it has 30 or more), and tag it when that share's 95% range lies wholly above the share across all launches. These describe trading patterns, not people: no wallet address is ever shown, and no token is called a rug or a scam. They are not model inputs.</p>
+<p>Each warning shows how often launches carrying it were active two hours later, once 30 launches carry it. Tables tag a launch only with warnings whose launches measurably did worse (the 95% range with the warning lies wholly below the range without it); this display rule was added after the first track record was read. The token page always lists all five. For a narrative, we show the share of its sampled launches in the last 24 hours carrying each warning (once it has 30 or more), and tag it when that share's 95% range lies wholly above the share across all launches. These describe trading patterns, not people: no wallet address is ever shown, and no token is called a rug or a scam. They are not model inputs.</p>
 
 <h2>Market snapshot</h2>
 <p>Price, FDV (price times total supply), the top pool's 1-hour and 24-hour price change, 24-hour volume and the token image come from GeckoTerminal through the CoinGecko API, refreshed every few minutes for the tokens listed on this site. They are a display only: no forecast, outcome or score reads them. A change is left blank when the pool is younger than its window, and pool reserves are never shown, because dead bonding curves report reserves they do not hold.</p>
@@ -81,7 +81,7 @@
 
 <h2>Things we found and had to handle</h2>
 <ul>
-<li>Most tokens are over within minutes. Our first targets, graduating after 45 minutes and still trading at 24 hours, happened 0.5% and 0.25% of the time: too rare to test a model. The targets were changed, by memo, before any of the new outcomes were measured.</li>
+<li>Most tokens are over within minutes. Our first targets, graduating after 45 minutes and active at 24 hours, happened 0.5% and 0.25% of the time: too rare to test a model. The targets were changed, by memo, before any of the new outcomes were measured.</li>
 <li>A token on a bonding curve cannot trade below the curve's starting price. At minute 15 the typical live token already sits near that floor, so "falls 90%" is nearly impossible from there. The headline price outcome is therefore "halves".</li>
 <li>The token-level trade feed mixes pools. For about one token in six the last trade before minute 15 came from another pool at a very different price. Price outcomes use candles of the launch and destination pools only. The model's own price inputs still come from the trade feed; that defect is disclosed and will be fixed in a later version.</li>
 <li>Reported reserves of dead bonding-curve pools do not mean real liquidity, so reserves are never used as a sign of life.</li>
@@ -102,7 +102,7 @@
 <li><a href="https://github.com/owaisahmad870/hatchcast/blob/main/prereg/labels_v1.md">labels_v1</a>: cohort, sample, the first two targets, pass bar, scoring rule.</li>
 <li><a href="https://github.com/owaisahmad870/hatchcast/blob/main/prereg/y4_v1.md">y4_v1</a>: a 72-hour pump-and-dump measure.</li>
 <li><a href="https://github.com/owaisahmad870/hatchcast/blob/main/prereg/labels_v1_1.md">labels_v1_1</a>: the two-hour and six-hour targets, a harder baseline, the wind-down.</li>
-<li><a href="https://github.com/owaisahmad870/hatchcast/blob/main/prereg/labels_v1_2.md">labels_v1_2</a>: forecast only tokens still trading at minute 15; 12% sample.</li>
+<li><a href="https://github.com/owaisahmad870/hatchcast/blob/main/prereg/labels_v1_2.md">labels_v1_2</a>: forecast only tokens active at minute 15; 12% sample.</li>
 <li><a href="https://github.com/owaisahmad870/hatchcast/blob/main/prereg/model_protocol_v1.md">model_protocol_v1</a>: how the model is chosen and frozen.</li>
 <li><a href="https://github.com/owaisahmad870/hatchcast/blob/main/prereg/labels_v1_3.md">labels_v1_3</a>: the price outcomes.</li>
 </ul>
