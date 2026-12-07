@@ -38,6 +38,8 @@ def page(name, title, body, current):
 <meta name="theme-color" content="#0a0c0f">
 <script>try{{var d=document.documentElement;if(localStorage.getItem("rail")==="1")d.classList.add("rail");if(localStorage.getItem("theme")==="light")d.dataset.theme="light"}}catch(e){{}}</script>
 {FONTS}<link rel="stylesheet" href="style.css">
+<script>window.va = window.va || function () {{ (window.vaq = window.vaq || []).push(arguments); }};</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body data-page="{name}">
 <a class="skip" href="#main">Skip to content</a>
