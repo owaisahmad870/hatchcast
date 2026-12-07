@@ -33,7 +33,7 @@ setInterval(async () => {
   try {
     const d = await (await fetch(DATA + "scorecard.json?v=" + Date.now())).json();
     if (Date.parse(d.updated) > STATE.updated) { const y = scrollY; await pages[page](); scrollTo(0, y); }
-    await liveMarket(); liveNet();
+    await liveMarket(); liveNet(); liveTop();
   } catch (e) { /* keep showing what we have */ }
 }, 60000);
 const pct = (x, d) => x == null ? "–" : (100 * x).toFixed(d ?? (x < 0.1 ? 1 : 0)) + "%";
@@ -105,7 +105,15 @@ async function liveNet() {
       NV[m] = { net: buy - sell, buy, sell, n: hour.length, partial: rows.length >= 300 && oldest > t - 3600, at: t };
       paintNet(); await new Promise((r) => setTimeout(r, 6000));
     }
-    paintNet();
+    paintNet();                                      // (holder data has its own loader, liveTop)
+  } finally { NV_BUSY = false; }
+}
+// Top-10 holder share: its own loader (1 lookup a minute), independent of net volume so neither blocks the other
+let TH_BUSY = false;
+async function liveTop() {
+  if (TH_BUSY) return; TH_BUSY = true;
+  try {
+    const now = Date.now() / 1000; paintTop();
     const tt = [...new Set([...document.querySelectorAll("[data-th]")].map((e) => e.dataset.th))].slice(0, 8).filter((m) => !TH[m] || now - TH[m].at > 600);
     let hcalls = 0;
     for (const m of tt) {
@@ -114,10 +122,9 @@ async function liveNet() {
         if (!r.ok) break; d = await r.json(); } catch (e) { break; }
       const h = ((d.data || {}).attributes || {}).holders || {}, t10 = h.distribution_percentage && h.distribution_percentage.top_10;
       TH[m] = { top10: t10 == null ? null : Number(t10), count: h.count, upd: h.last_updated, at: Date.now() / 1000 };
-      paintTop(); await new Promise((r) => setTimeout(r, 6000));
+      paintTop();
     }
-    paintTop();
-  } finally { NV_BUSY = false; }
+  } finally { TH_BUSY = false; }
 }
 async function liveMarket() {
   if (Date.now() - MK_LIVE_AT < 60000) return; MK_LIVE_AT = Date.now();
@@ -958,4 +965,4 @@ const pages = {
   async method() { const card = await get("scorecard.json").catch(() => ({ models: {} })); shell("method", false, card.updated, card); },
 };
 const page = document.body.dataset.page;
-pages[page]().then(async () => { await liveMarket(); liveNet(); }).catch((e) => { $("#main").innerHTML = `<h1 class="long">The numbers did not load.</h1><p class="lede">They are published every few minutes. Try again shortly.</p><p class="muted small">${esc(e.message)}</p>`; });
+pages[page]().then(async () => { await liveMarket(); liveNet(); liveTop(); }).catch((e) => { $("#main").innerHTML = `<h1 class="long">The numbers did not load.</h1><p class="lede">They are published every few minutes. Try again shortly.</p><p class="muted small">${esc(e.message)}</p>`; });
