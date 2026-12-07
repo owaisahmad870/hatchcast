@@ -5,12 +5,12 @@
  "facts": {
   "alive_at_minute_15": {
    "ci95": [
-    0.14045,
-    0.14825
+    0.14042,
+    0.14822
    ],
    "k": 4499,
-   "n": 31177,
-   "rate": 0.14431
+   "n": 31184,
+   "rate": 0.14427
   },
   "by_launchpad": [
    {
@@ -25,14 +25,14 @@
     },
     "alive_at_minute_15": {
      "ci95": [
-      0.12325,
-      0.13091
+      0.12322,
+      0.13088
      ],
      "k": 3692,
-     "n": 29064,
-     "rate": 0.12703
+     "n": 29071,
+     "rate": 0.127
     },
-    "launches_24h": 37516,
+    "launches_24h": 37491,
     "launchpad": "pump-fun",
     "r1_among_live": {
      "ci95": [
@@ -61,7 +61,7 @@
      "n": 3570,
      "rate": 0.02409
     },
-    "sample_tokens": 29064
+    "sample_tokens": 29071
    },
    {
     "alive_2h_among_live": {
@@ -82,7 +82,7 @@
      "n": 1012,
      "rate": 0.62945
     },
-    "launches_24h": 1724,
+    "launches_24h": 1718,
     "launchpad": "meteora-dbc",
     "r1_among_live": {
      "ci95": [
@@ -182,7 +182,7 @@
      "n": 533,
      "rate": 0.16135
     },
-    "launches_24h": 168,
+    "launches_24h": 167,
     "launchpad": "stonkfun",
     "r1_among_live": {
      "ci95": [
@@ -408,7 +408,7 @@
     "busy_funder": 104,
     "busy_wallet": 845,
     "found": 299,
-    "none": 3250
+    "none": 3251
    },
    "stability": {
     "f1_launch_heavy": {
@@ -1104,7 +1104,7 @@
     }
    }
   },
-  "launches_24h": 39814,
+  "launches_24h": 39782,
   "launches_per_hour": {
    "counts": [
     980,
@@ -1212,18 +1212,18 @@
    },
    "y6": {
     "ci95": [
-     0.02094,
-     0.03027
+     0.02093,
+     0.03026
     ],
     "k": 110,
-    "n": 4367,
-    "rate": 0.02519
+    "n": 4369,
+    "rate": 0.02518
    }
   },
   "pairing": {
    "by_pairing": {
     "SOL": {
-     "launches": 278333,
+     "launches": 278360,
      "share": 0.8898
     },
     "USDC": {
@@ -1231,25 +1231,25 @@
      "share": 0.0107
     },
     "token": {
-     "launches": 31126,
+     "launches": 31130,
      "share": 0.0995
     }
    },
    "examples_token_paired": [
-    "7oUcEhuMh2k1g8tiu9PHSqAHg16Qd5ifchURqXx82XLc",
-    "F3ivgC3Srn72k9XWfVxEQt1WJYpS6TeKmm9ZeUrjpump",
-    "GU636ocbH7ZJE1Nhf7xzzkt3NiGjDc7PbEyTNbdAHjxR",
-    "FUjTH7EPdbfLFSiBcdP1dt6S1YykYxtEdLbKzi6Apump",
-    "9SdDBgb3dHqhc2u8FZZ5LLq5UYJYuHai7LFLYr1pump"
+    "3GUhC1HhmLzQgfCrXZxEAzfPs9P8RuLPMuscs5Au82fw",
+    "eCBVwXabBYeEXe2ytjFXfzzN2odfUd8f2nPWSiJpump",
+    "AkE28rXDUZcLFdmuzmn7mL8UTbJy7Ziat8P3uRRFpump",
+    "9LGqrcgm6v1JW3TiUr1GqmSPCbcfnJxhiHdMChKRpump",
+    "7oUcEhuMh2k1g8tiu9PHSqAHg16Qd5ifchURqXx82XLc"
    ],
    "graduated_24h_among_live_at_15min": {
     "SOL": {
      "ci95": [
-      0.0898,
-      0.11301
+      0.08976,
+      0.11296
      ],
      "k": 261,
-     "n": 2589,
+     "n": 2590,
      "rate": 0.1008
     },
     "USDC": {
@@ -1271,11 +1271,11 @@
      "rate": 0.0286
     }
    },
-   "launches": 312820,
+   "launches": 312851,
    "since_utc": 1795926788
   },
   "sample_percent": 12,
-  "sample_tokens": 31177
+  "sample_tokens": 31184
  },
  "label_usd": 1000.0,
  "live_tokens_since_first_batch": 266,
@@ -2032,22 +2032,22 @@
     },
     "y6": {
      "all": {
-      "base_rate": 0.029850746268656716,
-      "n": 134,
+      "base_rate": 0.029411764705882353,
+      "n": 136,
       "note": "too few positives to evaluate",
       "positives": 4
      },
-     "awaiting_outcome": 132,
+     "awaiting_outcome": 130,
      "degraded": false,
      "last_24h": {
-      "base_rate": 0.029850746268656716,
-      "n": 134,
+      "base_rate": 0.029411764705882353,
+      "n": 136,
       "note": "too few positives to evaluate",
       "positives": 4
      },
      "last_7d": {
-      "base_rate": 0.029850746268656716,
-      "n": 134,
+      "base_rate": 0.029411764705882353,
+      "n": 136,
       "note": "too few positives to evaluate",
       "positives": 4
      },
@@ -2056,11 +2056,11 @@
       {
        "ci95": [
         0.0,
-        0.03887
+        0.0381
        ],
        "from": 0,
-       "mean_forecast": 0.00529,
-       "n": 95,
+       "mean_forecast": 0.00543,
+       "n": 97,
        "observed": 0.0,
        "to": 0.02
       },
@@ -2120,7 +2120,7 @@
        "to": 1.0
       }
      ],
-     "scored": 134
+     "scored": 136
     }
    }
   }
@@ -2146,5 +2146,5 @@
   }
  },
  "typical_minutes_between_updates": 3.0,
- "updated": "2026-12-07T11:49:53Z"
+ "updated": "2026-12-07T11:52:37Z"
 }
