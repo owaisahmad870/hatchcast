@@ -5,11 +5,11 @@
  "facts": {
   "alive_at_minute_15": {
    "ci95": [
-    0.14083,
+    0.14084,
     0.14869
    ],
-   "k": 4457,
-   "n": 30798,
+   "k": 4458,
+   "n": 30804,
    "rate": 0.14472
   },
   "by_launchpad": [
@@ -25,14 +25,14 @@
     },
     "alive_at_minute_15": {
      "ci95": [
-      0.12366,
-      0.13137
+      0.12367,
+      0.13138
      ],
-     "k": 3658,
-     "n": 28698,
+     "k": 3659,
+     "n": 28704,
      "rate": 0.12747
     },
-    "launches_24h": 36647,
+    "launches_24h": 36644,
     "launchpad": "pump-fun",
     "r1_among_live": {
      "ci95": [
@@ -61,7 +61,7 @@
      "n": 3530,
      "rate": 0.02436
     },
-    "sample_tokens": 28698
+    "sample_tokens": 28704
    },
    {
     "alive_2h_among_live": {
@@ -232,7 +232,7 @@
      "n": 84,
      "rate": 0.35714
     },
-    "launches_24h": 131,
+    "launches_24h": 130,
     "launchpad": "bags-fm",
     "r1_among_live": {
      "ci95": [
@@ -403,12 +403,12 @@
    }
   ],
   "creator_flags": {
-   "funder_found_share": 0.0644,
+   "funder_found_share": 0.0646,
    "funder_status_live": {
     "busy_funder": 102,
     "busy_wallet": 838,
-    "found": 287,
-    "none": 3227
+    "found": 288,
+    "none": 3229
    },
    "stability": {
     "f1_launch_heavy": {
@@ -1104,7 +1104,7 @@
     }
    }
   },
-  "launches_24h": 38920,
+  "launches_24h": 38916,
   "launches_per_hour": {
    "counts": [
     894,
@@ -1223,7 +1223,7 @@
   "pairing": {
    "by_pairing": {
     "SOL": {
-     "launches": 275542,
+     "launches": 275583,
      "share": 0.8897
     },
     "USDC": {
@@ -1231,16 +1231,16 @@
      "share": 0.0107
     },
     "token": {
-     "launches": 30868,
+     "launches": 30872,
      "share": 0.0997
     }
    },
    "examples_token_paired": [
-    "HcZYCz1EA4h1jTy5FFD4hCjrXjfkKKHjMc3GsUinpump",
-    "B11jFCSf6HxEgHdVoWVkrfSTR4SDiSBDKkRDU5PW7ohB",
-    "HTCnyu5QSDAQPhr7J41SNx8ojBThp5MUNQcsf84UGU2P",
-    "6Jcjz4iJcxJH7n4CxTeLke17GcrYrVuLn79TPU73hfev",
-    "FAe8AKTQ8sRJs8Bj4ycwJ82E5tzRAcG4NYKfPcFu29an"
+    "E3hKaqbVhTG1fYA72XL6DgUtUwB7hY6rv5Dqfr82pump",
+    "7MtV4NqFyzGoybF1GpZaqsRuir8qprw6dwZBfAEEpump",
+    "Byz223LfYVjTCHtL3ja3uCUPVHU42BGEzTU5SHpGpump",
+    "6z9gAYpjvAurQ3QeLT4KG258sffjwuHHC6rFb8kyh3WD",
+    "HcZYCz1EA4h1jTy5FFD4hCjrXjfkKKHjMc3GsUinpump"
    ],
    "graduated_24h_among_live_at_15min": {
     "SOL": {
@@ -1271,27 +1271,27 @@
      "rate": 0.0288
     }
    },
-   "launches": 309719,
+   "launches": 309764,
    "since_utc": 1795926788
   },
   "sample_percent": 12,
-  "sample_tokens": 30798
+  "sample_tokens": 30804
  },
  "label_usd": 1000.0,
- "live_tokens_since_first_batch": 224,
+ "live_tokens_since_first_batch": 225,
  "live_tokens_without_counted_forecast": 0,
  "models": {
   "dfbe03d8": {
-   "batches": 118,
-   "counted": 224,
+   "batches": 119,
+   "counted": 225,
    "excluded_memo_after_deadline": 0,
    "first_batch_utc": 1796607459,
-   "forecasts": 224,
+   "forecasts": 225,
    "label_usd": 1000.0,
    "memo_lag_seconds_after_T": {
     "max": 1577.0,
-    "p50": 244.5,
-    "p90": 333.70000000000005
+    "p50": 244.0,
+    "p90": 333.6
    },
    "memo_pending": 0,
    "name": "v2",
@@ -1362,7 +1362,7 @@
       "roc_auc_b1r": 0.8741935483870968,
       "top_decile_lift": 6.3
      },
-     "awaiting_outcome": 152,
+     "awaiting_outcome": 153,
      "degraded": false,
      "last_24h": {
       "base_rate": 0.1388888888888889,
@@ -1562,7 +1562,7 @@
       "note": "too few positives to evaluate",
       "positives": 4
      },
-     "awaiting_outcome": 152,
+     "awaiting_outcome": 153,
      "degraded": false,
      "last_24h": {
       "base_rate": 0.05555555555555555,
@@ -1686,7 +1686,7 @@
       "roc_auc_b1r": 0.8578947368421053,
       "top_decile_lift": 3.8105263157894735
      },
-     "awaiting_outcome": 43,
+     "awaiting_outcome": 44,
      "degraded": true,
      "last_24h": {
       "base_rate": 0.055248618784530384,
@@ -1864,7 +1864,7 @@
       "note": "too few positives to evaluate",
       "positives": 2
      },
-     "awaiting_outcome": 150,
+     "awaiting_outcome": 151,
      "degraded": false,
      "last_24h": {
       "base_rate": 0.02702702702702703,
@@ -1958,7 +1958,7 @@
     0.00039,
     0.00257
    ],
-   "n": 4004,
+   "n": 4005,
    "rate": 0.001,
    "survived": 4
   },
@@ -1973,5 +1973,5 @@
   }
  },
  "typical_minutes_between_updates": 2.7,
- "updated": "2026-12-07T09:54:38Z"
+ "updated": "2026-12-07T09:57:14Z"
 }
