@@ -1,6 +1,6 @@
 # Pre-registration: one re-decision on 13 December, model v3 or v2 stays
 
-Frozen once its SHA-256 is posted in a Solana mainnet memo (see `prereg/memos.md`). Written 7 Dec 2026, about 02:10 UTC,
+Frozen once its SHA-256 is posted in a Solana mainnet memo (see `prereg/memos.md`). Written 7 Dec 2026, between 01:40 and 01:50 UTC,
 before any outcome after v2's freeze was looked at. It adds to the earlier files and changes nothing in them.
 Rule: "still trading" at $1,000 (`labels_v1_4.md`). v2 (`model_v2.md`) stays live unless this decision replaces it.
 
