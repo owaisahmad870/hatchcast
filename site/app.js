@@ -352,12 +352,13 @@ const isSampleUnused = (card) => { const m = (card.models || {})[card.active_mod
 // r: {name (safe HTML), sub, v, text, small, lo, hi (confidence range), tick (reference mark), tip, dim}; max = scale end.
 const w = (x) => Math.max(0, Math.min(100, 100 * x)).toFixed(2);
 function barlist(rows, max, plain) {
-  return `<div class="rows">` + rows.map((r) => `<div class="name">${r.name}${r.sub ? `<small>${r.sub}</small>` : ""}</div>
+  const x4 = rows.some((r) => r.extra != null);       // optional 4th column (e.g. launches since a word was first seen)
+  return `<div class="rows${x4 ? " x4" : ""}">` + rows.map((r) => `<div class="name">${r.name}${r.sub ? `<small>${r.sub}</small>` : ""}</div>
     <div class="track${plain ? " plain" : ""}" role="img" aria-label="${esc(r.tip || "")}" title="${esc(r.tip || "")}">
       <div class="fill${r.dim ? " dim" : ""}" style="width:${w((r.v || 0) / max)}%"></div>
       ${r.lo != null ? `<div class="ci" style="left:${w(r.lo / max)}%;width:${w((r.hi - r.lo) / max)}%"></div>` : ""}
       ${r.tick != null ? `<div class="tick" style="left:calc(${w(r.tick / max)}% - 1px)"></div>` : ""}</div>
-    <div class="fig">${r.text}${r.small ? `<small>${r.small}</small>` : ""}</div>`).join("") + `</div>`;
+    <div class="fig">${r.text}${r.small ? `<small>${r.small}</small>` : ""}</div>${x4 ? `<div class="fig">${r.extra ?? ""}</div>` : ""}`).join("") + `</div>`;
 }
 const niceMax = (v) => { const steps = [0.05, 0.1, 0.2, 0.25, 0.5, 1]; return steps.find((s) => s >= v) || 1; };
 const rateRow = (name, r, sub) => ({ name, sub, v: r.rate || 0, lo: r.ci95 && r.ci95[0], hi: r.ci95 && r.ci95[1], text: pct(r.rate, 1), small: `${int(r.k)} of ${int(r.n)}`,
@@ -724,7 +725,8 @@ const pages = {
     const [card, t] = await Promise.all([get("scorecard.json"), get("themes.json")]);
     shell("themes", false, t.updated, card);
     setThemes(t);
-    const surge = (list) => barlist(list.map((x) => ({ name: `<a href="search.html?q=${encodeURIComponent(x.theme)}" title="See every sampled launch with this word"><strong>${esc(x.theme)}</strong></a> <span class="tag state-${esc(x.state)}">${esc(x.state)}</span>`, sub: `<span class="small muted" title="Earliest launch with this word in the last 4 days of launch data">${x.first_seen_utc ? (Date.now() / 1000 - x.first_seen_utc > 95 * 3600 ? "first seen over 4 days ago" : "first seen " + ago(x.first_seen_utc)) : ""}</span>${x.first_seen_utc ? " · " : ""}` + esc(x.examples.slice(0, 5).join(", ")) + (themeWarn(x).length ? `<br>${themeTagsWarn(x)}` : ""),
+    const surge = (list, total) => barlist(list.map((x) => ({ name: `<a href="search.html?q=${encodeURIComponent(x.theme)}" title="See every sampled launch with this word"><strong>${esc(x.theme)}</strong></a> <span class="tag state-${esc(x.state)}">${esc(x.state)}</span>`, sub: `<span class="small muted" title="Earliest launch with this word in the last 4 days of launch data">${x.first_seen_utc ? (Date.now() / 1000 - x.first_seen_utc > 95 * 3600 ? "first seen over 4 days ago" : "first seen " + ago(x.first_seen_utc)) : ""}</span>${x.first_seen_utc ? " · " : ""}` + esc(x.examples.slice(0, 5).join(", ")) + (themeWarn(x).length ? `<br>${themeTagsWarn(x)}` : ""),
+      extra: total ? `${int(x.launches_24h + x.launches_prior_72h)}<small>${x.first_seen_utc && Date.now() / 1000 - x.first_seen_utc > 95 * 3600 ? "last 4 days" : "since first seen"}</small>` : undefined,
       v: x.launches_24h, tick: x.launches_prior_72h / 3, text: int(x.launches_24h), small: x.launches_prior_72h ? `usually ${int(x.launches_prior_72h / 3)} a day` : "new word",
       tip: `${int(x.launches_24h)} launches in 24 h; ${int(x.launches_prior_72h / 3)} a day over the 3 days before; ${int(x.launches_1h)} in the last hour` })), Math.max(...list.map((x) => x.launches_24h), 1), true);
     const tp = t.surging.concat(t.biggest).filter((x, i, arr) => x.alive_2h.of_live_labelled >= 20 && arr.findIndex((y) => y.theme === x.theme) === i).slice(0, 12);
@@ -754,7 +756,7 @@ const pages = {
       $("#tfilters").innerHTML = segBtns([["", `All ${int(keep.length)}`], ...STATES.map(([k, l]) => [k, `${l} ${int(n(k))}`])], tv.state, "tstate")
         + segBtns([["0", "Any size"], ["100", "100+"], ["500", "500+"]], String(tv.min), "tmin");
       const groups = STATES.filter(([k]) => !tv.state || tv.state === k).map(([k, l]) => [k, l, keep.filter((x) => x.state === k).sort((a, b) => b.launches_24h - a.launches_24h)]).filter(([, , g]) => g.length);
-      $("#surge").innerHTML = groups.length ? `<div class="surge-scroll">${groups.map(([k, l, g]) => `<h3 class="bucket"><span class="tag state-${k}">${l}</span> ${int(g.length)} words</h3>${surge(g)}`).join("")}</div>` + legend(["k-tick", "its usual day"])
+      $("#surge").innerHTML = groups.length ? `<div class="surge-scroll">${groups.map(([k, l, g]) => `<h3 class="bucket"><span class="tag state-${k}">${l}</span> ${int(g.length)} words<span class="cols"><span>24 h</span><span>Since first seen</span></span></h3>${surge(g, true)}`).join("")}</div>` + legend(["k-tick", "its usual day"])
         : `<p class="empty">No surging narrative matches.</p>`;
       $("#tfilters").querySelectorAll("[data-tstate]").forEach((b) => b.onclick = () => { tv.state = b.dataset.tstate; tdraw(); });
       $("#tfilters").querySelectorAll("[data-tmin]").forEach((b) => b.onclick = () => { tv.min = +b.dataset.tmin; tdraw(); }); };

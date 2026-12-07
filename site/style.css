@@ -428,3 +428,7 @@ html:not([data-theme="light"]) .theme-btn svg { fill: currentColor; }
 .surge-scroll { max-height: 640px; overflow-y: auto; padding-right: 4px; }
 .surge-scroll .bucket { position: sticky; top: 0; z-index: 1; background: var(--panel); margin: 0; padding: 10px 0 8px; display: flex; align-items: center; gap: 8px; }
 #tfilters { flex-wrap: wrap; gap: 6px; }
+.rows.x4 { grid-template-columns: minmax(110px, max-content) minmax(60px, 1fr) max-content 88px; }
+.surge-scroll .bucket .cols { margin-left: auto; display: flex; gap: 12px; font-size: var(--t-2xs); font-weight: 500; color: var(--muted); }
+.surge-scroll .bucket .cols span:last-child { width: 88px; text-align: right; }
+@media (max-width: 60rem) { .rows.x4 { grid-template-columns: minmax(90px, max-content) minmax(40px, 1fr) max-content 70px; } .surge-scroll .bucket .cols span:last-child { width: 70px; } }
