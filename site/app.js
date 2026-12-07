@@ -66,6 +66,8 @@ const mcell = (f) => { const m = MKT[f.mint];
 let MK_LIVE_AT = 0;
 // Net volume for the [data-nv] cells on screen: one free trade-feed call per token (its top pool's latest 300 trades),
 // at most 8 trade-feed calls a minute, spaced out: top 8 rows refresh each minute, others every 5. Busier tokens show "partial" (latest 300 trades).
+// GeckoTerminal's free API with an 8-second timeout: a hung request must not block the loaders behind it
+const gtFetch = (url, opt = {}) => fetch(url, { ...opt, signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
 const NV = {}; let NV_BUSY = false;
 // Top-10 holder share from GeckoTerminal's free token info (it reports holders.distribution_percentage.top_10 and when
 // it last updated them): top 8 rows refresh every 10 minutes, after net volume, within the same call budget.
@@ -94,7 +96,7 @@ async function liveNet() {
       if (mk.vol_h1 === 0 && now - (mk.at || 0) < 600) { NV[m] = { net: 0, buy: 0, sell: 0, n: 0, at: now }; continue; }   // no volume: net is $0
       if (!pool) { NV[m] = { none: true, at: now }; paintNet(); continue; }
       if (calls++ >= 5) break;                       // at most 5 trade-feed calls a minute (1 more goes to holder data)
-      let d; try { const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${encodeURIComponent(pool)}/trades`, { headers: { Accept: "application/json" } });
+      let d; try { const r = await gtFetch(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${encodeURIComponent(pool)}/trades`, { headers: { Accept: "application/json" } });
         if (!r.ok) break; d = await r.json(); } catch (e) { break; }          // rate limit or offline: try next minute
       const t = Date.now() / 1000, rows = (d.data || []).map((x) => x.attributes), hour = rows.filter((a) => !a.is_anomalous && Date.parse(a.block_timestamp) / 1000 >= t - 3600);
       const buy = hour.filter((a) => a.to_token_address === m).reduce((s, a) => s + (Number(a.volume_in_usd) || 0), 0);
@@ -108,7 +110,7 @@ async function liveNet() {
     let hcalls = 0;
     for (const m of tt) {
       if (hcalls++ >= 1) break;                      // at most 1 holder lookup a minute
-      let d; try { const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${encodeURIComponent(m)}/info`, { headers: { Accept: "application/json" } });
+      let d; try { const r = await gtFetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${encodeURIComponent(m)}/info`, { headers: { Accept: "application/json" } });
         if (!r.ok) break; d = await r.json(); } catch (e) { break; }
       const h = ((d.data || {}).attributes || {}).holders || {}, t10 = h.distribution_percentage && h.distribution_percentage.top_10;
       TH[m] = { top10: t10 == null ? null : Number(t10), count: h.count, upd: h.last_updated, at: Date.now() / 1000 };
@@ -121,7 +123,7 @@ async function liveMarket() {
   if (Date.now() - MK_LIVE_AT < 60000) return; MK_LIVE_AT = Date.now();
   const mints = [...new Set([...document.querySelectorAll("[data-mk],[data-nv]")].map((e) => e.dataset.mk || e.dataset.nv))].slice(0, 60), now = Date.now() / 1000;
   for (let i = 0; i < mints.length; i += 30) {
-    let d; try { const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/multi/${mints.slice(i, i + 30).join(",")}?include=top_pools`, { headers: { Accept: "application/json" } });
+    let d; try { const r = await gtFetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/multi/${mints.slice(i, i + 30).join(",")}?include=top_pools`, { headers: { Accept: "application/json" } });
       if (!r.ok) return; d = await r.json(); } catch (e) { return; }      // rate limit or offline: keep the server snapshot
     const pools = Object.fromEntries((d.included || []).filter((p) => p.type === "pool").map((p) => [p.id, p.attributes]));
     for (const t of d.data || []) { const a = t.attributes, top = (((t.relationships || {}).top_pools || {}).data || [])[0], p = top && pools[top.id];
@@ -200,7 +202,7 @@ async function patternCheck(mint, pools, nowS) {
   if (nowS - t0 > 86400 - 600) return { status: "old", t0 };             // the free feed keeps 24 h at most
   const raw = [];
   for (const p of pools.filter((p) => born(p) <= T)) {
-    let r; try { r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${encodeURIComponent(p.attributes.address)}/trades`, { headers: { Accept: "application/json" } }); } catch (e) { return { status: "error", t0 }; }
+    let r; try { r = await gtFetch(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${encodeURIComponent(p.attributes.address)}/trades`, { headers: { Accept: "application/json" } }); } catch (e) { return { status: "error", t0 }; }
     if (!r.ok) return { status: "error", t0 };
     const rows = (await r.json()).data || [];
     const oldest = rows.length ? Math.min(...rows.map((x) => Date.parse(x.attributes.block_timestamp) / 1000)) : Infinity;
@@ -849,7 +851,7 @@ const pages = {
       try { const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(mint)));
         bucket = Number(BigInt("0x" + [...h].map((b) => b.toString(16).padStart(2, "0")).join("")) % 100n); } catch (e) { /* older browser: skip the reason */ }
       let d = null;
-      try { const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${encodeURIComponent(mint)}?include=top_pools`, { headers: { Accept: "application/json" } });
+      try { const r = await gtFetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${encodeURIComponent(mint)}?include=top_pools`, { headers: { Accept: "application/json" } });
         if (r.ok) d = await r.json(); } catch (e) { /* network or rate limit: say so below */ }
       const b = box(); if (!b) return;
       const a = d && d.data && d.data.attributes, pools = ((d && d.included) || []).filter((p) => p.type === "pool");
