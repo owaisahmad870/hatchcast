@@ -31,7 +31,7 @@ setInterval(async () => {
   try {
     const d = await (await fetch(DATA + "scorecard.json?v=" + Date.now())).json();
     if (Date.parse(d.updated) > STATE.updated) { const y = scrollY; await pages[page](); scrollTo(0, y); }
-    liveMarket();
+    await liveMarket(); liveNet();
   } catch (e) { /* keep showing what we have */ }
 }, 60000);
 const pct = (x, d) => x == null ? "–" : (100 * x).toFixed(d ?? (x < 0.1 ? 1 : 0)) + "%";
@@ -62,9 +62,42 @@ const mcell = (f) => { const m = MKT[f.mint];
 // tokens, once a minute), so the server's market.json only needs a slow refresh: it saves our CoinGecko budget.
 // Same rules as lt/market.py: the top pool's 1 h change is withheld until that pool is an hour old.
 let MK_LIVE_AT = 0;
+// Net volume for the [data-nv] cells on screen: one free trade-feed call per token (its top pool's latest 300 trades),
+// at most 8 tokens a minute, spaced out, each value kept 3 minutes. Busier tokens show "partial" (latest 300 trades).
+const NV = {}; let NV_BUSY = false;
+const fmtNet = (x) => { if (x == null) return "–"; const r = Math.abs(x) < 0.5 ? 0 : x; return (r > 0 ? "+" : r < 0 ? "−" : "") + usd(Math.abs(r)); };
+function paintNet() {
+  document.querySelectorAll("[data-nv]").forEach((e) => { const v = NV[e.dataset.nv]; if (!v) return;
+    e.className = "nv " + (v.net >= 0.5 ? "up" : v.net <= -0.5 ? "down" : "muted");
+    e.textContent = v.none ? "–" : fmtNet(v.net) + (v.partial ? "*" : "");
+    e.title = v.none ? "No pool price data from GeckoTerminal" : `Net volume, last hour: ${fmtNet(v.net)} (buys ${usd(v.buy)}, sells ${usd(v.sell)}, ${v.n} trades)${v.partial ? ". Partial: covers the latest 300 trades only" : ""}. Live from GeckoTerminal.`; }); }
+async function liveNet() {
+  if (NV_BUSY) return; NV_BUSY = true;
+  try {
+    const now = Date.now() / 1000, todo = [...new Set([...document.querySelectorAll("[data-nv]")].map((e) => e.dataset.nv))]
+      .filter((m) => !NV[m] || now - NV[m].at > 180);
+    let calls = 0;
+    paintNet();
+    for (const m of todo) {
+      const mk = MKT[m] || {}, pool = mk.pool;
+      if (mk.vol_h1 === 0 && now - (mk.at || 0) < 600) { NV[m] = { net: 0, buy: 0, sell: 0, n: 0, at: now }; continue; }   // no volume: net is $0
+      if (!pool) { NV[m] = { none: true, at: now }; paintNet(); continue; }
+      if (calls++ >= 8) break;                       // at most 8 trade-feed calls per minute
+      let d; try { const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${encodeURIComponent(pool)}/trades`, { headers: { Accept: "application/json" } });
+        if (!r.ok) break; d = await r.json(); } catch (e) { break; }          // rate limit or offline: try next minute
+      const t = Date.now() / 1000, rows = (d.data || []).map((x) => x.attributes), hour = rows.filter((a) => !a.is_anomalous && Date.parse(a.block_timestamp) / 1000 >= t - 3600);
+      const buy = hour.filter((a) => a.to_token_address === m).reduce((s, a) => s + (Number(a.volume_in_usd) || 0), 0);
+      const sell = hour.filter((a) => a.from_token_address === m).reduce((s, a) => s + (Number(a.volume_in_usd) || 0), 0);
+      const oldest = rows.length ? Math.min(...rows.map((a) => Date.parse(a.block_timestamp) / 1000)) : t;
+      NV[m] = { net: buy - sell, buy, sell, n: hour.length, partial: rows.length >= 300 && oldest > t - 3600, at: t };
+      paintNet(); await new Promise((r) => setTimeout(r, 6000));
+    }
+    paintNet();
+  } finally { NV_BUSY = false; }
+}
 async function liveMarket() {
   if (Date.now() - MK_LIVE_AT < 60000) return; MK_LIVE_AT = Date.now();
-  const mints = [...new Set([...document.querySelectorAll("[data-mk]")].map((e) => e.dataset.mk))].slice(0, 60), now = Date.now() / 1000;
+  const mints = [...new Set([...document.querySelectorAll("[data-mk],[data-nv]")].map((e) => e.dataset.mk || e.dataset.nv))].slice(0, 60), now = Date.now() / 1000;
   for (let i = 0; i < mints.length; i += 30) {
     let d; try { const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/multi/${mints.slice(i, i + 30).join(",")}?include=top_pools`, { headers: { Accept: "application/json" } });
       if (!r.ok) return; d = await r.json(); } catch (e) { return; }      // rate limit or offline: keep the server snapshot
@@ -72,7 +105,8 @@ async function liveMarket() {
     for (const t of d.data || []) { const a = t.attributes, top = (((t.relationships || {}).top_pools || {}).data || [])[0], p = top && pools[top.id];
       const age = p && p.pool_created_at ? now - Date.parse(p.pool_created_at) / 1000 : null, ch = (p && p.price_change_percentage) || {};
       const num = (x) => x == null || x === "" ? null : Number(x), old = MKT[a.address] || {};
-      MKT[a.address] = { ...old, price: num(a.price_usd), fdv: num(a.fdv_usd), chg_h1: age != null && age >= 3600 ? num(ch.h1) : null, img: old.img || a.image_url, at: now }; }
+      MKT[a.address] = { ...old, price: num(a.price_usd), fdv: num(a.fdv_usd), chg_h1: age != null && age >= 3600 ? num(ch.h1) : null, img: old.img || a.image_url,
+        vol_h1: p && p.volume_usd ? num(p.volume_usd.h1) : old.vol_h1, pool: (p && p.address) || old.pool, at: now }; }
   }
   document.querySelectorAll("[data-mk]").forEach((e) => { const m = MKT[e.dataset.mk]; if (m && m.at >= now - 5) { e.innerHTML = mkIn(m); e.title = "FDV (price × supply) and 1-hour price change of the top pool, live from GeckoTerminal"; } });
 }
@@ -194,25 +228,28 @@ const tokCell = (f) => `<div class="tok">${avatar(f)}<div class="nm"><div><a hre
   <div class="sub" title="${pad(f.dex)}">${padIcon(f.dex)}<span class="hide-s">${pad(f.dex)} ·</span> ${ago(f.t0)} ${warnTag(f)}</div></div></div>`;
 const odds = (p, typical) => `<div class="odds"><div class="track" role="img" aria-label="chance ${pct(p)}, typical ${pct(typical)}" title="our forecast ${pct(p)}; typical for this launchpad ${pct(typical)}"><div class="fill" style="width:${w(p || 0)}%"></div>${typical != null ? `<div class="tick" style="left:calc(${w(typical)}% - 1px)"></div>` : ""}</div><strong${typical && p / typical >= 3 ? ' class="hi"' : ""}>${pct(p)}</strong></div>`;
 const mult = (p, b) => { if (!b || p == null) return `<span class="mult">–</span>`; const m = p / b; return `<span class="mult${m >= 3 ? " hi" : ""}" title="our forecast divided by the launchpad's typical rate">${m >= 10 ? Math.round(m) : m.toFixed(1)}×</span>`; };
-// Status of the 2-hour call: open (outcome pending) with the time left, or what happened.
+// Live net volume (buy $ minus sell $, last hour) from GeckoTerminal's free trade feed, filled in by liveNet().
+// The dot keeps the graded 2-hour result visible: green = still trading at 2 h, red = gone (the frozen rule).
+const nv = (mint) => `<span class="nv" data-nv="${esc(mint)}" title="Net volume, last hour: buys minus sells in USD, live from GeckoTerminal">…</span>`;
+const graded = (y, mint, what = "2 h") => `<span class="dot ${y ? "hit" : "miss"}" title="Graded at ${what}: ${y ? "still trading (5+ wallets and $500 of volume in the hour before)" : "gone"}"></span>${nv(mint)}`;
+// Status of the 2-hour call: open (outcome pending) with the time left, or the live net volume once graded.
 const state = (f) => { const y = (f.outcome || {}).y5;
-  if (y === 1) return `<span class="tag hit">Still trading</span>`;
-  if (y === 0) return `<span class="tag miss">Gone</span>`;
+  if (y === 1 || y === 0) return graded(y, f.mint);
   const left = Math.round((f.t0 + 7200 - Date.now() / 1000) / 60);
   return left > 0 ? `<span class="tag open" title="Open call: graded at the 2-hour mark">${left < 60 ? left + "m" : Math.floor(left / 60) + "h " + (left % 60) + "m"} left</span>` : `<span class="tag open" title="Past the 2-hour mark; the outcome is being measured">Grading</span>`; };
 const callRank = (f) => { const y = (f.outcome || {}).y5; return y === 1 ? 1e9 : y === 0 ? -1e9 : f.t0 + 7200 - Date.now() / 1000; };
 // The forecast table used on Radar and Launches. cols: rank, mult, six, links.
 function tokenTable(fs, o = {}) {
   if (!fs.length) return `<p class="empty">${o.empty || "No forecasts match."}</p>`;
-  return `<div class="scroll"><table class="tt"><thead><tr>${o.rank ? `<th class="rank">#</th>` : ""}<th>Token</th><th class="r"><span class="hide-s">Chance still trading at </span><span class="show-s">Chance at </span>2 h</th>${o.mult === false ? "" : `<th class="r hide-s" title="our chance divided by the launchpad's typical rate">× typical</th>`}<th class="r hide-s">FDV · 1 h</th>${fs.some((f) => f.p_r2 != null) ? `<th class="r hide-s" title="our chance the price at least doubles, and at least halves, within 2 hours of minute 15">Doubles · halves</th>` : ""}${o.six === false ? "" : `<th class="r hide-s">At 6 h${Y6_BASELINE ? " <span title=\"served by the simple recency baseline; not yet validated\">(baseline)</span>" : ""}</th>`}<th${o.rank ? ' class="hide-s"' : ""}>Call</th><th class="r nosort">Go to</th></tr></thead><tbody>
+  return `<div class="scroll"><table class="tt"><thead><tr>${o.rank ? `<th class="rank">#</th>` : ""}<th>Token</th><th class="r"><span class="hide-s">Chance still trading at </span><span class="show-s">Chance at </span>2 h</th>${o.mult === false ? "" : `<th class="r hide-s" title="our chance divided by the launchpad's typical rate">× typical</th>`}<th class="r hide-s">FDV · 1 h</th>${fs.some((f) => f.p_r2 != null) ? `<th class="r hide-s" title="our chance the price at least doubles, and at least halves, within 2 hours of minute 15">Doubles · halves</th>` : ""}${o.six === false ? "" : `<th class="r hide-s">At 6 h${Y6_BASELINE ? " <span title=\"served by the simple recency baseline; not yet validated\">(baseline)</span>" : ""}</th>`}<th${o.rank ? ' class="hide-s"' : ""} title="Buys minus sells in USD over the last hour, live. Dot: graded result at 2 h">Net volume · 1 h</th><th class="r nosort">Go to</th></tr></thead><tbody>
     ${fs.map((f, i) => `<tr>${o.rank ? `<td class="rank">${i + 1}</td>` : ""}<td>${tokCell(f)}</td><td class="r">${odds(f.p_y5, f.b0_y5)}<div class="show-s">${state(f)}</div></td>${o.mult === false ? "" : `<td class="r hide-s">${mult(f.p_y5, f.b0_y5)}</td>`}
       <td class="r hide-s">${mcell(f)}</td>${fs.some((x) => x.p_r2 != null) ? `<td class="r hide-s num">${pct(f.p_r2)} · ${pct(f.p_r1)}</td>` : ""}
       ${o.six === false ? "" : `<td class="r num hide-s">${pct(f.p_y6)}</td>`}<td${o.rank ? ' class="hide-s"' : ""} data-v="${callRank(f)}">${state(f)}${f.counted ? "" : ` <span class="tag" title="memo landed after the 45-minute deadline, so this call is not graded">not graded</span>`}</td><td>${acts(f)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 // Calls whose token was still trading at 6 hours (or 7 days): what we said at minute 15, and the market now.
-const survivorTable = (fs) => `<div class="scroll"><table class="tt"><thead><tr><th>Token</th><th class="r">We said (2 h)</th><th>6 h</th><th class="hide-s">7 d</th><th class="r hide-s">FDV · 1 h</th><th class="r nosort">Go to</th></tr></thead><tbody>
-  ${fs.map((f) => { const o = f.outcome || {}; return `<tr><td>${tokCell(f)}</td><td class="r num">${pct(f.p_y5)}</td><td><span class="tag hit">Still trading</span></td>
-    <td class="hide-s">${o.y3 == null ? `<span class="muted small">–</span>` : o.y3 ? `<span class="tag hit">Still trading</span>` : `<span class="tag miss">Gone</span>`}</td><td class="r hide-s">${mcell(f)}</td><td>${acts(f)}</td></tr>`; }).join("")}</tbody></table></div>`;
+const survivorTable = (fs) => `<div class="scroll"><table class="tt"><thead><tr><th>Token</th><th class="r">We said (2 h)</th><th title="Buys minus sells in USD over the last hour, live. Dot: graded result at 6 h">Net volume · 1 h</th><th class="hide-s">7 d</th><th class="r hide-s">FDV · 1 h</th><th class="r nosort">Go to</th></tr></thead><tbody>
+  ${fs.map((f) => { const o = f.outcome || {}; return `<tr><td>${tokCell(f)}</td><td class="r num">${pct(f.p_y5)}</td><td>${graded(1, f.mint, "6 h")}</td>
+    <td class="hide-s">${o.y3 == null ? `<span class="muted small">–</span>` : `<span class="dot ${o.y3 ? "hit" : "miss"}" title="Graded at 7 days: ${o.y3 ? "still trading" : "gone"}"></span>`}</td><td class="r hide-s">${mcell(f)}</td><td>${acts(f)}</td></tr>`; }).join("")}</tbody></table></div>`;
 // Click-to-sort: clicking any header of a table on the page sorts its rows by that column, highest first; clicking
 // again flips the order. A cell's data-v is its sort value; otherwise the first number in its text (K, M, B scaled),
 // otherwise its text. Blank cells ("–") always go last. The choice survives the page's live redraws.
@@ -424,7 +461,7 @@ function message(e) {
   } else if (e.kind === "outcome") {
     head = e.hit ? `${tok(e)} is still trading at 2 hours` : `${tok(e)} stopped trading before 2 hours`;
     body = `In the hour before the mark: ${int(e.wallets)} wallet${e.wallets === 1 ? "" : "s"}, $${int(e.usd)} of volume.`;
-    fig = `<span class="tag ${e.hit ? "hit" : "miss"}">${e.hit ? "Still trading" : "Gone"}</span><small>we said ${pct(e.p)}</small>`;
+    fig = `${graded(e.hit ? 1 : 0, e.mint)}<small>we said ${pct(e.p)}</small>`;
   } else if (e.kind === "theme") {
     left = `<span class="mark" aria-hidden="true">${MARK.theme}</span>`;
     head = `Narrative surging: <strong>${esc(e.theme)}</strong>`;
@@ -726,8 +763,8 @@ const pages = {
         text: v == null ? "–" : (v >= 0 ? "+" : "") + v.toFixed(2), small: c ? `range ${c[0].toFixed(2)} to ${c[1].toFixed(2)}` : esc(d.note || "too few to measure"),
         tip: "Brier skill against the launchpad's typical rate: 0 is no better, 1 is perfect" }; }), 0.5, true)
       + legend(CI, ["k-dim", "range includes zero"]) : `<p class="empty">The first day is still being graded.</p>`;
-    const mini = (fs, empty) => fs.length ? `<div class="scroll"><table class="tt"><thead><tr><th>Token</th><th class="r">We said (2 h)</th><th>At 2 h</th><th class="r nosort">Go to</th></tr></thead><tbody>
-      ${fs.map((f) => { const o = f.outcome || {}; return `<tr><td>${tokCell(f)}</td><td class="r num">${pct(f.p_y5)}</td><td>${o.y5 ? `<span class="tag hit">Still trading</span>` : `<span class="tag miss">Gone</span>`}</td>
+    const mini = (fs, empty) => fs.length ? `<div class="scroll"><table class="tt"><thead><tr><th>Token</th><th class="r">We said (2 h)</th><th title="Buys minus sells in USD over the last hour, live. Dot: graded result at 2 h">Net volume · 1 h</th><th class="r nosort">Go to</th></tr></thead><tbody>
+      ${fs.map((f) => { const o = f.outcome || {}; return `<tr><td>${tokCell(f)}</td><td class="r num">${pct(f.p_y5)}</td><td>${graded(o.y5 ? 1 : 0, f.mint)}</td>
         <td>${acts(f)}</td></tr>`; }).join("")}</tbody></table></div>` : `<p class="empty">${empty}</p>`;
     const W = t.warnings || {};
     const warn = Object.keys(FLAG).filter((k) => W[k]).map((k) => { const x = W[k];
@@ -858,7 +895,7 @@ const pages = {
           <div class="ex">${esc(t.examples.slice(0, 3).join(" · "))}</div>${themeWarn(t).length ? `<div class="ex">${themeTagsWarn(t)}</div>` : ""}</li>`).join("")}</ul>`
         : `<p class="empty">No tracked narrative matches "${esc(q)}". Narratives are words used in 15+ launches a day.</p>`;
       const order = coins.slice().sort((a, b) => (b.live - a.live) || ((b.p_y5 ?? -1) - (a.p_y5 ?? -1)) || (b.t0 - a.t0)).slice(0, 100);
-      const out = (c) => c.y5 === 1 ? `<span class="tag hit">Still trading</span>` : c.y5 === 0 ? `<span class="tag miss">Gone</span>` : c.live ? (c.t0 + 7200 > Date.now() / 1000 ? `<span class="tag open">Open</span>` : `<span class="tag open">Grading</span>`) : `<span class="tag">Quiet by 15 min</span>`;
+      const out = (c) => c.y5 === 1 || c.y5 === 0 ? graded(c.y5, c.mint) : c.live ? (c.t0 + 7200 > Date.now() / 1000 ? `<span class="tag open">Open</span>` : `<span class="tag open">Grading</span>`) : `<span class="tag">Quiet by 15 min</span>`;
       const table = order.length ? `<div class="scroll"><table class="tt"><thead><tr><th>Token</th><th class="r">Our chance at 2 h</th><th>Status</th><th class="r hide-s">FDV · 1 h</th><th class="r nosort">Go to</th></tr></thead><tbody>
         ${order.map((c) => `<tr><td>${tokCell(c)}</td><td class="r">${c.p_y5 != null ? `<strong>${pct(c.p_y5)}</strong>` : `<span class="muted small">${c.live ? "not sampled for a call" : "no call: quiet by 15 min"}</span>`}</td>
           <td>${out(c)}</td><td class="r hide-s">${mcell(c)}</td><td>${acts(c)}</td></tr>`).join("")}</tbody></table></div>${ADDR.test(q) ? `<div id="gtsnap" data-mint="${esc(q)}" data-sampled="1"><p class="empty">Loading its Call Check…</p></div>` : ""}`
@@ -879,4 +916,4 @@ const pages = {
   async method() { const card = await get("scorecard.json").catch(() => ({ models: {} })); shell("method", false, card.updated, card); },
 };
 const page = document.body.dataset.page;
-pages[page]().then(() => liveMarket()).catch((e) => { $("#main").innerHTML = `<h1 class="long">The numbers did not load.</h1><p class="lede">They are published every few minutes. Try again shortly.</p><p class="muted small">${esc(e.message)}</p>`; });
+pages[page]().then(async () => { await liveMarket(); liveNet(); }).catch((e) => { $("#main").innerHTML = `<h1 class="long">The numbers did not load.</h1><p class="lede">They are published every few minutes. Try again shortly.</p><p class="muted small">${esc(e.message)}</p>`; });
