@@ -754,7 +754,7 @@ const pages = {
     const tdraw = () => {
       const keep = t.surging.filter((x) => x.launches_24h >= tv.min), n = (k) => keep.filter((x) => x.state === k).length;
       $("#tfilters").innerHTML = segBtns([["", `All ${int(keep.length)}`], ...STATES.map(([k, l]) => [k, `${l} ${int(n(k))}`])], tv.state, "tstate")
-        + segBtns([["0", "Any size"], ["100", "100+"], ["500", "500+"]], String(tv.min), "tmin");
+        + segBtns([["0", "Any size"], ["100", "100+"], ["250", "250+"], ["500", "500+"]], String(tv.min), "tmin");
       const groups = STATES.filter(([k]) => !tv.state || tv.state === k).map(([k, l]) => [k, l, keep.filter((x) => x.state === k).sort((a, b) => b.launches_24h - a.launches_24h)]).filter(([, , g]) => g.length);
       $("#surge").innerHTML = groups.length ? `<div class="surge-scroll">${groups.map(([k, l, g]) => `<h3 class="bucket"><span class="tag state-${k}">${l}</span> ${int(g.length)} words<span class="cols"><span>Launched coins,<br>24 h</span><span>Launched coins,<br>since first seen</span></span></h3>${surge(g, true)}`).join("")}</div>` + legend(["k-tick", "its usual day"])
         : `<p class="empty">No surging narrative matches.</p>`;
