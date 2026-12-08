@@ -241,6 +241,19 @@ input::placeholder { color: var(--muted); }
 .msg:has(.stretch):hover { background: var(--hover); }
 .msg .stretch::after { content: ""; position: absolute; inset: 0; }
 .msg .acts, .msg .msg-warn [title], .msg-meta a { position: relative; z-index: 1; }   /* buttons and tooltips stay on top of the row link */
+/* table rows new since the reader last looked, and live cells that just changed */
+tr.fresh > td { background: rgba(242, 179, 61, .09); }
+tr.fresh > td:first-child { box-shadow: inset 3px 0 0 var(--yolk); }
+@media (prefers-reduced-motion: no-preference) { tr.fresh > td { animation: row-fresh 30s ease-out forwards; } tr.fresh > td:first-child { animation: row-fresh-edge 30s ease-out forwards; }
+  @keyframes row-fresh { 0%, 50% { background: rgba(242, 179, 61, .09); } 100% { background: transparent; } }
+  @keyframes row-fresh-edge { 0%, 50% { background: rgba(242, 179, 61, .09); box-shadow: inset 3px 0 0 var(--yolk); } 100% { background: transparent; box-shadow: inset 3px 0 0 transparent; } }
+  .bump { animation: bump 2.5s ease-out; border-radius: 4px; } @keyframes bump { 0% { background: rgba(242, 179, 61, .26); } 100% { background: transparent; } } }
+/* the item a link pointed at (?w=): lit, then settles */
+.rows > .target { background: rgba(242, 179, 61, .14); }
+.rows > .name.target { box-shadow: inset 3px 0 0 var(--yolk); }
+@media (prefers-reduced-motion: no-preference) { .rows > .target { animation: target 6s ease-out forwards; } .rows > .name.target { animation: target-edge 6s ease-out forwards; }
+  @keyframes target { 0%, 60% { background: rgba(242, 179, 61, .14); } 100% { background: transparent; } }
+  @keyframes target-edge { 0%, 60% { background: rgba(242, 179, 61, .14); box-shadow: inset 3px 0 0 var(--yolk); } 100% { background: transparent; box-shadow: inset 3px 0 0 transparent; } } }
 /* new or just-updated Pulse items: a soft amber wash and edge that fade out over about 30 s */
 .msg.fresh { position: relative; }
 .msg.fresh::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(242, 179, 61, .16), rgba(242, 179, 61, .04) 55%, transparent); box-shadow: inset 3px 0 0 var(--yolk); }

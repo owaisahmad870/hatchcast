@@ -32,7 +32,7 @@ setInterval(async () => {
   if (document.hidden || !STATE) return;
   try {
     const d = await (await fetch(DATA + "scorecard.json?v=" + Date.now())).json();
-    if (Date.parse(d.updated) > STATE.updated) { const y = scrollY; await pages[page](); scrollTo(0, y); }
+    if (Date.parse(d.updated) > STATE.updated) { const y = scrollY; await pages[page](); markFresh(); scrollTo(0, y); }
     await liveMarket(); liveNet(); liveTop();
   } catch (e) { /* keep showing what we have */ }
 }, 60000);
@@ -69,6 +69,19 @@ const mcell = (f) => { const m = MKT[f.mint];
 // market.json only needs a slow refresh: it saves our CoinGecko budget.
 // Same rules as lt/market.py: the top pool's 1 h change is withheld until that pool is an hour old.
 let MK_LIVE_AT = 0, MK_LIVE_OK = false;
+// A live cell whose value just changed glows briefly (not on its first fill).
+const bump = (e, was) => { if (was && was !== "…" && was !== e.textContent) { e.classList.remove("bump"); void e.offsetWidth; e.classList.add("bump"); } };
+// Table rows new since the reader last looked (an earlier draw of this visit, or a visit in the last day) get a soft light.
+let SEEN_ROWS = null;
+function markFresh() {
+  const rows = [...document.querySelectorAll("#main tr")].map((tr) => { const c = tr.querySelector("[data-mk],[data-nv]"), h = tr.closest("section") && tr.closest("section").querySelector("h2");
+    return c ? [tr, `${h && h.firstChild ? h.firstChild.textContent.trim() : ""}|${c.dataset.mk || c.dataset.nv}`] : null; }).filter(Boolean);
+  if (!rows.length) return;
+  if (!SEEN_ROWS) { try { const st = JSON.parse(localStorage.getItem("hc_rows_" + page) || "null"); if (st && Date.now() - st.at < 864e5) SEEN_ROWS = new Set(st.keys); } catch (e) { /* storage off */ } }
+  if (SEEN_ROWS) rows.forEach(([tr, k]) => { if (!SEEN_ROWS.has(k)) tr.classList.add("fresh"); });
+  SEEN_ROWS = new Set([...(SEEN_ROWS || []), ...rows.map((r) => r[1])].slice(-3000));
+  try { localStorage.setItem("hc_rows_" + page, JSON.stringify({ at: Date.now(), keys: [...SEEN_ROWS] })); } catch (e) { /* storage off */ }
+}
 // "Now · last hour" cells ([data-nv]): the top pool's last-hour volume, trades and traders from that same multi-token
 // call, every row at once. Rows with no trade this hour get "last trade X ago" from the trade feed (at most 5 calls a minute).
 // GeckoTerminal's free API with an 8-second timeout: a hung request must not block the loaders behind it
@@ -97,8 +110,9 @@ function paintNet() {
     sn.textContent = vs.length ? `. Now: ${vs.filter((v) => v.n).length} of ${vs.length} listed traded in the last hour` : ""; }
   document.querySelectorAll("[data-nv]").forEach((e) => { const v = NV[e.dataset.nv]; if (!v) return;
     e.className = "nv" + (v.none || !v.n ? " muted" : "");
+    const was = e.textContent;
     e.textContent = v.none ? "–" : !v.n ? "No trades" + (v.last ? ` · last ${ago(v.last)}` : "") : `${usd(v.vol)} · ${int(v.n)} trade${v.n === 1 ? "" : "s"}`;
-    e.title = v.none ? "No pool data from GeckoTerminal" : `Last hour on the top pool, live from GeckoTerminal: ${v.n} trade${v.n === 1 ? "" : "s"} (${v.buys} buy${v.buys === 1 ? "" : "s"}, ${v.sells} sell${v.sells === 1 ? "" : "s"}) by ${v.traders} wallet${v.traders === 1 ? "" : "s"}, volume ${usd(v.vol)}${v.last ? `; last trade ${ago(v.last)}` : ""}. Refreshed ${ago(v.at)}.`; }); }
+    bump(e, was); e.title = v.none ? "No pool data from GeckoTerminal" : `Last hour on the top pool, live from GeckoTerminal: ${v.n} trade${v.n === 1 ? "" : "s"} (${v.buys} buy${v.buys === 1 ? "" : "s"}, ${v.sells} sell${v.sells === 1 ? "" : "s"}) by ${v.traders} wallet${v.traders === 1 ? "" : "s"}, volume ${usd(v.vol)}${v.last ? `; last trade ${ago(v.last)}` : ""}. Refreshed ${ago(v.at)}.`; }); }
 async function liveNet() {
   const now = Date.now() / 1000, all = [...new Set([...document.querySelectorAll("[data-nv]")].map((e) => e.dataset.nv))];
   for (const m of all) { const mk = MKT[m];         // every row at once, from liveMarket's multi-token call
@@ -162,7 +176,7 @@ async function liveMarket(gap = 55000) {
         vol_h1: p && p.volume_usd ? num(p.volume_usd.h1) : old.vol_h1, pool: (p && p.address) || old.pool, at: now,
         tx: p && p.transactions && p.transactions.h1 ? { buys: p.transactions.h1.buys || 0, sells: p.transactions.h1.sells || 0, traders: p.transactions.h1.unique_traders || 0 } : old.tx }; }
   }
-  document.querySelectorAll("[data-mk]").forEach((e) => { const m = MKT[e.dataset.mk]; if (m && m.at >= now - 5) { e.innerHTML = mkIn(m); e.title = "FDV (price × supply) and 1-hour price change of the top pool, live from GeckoTerminal"; } });
+  document.querySelectorAll("[data-mk]").forEach((e) => { const m = MKT[e.dataset.mk]; if (m && m.at >= now - 5) { const was = e.textContent; e.innerHTML = mkIn(m); bump(e, was); e.title = "FDV (price × supply) and 1-hour price change of the top pool, live from GeckoTerminal"; } });
 }
 // Token avatar: the token's GeckoTerminal image when one is listed (allowlisted hosts only), else a hue from the mint
 // and the ticker's first letter. A broken image falls back to the letter.
@@ -399,6 +413,17 @@ const isSampleUnused = (card) => { const m = (card.models || {})[card.active_mod
 // Bar list: one row per item = name, a thin bar on a shared scale, and the figure printed at the end.
 // r: {name (safe HTML), sub, v, text, small, lo, hi (confidence range), tick (reference mark), tip, dim}; max = scale end.
 const w = (x) => Math.max(0, Math.min(100, 100 * x)).toFixed(2);
+// Links that name one word (?w=) land on it: filters cleared so it is listed, the row scrolled to and lit for a moment.
+function pointAt(word, showAll) {
+  if (!word) return;
+  const href = `search.html?q=${encodeURIComponent(word)}`, find = () => [...document.querySelectorAll("#main a[href]")].find((a) => a.getAttribute("href") === href);
+  let a = find(); if (!a && showAll) { showAll(); a = find(); }
+  if (!a) { const h = $(".page-h"); if (h) h.insertAdjacentHTML("afterend", `<p class="notice">“${esc(word)}” is not among the surging or biggest narratives right now. <a href="${href}">See every launch named with it${ICON.next}</a></p>`); return; }
+  const cells = [a.closest(".name") || a];
+  for (let n = cells[0].nextElementSibling; n && !n.classList.contains("name") && cells[0].classList.contains("name"); n = n.nextElementSibling) cells.push(n);
+  cells.forEach((c) => c.classList.add("target"));
+  cells[0].scrollIntoView({ block: "center" }); a.focus({ preventScroll: true });
+}
 function barlist(rows, max, plain) {
   const x4 = rows.some((r) => r.extra != null);       // optional 4th column (e.g. launches since a word was first seen)
   return `<div class="rows${x4 ? " x4" : ""}">` + rows.map((r) => `<div class="name">${r.name}${r.sub ? `<small>${r.sub}</small>` : ""}</div>
@@ -547,7 +572,7 @@ const FLAGS = {};   // mint -> flag row, from live.json (the feed itself carries
 // Links for events that are not one token: the word or name in Search, the launchpad's calls on Launches.
 const evLinks = (e) => { const go = (href, label, tip) => `<a class="act" href="${href}" title="${tip}">${ICON.next}<span class="lbl">${label}</span></a>`;
   const q = e.kind === "theme" ? e.theme : e.kind === "copycat" ? e.name : null;
-  if (q) return `<div class="acts">${go(`search.html?q=${encodeURIComponent(q)}`, "See launches", `Every sampled launch named with ${esc(q)} in the last 24 hours`)}${e.kind === "theme" ? go("themes.html", "Narratives", "All surging and biggest narratives") : ""}</div>`;
+  if (q) return `<div class="acts">${go(`search.html?q=${encodeURIComponent(q)}`, "See launches", `Every sampled launch named with ${esc(q)} in the last 24 hours`)}${e.kind === "theme" ? go(`themes.html?w=${encodeURIComponent(q)}`, "Narratives", `${esc(q)} among the surging and biggest narratives`) : ""}</div>`;
   if (e.kind === "launchpad" && e.dex) return `<div class="acts">${go(`live.html?pad=${encodeURIComponent(e.dex)}`, "See calls", `Our recent calls on ${esc(PAD[e.dex] || e.dex)}`)}${lpHome(e.dex)}</div>`;
   return ""; };
 const LP_HOME = { "pump-fun": "https://pump.fun", "bags-fm": "https://bags.fm", "raydium-launchlab": "https://raydium.io/launchpad/", "letsbonk-fun": "https://bonk.fun", "meteora-dbc": "https://www.meteora.ag" };
@@ -807,6 +832,7 @@ const pages = {
       $("#tfilters").querySelectorAll("[data-tmin]").forEach((b) => b.onclick = () => { tv.min = +b.dataset.tmin; tdraw(); });
       $("#surge").querySelectorAll("[data-tsort]").forEach((b) => b.onclick = () => { const k = b.dataset.tsort; tv.desc = tv.sort === k ? !tv.desc : true; tv.sort = k; tdraw(); }); };
     tdraw();
+    pointAt(new URLSearchParams(location.search).get("w"), () => { tv.state = ""; tv.min = 0; tdraw(); });
   },
   async t() {
     const [card, live, clock] = await Promise.all([get("scorecard.json"), get("live.json"),
@@ -1051,4 +1077,4 @@ const pages = {
   async method() { const card = await get("scorecard.json").catch(() => ({ models: {} })); shell("method", false, card.updated, card); },
 };
 const page = document.body.dataset.page;
-pages[page]().then(async () => { await liveMarket(); liveNet(); liveTop(); }).catch((e) => { $("#main").innerHTML = `<h1 class="long">The numbers did not load.</h1><p class="lede">They are published every few minutes. Try again shortly.</p><p class="muted small">${esc(e.message)}</p>`; });
+pages[page]().then(async () => { markFresh(); await liveMarket(); liveNet(); liveTop(); }).catch((e) => { $("#main").innerHTML = `<h1 class="long">The numbers did not load.</h1><p class="lede">They are published every few minutes. Try again shortly.</p><p class="muted small">${esc(e.message)}</p>`; });
