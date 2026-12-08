@@ -494,3 +494,9 @@ html:not([data-theme="light"]) .theme-btn svg { fill: currentColor; }
 @media (prefers-reduced-motion: no-preference) { .sk { animation: sk 1.4s ease-in-out infinite; } @keyframes sk { 50% { opacity: .45; } } }
 /* phones: each bar row puts its name on its own line, then the bar and figures, instead of squeezing three columns */
 @media (max-width: 40rem) { .rows, .rows.x4 { grid-template-columns: minmax(0, 1fr) max-content max-content; } .rows > .name { grid-column: 1 / -1; margin-bottom: -4px; } }
+
+/* Method page charts (SHAP): wider than the reading column, scroll sideways on phones */
+.chart-fig { margin: 16px 0 28px; width: min(960px, calc(100vw - var(--sidew) - 72px)); }
+.chart-fig figcaption { color: var(--ink-2); font-size: var(--t-s); line-height: 1.55; margin-bottom: 10px; max-width: 72ch; }
+.chart-fig svg { display: block; min-width: 680px; }
+@media (max-width: 860px) { .chart-fig { width: 100%; } }
