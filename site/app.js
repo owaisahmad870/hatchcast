@@ -36,7 +36,7 @@ setInterval(async () => {
     await liveMarket(); liveNet(); liveTop();
   } catch (e) { /* keep showing what we have */ }
 }, 60000);
-setInterval(() => { if (!document.hidden && STATE) liveMarket().then(liveNet).catch(() => {}); }, 30000);   // live cells every 30 s
+setInterval(() => { if (!document.hidden && STATE) liveMarket().then(() => { liveNet(); liveTop(); }).catch(() => {}); }, 30000);   // market cells once a minute (liveMarket's own gap); holders and last trades fill the calls between
 let SCROLL_T; addEventListener("scroll", () => { clearTimeout(SCROLL_T); SCROLL_T = setTimeout(() => {   // rows scrolled into view: fill within ~10 s
   if ([...document.querySelectorAll("[data-nv]")].some((e) => e.textContent === "…" && dist(e) === 0))
     liveMarket(10000).then(liveNet).catch(() => {}); }, 800); }, { passive: true });
@@ -65,19 +65,23 @@ const mkIn = (m) => m ? `<strong>${usd(m.fdv)}</strong><small>${chg(m.chg_h1)}</
 const mcell = (f) => { const m = MKT[f.mint];
   return `<div class="mk" data-mk="${esc(f.mint)}" title="FDV (price × supply) and 1-hour price change of the top pool${m ? ", " + ago(m.at) : ""}">${mkIn(m)}</div>`; };
 // The visitor's browser refreshes the market cells on screen from GeckoTerminal's free API (1 call: the 30 tokens
-// nearest the screen, every 30 s; the free API caches for 30-60 s, so polling faster shows nothing new), so the server's
+// nearest the screen, once a minute, sooner after a scroll; the free API caches for 60 s), so the server's
 // market.json only needs a slow refresh: it saves our CoinGecko budget.
 // Same rules as lt/market.py: the top pool's 1 h change is withheld until that pool is an hour old.
 let MK_LIVE_AT = 0, MK_LIVE_OK = false;
 // "Now · last hour" cells ([data-nv]): the top pool's last-hour volume, trades and traders from that same multi-token
 // call, every row at once. Rows with no trade this hour get "last trade X ago" from the trade feed (at most 5 calls a minute).
 // GeckoTerminal's free API with an 8-second timeout: a hung request must not block the loaders behind it
-// The free API refuses a browser after about 10 calls a minute (notes, 6 Dec; probed again 8 Dec), so every call is
-// logged and the background loaders only use spare room: gtSpare(keep) leaves `keep` calls for the market refresh
-// and the visitor's own lookups.
-const GT_LOG = [];
-const gtSpare = (keep) => { const t = Date.now(); while (GT_LOG.length && GT_LOG[0] < t - 60000) GT_LOG.shift(); return GT_LOG.length < 9 - keep; };
-const gtFetch = (url, opt = {}) => { GT_LOG.push(Date.now()); return fetch(url, { ...opt, signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined }); };
+// The free API serves a browser about 5-10 calls a minute and refuses bursts (notes 6 Dec; 8 Dec probes failed
+// at 6.5-s spacing, so one call every 10 s), so
+// every call waits for its slot in one queue. gtQueued() = calls already waiting; background loaders only start a
+// call when the queue is short, so the market refresh and the visitor's own lookups are never stuck behind them.
+let GT_NEXT = 0;
+const GT_GAP = 10000;
+const gtQueued = () => Math.max(0, Math.ceil((GT_NEXT - Date.now()) / GT_GAP));
+const gtFetch = async (url, opt = {}) => { const wait = Math.max(0, GT_NEXT - Date.now()); GT_NEXT = Date.now() + wait + GT_GAP;
+  if (wait) await new Promise((r) => setTimeout(r, wait));
+  return fetch(url, { ...opt, signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined }); };
 const NV = {}; let NV_BUSY = false;
 // Top-10 holder share from GeckoTerminal's free token info (it reports holders.distribution_percentage.top_10 and when
 // it last updated them): top 8 rows refresh every 10 minutes, after net volume, within the same call budget.
@@ -109,42 +113,44 @@ async function liveNet() {
     const near = [...document.querySelectorAll("[data-nv]")].sort((x, y) => dist(x) - dist(y)).map((e) => e.dataset.nv);
     for (const m of new Set(near)) { const v = NV[m], pool = (MKT[m] || {}).pool;
       if (!v || v.none || v.n || v.last !== undefined || !pool) continue;
-      if (calls++ >= 5 || !gtSpare(3)) break;       // spare room only: the 30-s market refresh comes first
+      if (calls++ >= 3 || gtQueued() > 0) break;     // lowest priority: only when nothing else is waiting
       let d; try { const r = await gtFetch(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${encodeURIComponent(pool)}/trades`, { headers: { Accept: "application/json" } });
         if (!r.ok) break; d = await r.json(); } catch (e) { break; }          // rate limit or offline: try next round
       const ts = (d.data || []).map((x) => x.attributes).filter((a) => !a.is_anomalous).map((a) => Date.parse(a.block_timestamp) / 1000);
       const cur = NV[m]; if (cur && !cur.n) cur.last = ts.length ? Math.max(...ts) : null;
-      paintNet(); await new Promise((r) => setTimeout(r, 6000));
+      paintNet();
     }
   } finally { NV_BUSY = false; }
 }
-// Top-10 holder share: its own loader (1 lookup a minute), independent of net volume so neither blocks the other
+// Top-10 holder share: GeckoTerminal gives it only one token per call (/info), so rows nearest the screen go first,
+// up to 3 lookups per 30-s round within the free budget; results stay valid 10 minutes, across pages (sessionStorage).
 let TH_BUSY = false;
+try { Object.assign(TH, JSON.parse(sessionStorage.getItem("hc_th") || "{}")); } catch (e) { /* storage off */ }
 async function liveTop() {
   if (TH_BUSY) return; TH_BUSY = true;
   try {
     const now = Date.now() / 1000; paintTop();
-    const tt = [...new Set([...document.querySelectorAll("[data-th]")].map((e) => e.dataset.th))].slice(0, 8).filter((m) => !TH[m] || now - TH[m].at > 600);
+    const tt = [...new Set([...document.querySelectorAll("[data-th]")].map((e) => [dist(e), e.dataset.th]).filter((x) => x[0] < Infinity)
+      .sort((a, b) => a[0] - b[0]).map((x) => x[1]))].filter((m) => !TH[m] || now - TH[m].at > 600);
     let hcalls = 0;
     for (const m of tt) {
-      if (hcalls++ >= 1 || !gtSpare(3)) break;       // at most 1 holder lookup a minute, spare room only
+      if (hcalls++ >= 3 || gtQueued() > 1) break;    // after the market refresh, before "last trade" lookups
       let d; try { const r = await gtFetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${encodeURIComponent(m)}/info`, { headers: { Accept: "application/json" } });
         if (!r.ok) break; d = await r.json(); } catch (e) { break; }
       const h = ((d.data || {}).attributes || {}).holders || {}, t10 = h.distribution_percentage && h.distribution_percentage.top_10;
       TH[m] = { top10: t10 == null ? null : Number(t10), count: h.count, upd: h.last_updated, at: Date.now() / 1000 };
-      paintTop();
+      paintTop(); try { sessionStorage.setItem("hc_th", JSON.stringify(TH)); } catch (e) { /* storage off */ }
     }
   } finally { TH_BUSY = false; }
 }
 // distance of an element from the screen (0 = on screen; hidden = Infinity)
 const dist = (e) => { const r = e.getClientRects()[0]; return !r ? Infinity : r.bottom < 0 ? -r.bottom : Math.max(0, r.top - innerHeight); };
-async function liveMarket(gap = 25000) {
+async function liveMarket(gap = 55000) {
   if (Date.now() - MK_LIVE_AT < gap) return; MK_LIVE_AT = Date.now();
   // rows on screen first, then the nearest ones; hidden (filtered-out) rows last
   const els = [...document.querySelectorAll("[data-mk],[data-nv]")].map((e) => [dist(e), e.dataset.mk || e.dataset.nv]).sort((a, b) => a[0] - b[0]);
   const mints = [...new Set(els.map((x) => x[1]))].slice(0, 30), now = Date.now() / 1000;
   for (let i = 0; i < mints.length; i += 30) {
-    if (!gtSpare(0)) return;
     let d; try { const r = await gtFetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/multi/${mints.slice(i, i + 30).join(",")}?include=top_pools`, { headers: { Accept: "application/json" } });
       if (!r.ok) return; d = await r.json(); } catch (e) { return; }      // rate limit or offline: keep the server snapshot
     MK_LIVE_OK = true;
@@ -617,6 +623,7 @@ function pulse(feed, el, opts) {
 
 const DEF = `"Active" means at least 5 different wallets and $1,000 of volume in the hour before the mark (model v2, from 7 Dec 2026, <a href="https://solscan.io/tx/J7aQhj61CqbCdmT1L7ix3MXR8MC1qSsQkhi1XY8wkXphSVdyTx9jxK4XdeRW8mQCoZZrMgBLcTfG1fFgeGgtbfV" target="_blank" rel="noopener">rule memo</a>; calls by v0 and v1 were graded at $500 and keep that grade). It does not mean the price went up. Not financial advice.`;
 const SORTS = { odds: [(a, b) => b.p_y5 - a.p_y5, "Highest chance"], edge: [(a, b) => b.p_y5 / (b.b0_y5 || 1) - a.p_y5 / (a.b0_y5 || 1), "Most above typical"], new: [(a, b) => b.t0 - a.t0, "Newest"] };
+const SIDE_TABS = [["pulse", "Pulse"], ["nar", "Narratives"], ["pads", "Launchpads"]];
 const segBtns = (opts, cur, key) => `<div class="seg" role="group">${opts.map(([v, t]) => `<button type="button" data-${key}="${v}" aria-pressed="${v === cur}">${t}</button>`).join("")}</div>`;
 
 const pages = {
@@ -653,14 +660,12 @@ const pages = {
           ${panel("Active at 6 h", `calls that passed the rule between hours 4 and 6. That was then; “Now” is the last hour. In history, 44.6% of such launches still had $1,000+ of volume at hours 12–16<span id="surv-now"></span>`, (live.survivors || []).length ? `<div id="surv"${SURV_ALL ? ' class="tall"' : ""}>${survivorTable((SURV_ALL ? live.survivors : live.survivors.slice(0, 10)).slice().sort((a, b) => ((MKT[b.mint] || {}).vol_h1 || 0) - ((MKT[a.mint] || {}).vol_h1 || 0)))}</div>${!SURV_ALL && live.survivors.length > 10 ? `<button class="more btn-more" type="button" id="surv-all">Show all ${live.survivors.length}${ICON.next}</button>` : ""}` : `<p class="empty">No call has reached 6 hours active yet. Survivors appear here as they are measured.</p>`, "",
             `<span>${o.y3 && o.y3.n ? `7 days on: <strong>${o.y3.k} of ${o.y3.n}</strong> live launches active (2% sample).` : "7-day survival is measured for a 2% sample once launches are a week old."} ${DEF}</span>`)}
         </div>
-        <div class="stack side-col">
-          <button class="btn small side-tog" id="side-tog" type="button" aria-controls="side-panels"></button>
-          <div class="stack" id="side-panels">
-          ${panel("Narratives heating up", "words in new token names", nar, "", `<span>×: last 24 h against its usual day</span><a href="themes.html">All narratives${ICON.next}</a>`)}
-          <section class="panel pulse" id="pulse-mini"></section>
-          ${panel("Launchpads", "who lasts", padTable, "", `<span>Then 2 h: of those trading at 15 min</span>`)}
-          </div>
-        </div>
+        <section class="panel tabbox">
+          <div class="tabbar" role="tablist" aria-label="Pulse, narratives and launchpads">${SIDE_TABS.map(([k, l]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="tp-${k}" data-tab="${k}">${l}</button>`).join("")}</div>
+          <div role="tabpanel" id="tp-pulse" aria-labelledby="tab-pulse"><section class="panel pulse" id="pulse-mini"></section></div>
+          <div role="tabpanel" id="tp-nar" aria-labelledby="tab-nar">${panel("", "words in new token names, heating up", nar, "", `<span>×: last 24 h against its usual day</span><a href="themes.html">All narratives${ICON.next}</a>`)}</div>
+          <div role="tabpanel" id="tp-pads" aria-labelledby="tab-pads">${panel("", "who lasts", padTable, "", `<span>Then 2 h: of those trading at 15 min</span>`)}</div>
+        </section>
       </div>
 `;
     const drawHot = () => {
@@ -669,17 +674,19 @@ const pages = {
       $("#sort").querySelectorAll("[data-sort]").forEach((b) => b.onclick = () => { sort = b.dataset.sort; history.replaceState(null, "", location.pathname + (sort === "odds" ? "" : "?sort=" + sort)); drawHot(); });
     };
     drawHot();
-    // the side column folds away so the wide tables get the whole width; the choice is kept for the next visit
-    const tog = $("#side-tog"), setSide = (open) => { $(".grid.home").classList.toggle("wide", !open); tog.setAttribute("aria-expanded", open);
-      tog.innerHTML = open ? `Hide narratives, Pulse, launchpads${ICON.next}` : "Show narratives, Pulse, launchpads";
-      tog.title = open ? "Fold this column away to widen the tables" : "Bring back narratives, Pulse and launchpads"; try { localStorage.setItem("hc_side", open ? "1" : "0"); } catch (e) { /* private mode */ } };
-    let sideOpen = true; try { sideOpen = localStorage.getItem("hc_side") !== "0"; } catch (e) { /* private mode */ }
-    setSide(sideOpen); tog.onclick = () => setSide(tog.getAttribute("aria-expanded") !== "true");
+    // one box, three tabs (Pulse first); the reader's last tab is kept for the next visit
+    const setTab = (k) => { SIDE_TABS.forEach(([t]) => { $("#tab-" + t).setAttribute("aria-selected", t === k); $("#tp-" + t).hidden = t !== k; });
+      try { localStorage.setItem("hc_tab", k); } catch (e) { /* private mode */ } };
+    let tab = "pulse"; try { tab = localStorage.getItem("hc_tab") || "pulse"; } catch (e) { /* private mode */ }
+    if (!feed && tab === "pulse") tab = "nar";
+    setTab(SIDE_TABS.some(([k]) => k === tab) ? tab : "pulse");
+    document.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => setTab(b.dataset.tab));
     all.concat(live.survivors || []).forEach((f) => { if (f.flags) FLAGS[f.mint] = f.flags; });
     setThemes(themes);
     if (feed) pulse(feed, $("#pulse-mini"), { w: 2, compact: true, limit: 6 });
     const sb = $("#surv-all");          // every survivor, in a scrolling table, sortable like the rest; 7-day results appear as they mature
-    if (sb) sb.onclick = () => { SURV_ALL = true; $("#surv").innerHTML = survivorTable(live.survivors); $("#surv").classList.add("tall"); sb.remove(); }; else $("#pulse-mini").remove();
+    if (sb) sb.onclick = () => { SURV_ALL = true; $("#surv").innerHTML = survivorTable(live.survivors); $("#surv").classList.add("tall"); sb.remove(); };
+    if (!feed) { $("#tab-pulse").remove(); $("#tp-pulse").remove(); }
   },
   async pulse() {
     const [card, feed, live] = await Promise.all([get("scorecard.json"), get("feed.json"), get("live.json").catch(() => ({ forecasts: [] })), loadMarket(), get("themes.json").then(setThemes).catch(() => null)]);
