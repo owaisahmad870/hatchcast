@@ -25,7 +25,7 @@ a:hover { text-decoration: underline; }
 .skip { position: absolute; left: 12px; top: -60px; background: var(--yolk); color: var(--on-yolk); padding: 8px 12px; border-radius: var(--r); z-index: 30; }
 .skip:focus { top: 12px; }
 .mono { font-family: var(--mono); font-size: .92em; word-break: break-all; }
-.muted { color: var(--muted); } .small { font-size: var(--t-xs); } .num { font-variant-numeric: tabular-nums; } .r { text-align: right; }
+.nw { white-space: nowrap; } .muted { color: var(--muted); } .small { font-size: var(--t-xs); } .num { font-variant-numeric: tabular-nums; } .r { text-align: right; }
 .show-s { display: none; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

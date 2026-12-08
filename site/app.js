@@ -299,11 +299,21 @@ function tokenTable(fs, o = {}) {
 }
 // Calls whose token was active at 6 hours (or 7 days): what we said at minute 15, and the market now.
 const lifeW = (w) => w ? `${int(w.wallets)}${w.full === false ? "+" : ""} wallets · ${usd(w.usd)}${w.full === false ? "+" : ""}` : "–";
-const lifePath = (f) => { if (!f.life) return `<span class="muted small">–</span>`; const l = f.life, v = (w) => w ? usd(w.usd) + (w.full === false ? "+" : "") : "–";
-  return `<span class="small num" title="Volume traded in each measured window: first 15 minutes → hours 1–2 → hours 4–6 → hours 20–24 (20–24 h only for a 2% sample)">${v(l.m15)} → ${v(l.h2)} → ${v(l.h6)}${l.d1 ? " → " + v(l.d1) : ""}</span>${l.h6 && l.h6.px != null ? `<div class="small muted">price at 6 h vs minute 15: ${chg(100 * l.h6.px)}</div>` : ""}`; };
-const survivorTable = (fs) => `<div class="scroll"><table class="tt"><thead><tr><th>Token</th><th class="r">We said (2 h)</th><th title="Graded by the rule shown: 5+ wallets and that much volume between hours 4 and 6">At 6 h (graded)</th><th title="Trades and volume in the last hour, live from GeckoTerminal. This is now, not at the graded mark">Now · last hour</th><th class="hide-s nosort">Volume path</th><th class="hide-s">7 d</th><th class="r hide-s">FDV · 1 h</th><th class="r nosort">Go to</th></tr></thead><tbody>
-  ${fs.map((f) => { const o = f.outcome || {}; return `<tr><td>${tokCell(f)}</td><td class="r num">${pct(f.p_y5)}</td><td>${graded(o.y6 ? 1 : 0, f.mint, "6 h", f.label_usd)}</td><td>${nv(f.mint)}</td><td class="hide-s">${lifePath(f)}</td>
-    <td class="hide-s">${o.y3 == null ? `<span class="muted small">–</span>` : `<span class="dot ${o.y3 ? "hit" : "miss"}" title="Graded at 7 days: ${o.y3 ? "active" : "gone"}"></span>`}</td><td class="r hide-s">${mcell(f)}</td><td>${acts(f)}</td></tr>`; }).join("")}</tbody></table></div>`;
+// One volume window of a call's life: "+" = counting stopped at the strict bar (10 wallets, $2,000), so a lower bound.
+const volW = (w) => w ? `${usd(w.usd)}${w.full === false ? `<span class="muted" title="at least: counting stopped once 10 wallets and $2,000 were met">+</span>` : ""}` : `<span class="muted">–</span>`;
+const survivorTable = (fs) => `<div class="scroll"><table class="tt"><thead><tr><th>Token</th><th class="r">We said (2 h)</th>
+  <th title="Graded once, between hours 4 and 6: 5+ wallets and the rule's volume">At 6 h</th>
+  <th title="Trades and volume in the last hour, live from GeckoTerminal: now, not at the graded mark">Now · last hour</th>
+  <th class="r hide-s" title="Volume traded in the first 15 minutes">Vol · 15 m</th><th class="r hide-s" title="Volume traded in hours 1 to 2">Vol · 1–2 h</th>
+  <th class="r hide-s" title="Volume traded in hours 4 to 6">Vol · 4–6 h</th><th class="r hide-s" title="Price at hour 6 vs minute 15 (launch-pool candles)">Price 6 h</th>
+  <th class="r hide-s">FDV · 1 h</th><th class="r nosort">Go to</th></tr></thead><tbody>
+  ${fs.map((f) => { const o = f.outcome || {}, l = f.life || {}, u = f.label_usd || 1000;
+    return `<tr><td>${tokCell(f)}</td><td class="r num">${pct(f.p_y5)}</td>
+    <td><span class="tag ${o.y6 ? "hit" : "miss"}" title="Graded at 6 h by the ${money(u)} rule: ${o.y6 ? "" : "not "}5+ wallets and ${money(u)} of volume in hours 4–6${o.y3 === 1 ? "; active at 7 days" : ""}">${o.y6 ? "Active" : "Gone"}</span>${o.y3 != null ? ` <span class="tag ${o.y3 ? "hit" : "miss"}" title="Graded at 7 days: ${o.y3 ? "active" : "gone"}">${o.y3 ? "Active" : "Gone"} 7 d</span>` : ""}</td>
+    <td class="nw">${nv(f.mint)}</td>
+    <td class="r num nw hide-s">${volW(l.m15)}</td><td class="r num nw hide-s">${volW(l.h2)}</td><td class="r num nw hide-s">${volW(l.h6)}</td>
+    <td class="r num hide-s">${l.h6 && l.h6.px != null ? chg(100 * l.h6.px) : `<span class="muted">–</span>`}</td>
+    <td class="r hide-s">${mcell(f)}</td><td>${acts(f)}</td></tr>`; }).join("")}</tbody></table></div>`;
 // Click-to-sort: clicking any header of a table on the page sorts its rows by that column, highest first; clicking
 // again flips the order. A cell's data-v is its sort value; otherwise the first number in its text (K, M, B scaled),
 // otherwise its text. Blank cells ("–") always go last. The choice survives the page's live redraws.
