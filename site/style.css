@@ -92,6 +92,11 @@ p { margin: 8px 0; }
 .grid.home { grid-template-columns: minmax(0, 2.4fr) minmax(300px, 1fr); }
 .grid.halves { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .stack { display: grid; gap: 14px; min-width: 0; }
+.side-col { align-content: start; }
+.side-tog { justify-self: end; }
+.grid.home.wide { grid-template-columns: minmax(0, 1fr) auto; }
+.grid.home.wide #side-panels { display: none; }
+@media (min-width: 1181px) { .grid.home.wide .side-tog { writing-mode: vertical-rl; min-height: 0; width: 30px; padding: 12px 0; } }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); min-width: 0; }
 .panel-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--line); min-height: 46px; }
 .panel-h h2 { display: block; }
@@ -437,6 +442,7 @@ html:not([data-theme="light"]) .theme-btn svg { fill: currentColor; }
 #tfilters { flex-wrap: wrap; gap: 6px; }
 .rows.x4 { grid-template-columns: minmax(110px, max-content) minmax(60px, 1fr) max-content 96px; }
 .surge-scroll .bucket .cols { margin-left: auto; display: flex; gap: 12px; font-size: var(--t-2xs); font-weight: 500; color: var(--muted); }
-.surge-scroll .bucket .cols span { text-align: right; line-height: 1.25; }
-.surge-scroll .bucket .cols span:last-child { width: 96px; }
-@media (max-width: 60rem) { .rows.x4 { grid-template-columns: minmax(90px, max-content) minmax(40px, 1fr) max-content 70px; } .surge-scroll .bucket .cols span:last-child { width: 70px; } }
+.surge-scroll .bucket .cols button { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: right; line-height: 1.25; cursor: pointer; }
+.surge-scroll .bucket .cols button:hover, .surge-scroll .bucket .cols button[aria-pressed="true"] { color: var(--ink); }
+.surge-scroll .bucket .cols button:last-child { width: 96px; }
+@media (max-width: 60rem) { .rows.x4 { grid-template-columns: minmax(90px, max-content) minmax(40px, 1fr) max-content 70px; } .surge-scroll .bucket .cols button:last-child { width: 70px; } }

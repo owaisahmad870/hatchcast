@@ -653,10 +653,13 @@ const pages = {
           ${panel("Active at 6 h", `calls that passed the rule between hours 4 and 6. That was then; “Now” is the last hour. In history, 44.6% of such launches still had $1,000+ of volume at hours 12–16<span id="surv-now"></span>`, (live.survivors || []).length ? `<div id="surv"${SURV_ALL ? ' class="tall"' : ""}>${survivorTable((SURV_ALL ? live.survivors : live.survivors.slice(0, 10)).slice().sort((a, b) => ((MKT[b.mint] || {}).vol_h1 || 0) - ((MKT[a.mint] || {}).vol_h1 || 0)))}</div>${!SURV_ALL && live.survivors.length > 10 ? `<button class="more btn-more" type="button" id="surv-all">Show all ${live.survivors.length}${ICON.next}</button>` : ""}` : `<p class="empty">No call has reached 6 hours active yet. Survivors appear here as they are measured.</p>`, "",
             `<span>${o.y3 && o.y3.n ? `7 days on: <strong>${o.y3.k} of ${o.y3.n}</strong> live launches active (2% sample).` : "7-day survival is measured for a 2% sample once launches are a week old."} ${DEF}</span>`)}
         </div>
-        <div class="stack">
+        <div class="stack side-col">
+          <button class="btn small side-tog" id="side-tog" type="button" aria-controls="side-panels"></button>
+          <div class="stack" id="side-panels">
           ${panel("Narratives heating up", "words in new token names", nar, "", `<span>×: last 24 h against its usual day</span><a href="themes.html">All narratives${ICON.next}</a>`)}
           <section class="panel pulse" id="pulse-mini"></section>
           ${panel("Launchpads", "who lasts", padTable, "", `<span>Then 2 h: of those trading at 15 min</span>`)}
+          </div>
         </div>
       </div>
 `;
@@ -666,6 +669,12 @@ const pages = {
       $("#sort").querySelectorAll("[data-sort]").forEach((b) => b.onclick = () => { sort = b.dataset.sort; history.replaceState(null, "", location.pathname + (sort === "odds" ? "" : "?sort=" + sort)); drawHot(); });
     };
     drawHot();
+    // the side column folds away so the wide tables get the whole width; the choice is kept for the next visit
+    const tog = $("#side-tog"), setSide = (open) => { $(".grid.home").classList.toggle("wide", !open); tog.setAttribute("aria-expanded", open);
+      tog.innerHTML = open ? `Hide narratives, Pulse, launchpads${ICON.next}` : "Show narratives, Pulse, launchpads";
+      tog.title = open ? "Fold this column away to widen the tables" : "Bring back narratives, Pulse and launchpads"; try { localStorage.setItem("hc_side", open ? "1" : "0"); } catch (e) { /* private mode */ } };
+    let sideOpen = true; try { sideOpen = localStorage.getItem("hc_side") !== "0"; } catch (e) { /* private mode */ }
+    setSide(sideOpen); tog.onclick = () => setSide(tog.getAttribute("aria-expanded") !== "true");
     all.concat(live.survivors || []).forEach((f) => { if (f.flags) FLAGS[f.mint] = f.flags; });
     setThemes(themes);
     if (feed) pulse(feed, $("#pulse-mini"), { w: 2, compact: true, limit: 6 });
@@ -776,16 +785,19 @@ const pages = {
         </div>
       </div>`;
     // every surging word, one group per trend, filters as buttons, the list scrolls inside its panel
-    const STATES = [["born", "Born"], ["rising", "Rising"], ["peaking", "Peaking"], ["fading", "Fading"]], tv = { state: "", min: 0 };
+    const STATES = [["born", "Born"], ["rising", "Rising"], ["peaking", "Peaking"], ["fading", "Fading"]], tv = { state: "", min: 0, sort: "d", desc: true };
     const tdraw = () => {
+      const key = (x) => tv.sort === "all" ? x.launches_24h + x.launches_prior_72h : x.launches_24h;
+      const colBtn = (k, txt) => `<button type="button" data-tsort="${k}" aria-pressed="${tv.sort === k}" title="Sort by this column">${txt}${tv.sort === k ? (tv.desc ? " ▼" : " ▲") : ""}</button>`;
       const keep = t.surging.filter((x) => x.launches_24h >= tv.min), n = (k) => keep.filter((x) => x.state === k).length;
       $("#tfilters").innerHTML = segBtns([["", `All ${int(keep.length)}`], ...STATES.map(([k, l]) => [k, `${l} ${int(n(k))}`])], tv.state, "tstate")
         + segBtns([["0", "Any size"], ["100", "100+"], ["250", "250+"], ["500", "500+"]], String(tv.min), "tmin");
-      const groups = STATES.filter(([k]) => !tv.state || tv.state === k).map(([k, l]) => [k, l, keep.filter((x) => x.state === k).sort((a, b) => b.launches_24h - a.launches_24h)]).filter(([, , g]) => g.length);
-      $("#surge").innerHTML = groups.length ? `<div class="surge-scroll">${groups.map(([k, l, g]) => `<h3 class="bucket"><span class="tag state-${k}">${l}</span> ${int(g.length)} words<span class="cols"><span>Launched coins,<br>24 h</span><span>Launched coins,<br>since first seen</span></span></h3>${surge(g, true)}`).join("")}</div>` + legend(["k-tick", "its usual day"])
+      const groups = STATES.filter(([k]) => !tv.state || tv.state === k).map(([k, l]) => [k, l, keep.filter((x) => x.state === k).sort((a, b) => (key(b) - key(a)) * (tv.desc ? 1 : -1))]).filter(([, , g]) => g.length);
+      $("#surge").innerHTML = groups.length ? `<div class="surge-scroll">${groups.map(([k, l, g]) => `<h3 class="bucket"><span class="tag state-${k}">${l}</span> ${int(g.length)} words<span class="cols">${colBtn("d", "Launched coins,<br>24 h")}${colBtn("all", "Launched coins,<br>since first seen")}</span></h3>${surge(g, true)}`).join("")}</div>` + legend(["k-tick", "its usual day"])
         : `<p class="empty">No surging narrative matches.</p>`;
       $("#tfilters").querySelectorAll("[data-tstate]").forEach((b) => b.onclick = () => { tv.state = b.dataset.tstate; tdraw(); });
-      $("#tfilters").querySelectorAll("[data-tmin]").forEach((b) => b.onclick = () => { tv.min = +b.dataset.tmin; tdraw(); }); };
+      $("#tfilters").querySelectorAll("[data-tmin]").forEach((b) => b.onclick = () => { tv.min = +b.dataset.tmin; tdraw(); });
+      $("#surge").querySelectorAll("[data-tsort]").forEach((b) => b.onclick = () => { const k = b.dataset.tsort; tv.desc = tv.sort === k ? !tv.desc : true; tv.sort = k; tdraw(); }); };
     tdraw();
   },
   async t() {
