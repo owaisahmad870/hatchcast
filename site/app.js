@@ -380,14 +380,12 @@ const lifeW = (w) => w ? `${int(w.wallets)}${w.full === false ? "+" : ""} wallet
 // One volume window of a call's life: "+" = counting stopped at the strict bar (10 wallets, $2,000), so a lower bound.
 const volW = (w) => w ? `${usd(w.usd)}${w.full === false ? `<span class="muted" title="at least: counting stopped once 10 wallets and $2,000 were met">+</span>` : ""}` : `<span class="muted">–</span>`;
 const survivorTable = (fs) => `<div class="scroll"><table class="tt"><thead><tr><th>Token</th><th class="r">Chance, 2 h</th>
-  <th title="Graded once, between hours 4 and 6: 5+ wallets and the rule's volume">At 6 h</th>
   <th class="c-now" title="Trades and volume in the last hour, live from GeckoTerminal: now, not at the graded mark">Now · last hour</th>
   <th class="r hide-s c-vol" title="Volume traded in the first 15 minutes">Vol · 15 m</th><th class="r hide-s c-vol" title="Volume traded in hours 1 to 2">Vol · 1–2 h</th>
   <th class="r hide-s c-vol" title="Volume traded in hours 4 to 6">Vol · 4–6 h</th><th class="r hide-s c-vol" title="Price at hour 6 vs minute 15 (launch-pool candles)">Price 6 h</th>
   <th class="r hide-s c-fdv">FDV · 1 h</th><th class="r nosort c-acts">Go to</th></tr></thead><tbody>
-  ${fs.map((f) => { const o = f.outcome || {}, l = f.life || {}, u = f.label_usd || 1000;
-    return `<tr><td>${tokCell(f)}</td><td class="r num">${pct(f.p_y5)}</td>
-    <td><span class="tag ${o.y6 ? "hit" : "miss"}" title="Graded at 6 h by the ${money(u)} rule: ${o.y6 ? "" : "not "}5+ wallets and ${money(u)} of volume in hours 4–6${o.y3 === 1 ? "; active at 7 days" : ""}">${o.y6 ? "Active" : "Gone"}</span>${o.y3 != null ? ` <span class="tag ${o.y3 ? "hit" : "miss"}" title="Graded at 7 days: ${o.y3 ? "active" : "gone"}">${o.y3 ? "Active" : "Gone"} 7 d</span>` : ""}</td>
+  ${fs.map((f) => { const o = f.outcome || {}, l = f.life || {};
+    return `<tr><td>${tokCell(f, o.y3 != null ? ` · <span class="tag ${o.y3 ? "hit" : "miss"}" title="Graded at 7 days: ${o.y3 ? "active" : "gone"}">${o.y3 ? "Active" : "Gone"} 7 d</span>` : "")}</td><td class="r num">${pct(f.p_y5)}</td>
     <td class="nw c-now">${nv(f.mint)}</td>
     <td class="r num nw hide-s c-vol">${volW(l.m15)}</td><td class="r num nw hide-s c-vol">${volW(l.h2)}</td><td class="r num nw hide-s c-vol">${volW(l.h6)}</td>
     <td class="r num hide-s c-vol">${l.h6 && l.h6.px != null ? chg(100 * l.h6.px) : `<span class="muted">–</span>`}</td>
