@@ -11,138 +11,66 @@
    },
    "alive_at_minute_15": 98,
    "examples": [
-    "A Meme Cat",
     "green cat",
-    "cat cow",
+    "A Meme Cat",
     "CATECOIN",
+    "cat cow",
     "Check Engine Cat"
    ],
-   "first_seen_utc": 1796356213,
-   "launches_1h": 75,
-   "launches_24h": 1351,
-   "launches_6h": 390,
+   "first_seen_utc": 1796357178,
+   "launches_1h": 61,
+   "launches_24h": 1346,
+   "launches_6h": 398,
    "launches_prior_72h": 4663,
    "lift_vs_own_history": 0.87,
-   "sample_tokens": 727,
-   "share_of_launches_24h": 0.04033,
+   "sample_tokens": 729,
+   "share_of_launches_24h": 0.04039,
    "state": "peaking",
    "theme": "cat",
    "warnings": {
     "f1_launch_heavy": {
      "ci95": [
-      0.2453,
-      0.3943
+      0.2711,
+      0.4154
      ],
-     "k": 46,
-     "rate": 0.3151
+     "k": 55,
+     "rate": 0.3395
     },
     "f2_launch_sold_out": {
      "ci95": [
-      0.6342,
-      0.7796
+      0.6358,
+      0.7743
      ],
-     "k": 104,
-     "rate": 0.7123
+     "k": 115,
+     "rate": 0.7099
     },
     "f3_concentrated": {
      "ci95": [
-      0.767,
-      0.887
+      0.7821,
+      0.8932
      ],
-     "k": 122,
-     "rate": 0.8356
+     "k": 137,
+     "rate": 0.8457
     },
     "f4_repeat_launcher": {
      "ci95": [
-      0.5425,
-      0.6978
+      0.5343,
+      0.6828
      ],
-     "k": 91,
-     "rate": 0.6233
+     "k": 99,
+     "rate": 0.6111
     },
     "f5_shared_funder": {
      "ci95": [
-      0.0234,
-      0.0957
+      0.0211,
+      0.0865
      ],
      "k": 7,
-     "rate": 0.0479
+     "rate": 0.0432
     },
-    "n": 146
+    "n": 162
    },
-   "z": -5.16
-  },
-  {
-   "alive_2h": {
-    "ci95": [
-     0.0308,
-     0.1067
-    ],
-    "of_live_labelled": 155,
-    "survived": 9
-   },
-   "alive_at_minute_15": 156,
-   "examples": [
-    "OG QUANTUM INU WTF",
-    "Quantum SOL",
-    "Quantum Solana",
-    "Practical Quantum Safe Bitcoin",
-    "Private Quantum Cat"
-   ],
-   "first_seen_utc": 1796356660,
-   "launches_1h": 10,
-   "launches_24h": 615,
-   "launches_6h": 67,
-   "launches_prior_72h": 4245,
-   "lift_vs_own_history": 0.44,
-   "sample_tokens": 588,
-   "share_of_launches_24h": 0.01836,
-   "state": "fading",
-   "theme": "quantum",
-   "warnings": {
-    "f1_launch_heavy": {
-     "ci95": [
-      0.3549,
-      0.5645
-     ],
-     "k": 38,
-     "rate": 0.4578
-    },
-    "f2_launch_sold_out": {
-     "ci95": [
-      0.683,
-      0.8582
-     ],
-     "k": 65,
-     "rate": 0.7831
-    },
-    "f3_concentrated": {
-     "ci95": [
-      0.6057,
-      0.7973
-     ],
-     "k": 59,
-     "rate": 0.7108
-    },
-    "f4_repeat_launcher": {
-     "ci95": [
-      0.2991,
-      0.5052
-     ],
-     "k": 33,
-     "rate": 0.3976
-    },
-    "f5_shared_funder": {
-     "ci95": [
-      0.0335,
-      0.1489
-     ],
-     "k": 6,
-     "rate": 0.0723
-    },
-    "n": 83
-   },
-   "z": -21.26
+   "z": -5.28
   },
   {
    "alive_2h": {
@@ -162,13 +90,13 @@
     "READ LMAO"
    ],
    "first_seen_utc": 1796375527,
-   "launches_1h": 9,
-   "launches_24h": 600,
-   "launches_6h": 40,
+   "launches_1h": 7,
+   "launches_24h": 602,
+   "launches_6h": 42,
    "launches_prior_72h": 21,
-   "lift_vs_own_history": 75.12,
+   "lift_vs_own_history": 75.38,
    "sample_tokens": 59,
-   "share_of_launches_24h": 0.01791,
+   "share_of_launches_24h": 0.01806,
    "state": "fading",
    "theme": "poppy",
    "warnings": {
@@ -214,7 +142,79 @@
     },
     "n": 55
    },
-   "z": 209.66
+   "z": 210.36
+  },
+  {
+   "alive_2h": {
+    "ci95": [
+     0.0308,
+     0.1067
+    ],
+    "of_live_labelled": 155,
+    "survived": 9
+   },
+   "alive_at_minute_15": 156,
+   "examples": [
+    "Quantum SOL",
+    "Practical Quantum Safe Bitcoin",
+    "Private Quantum Cat",
+    "post-quantum memes",
+    "Quantum Qurve"
+   ],
+   "first_seen_utc": 1796357168,
+   "launches_1h": 4,
+   "launches_24h": 520,
+   "launches_6h": 67,
+   "launches_prior_72h": 4336,
+   "lift_vs_own_history": 0.36,
+   "sample_tokens": 587,
+   "share_of_launches_24h": 0.0156,
+   "state": "fading",
+   "theme": "quantum",
+   "warnings": {
+    "f1_launch_heavy": {
+     "ci95": [
+      0.2598,
+      0.4765
+     ],
+     "k": 26,
+     "rate": 0.3611
+    },
+    "f2_launch_sold_out": {
+     "ci95": [
+      0.654,
+      0.847
+     ],
+     "k": 55,
+     "rate": 0.7639
+    },
+    "f3_concentrated": {
+     "ci95": [
+      0.5661,
+      0.7767
+     ],
+     "k": 49,
+     "rate": 0.6806
+    },
+    "f4_repeat_launcher": {
+     "ci95": [
+      0.3354,
+      0.5591
+     ],
+     "k": 32,
+     "rate": 0.4444
+    },
+    "f5_shared_funder": {
+     "ci95": [
+      0.0388,
+      0.1701
+     ],
+     "k": 6,
+     "rate": 0.0833
+    },
+    "n": 72
+   },
+   "z": -24.33
   },
   {
    "alive_2h": {
@@ -233,60 +233,60 @@
     "RICH CRYPTO DOG",
     "pop dog"
    ],
-   "first_seen_utc": 1796357118,
-   "launches_1h": 25,
-   "launches_24h": 473,
-   "launches_6h": 64,
-   "launches_prior_72h": 1714,
-   "lift_vs_own_history": 0.83,
+   "first_seen_utc": 1796357333,
+   "launches_1h": 19,
+   "launches_24h": 471,
+   "launches_6h": 65,
+   "launches_prior_72h": 1715,
+   "lift_vs_own_history": 0.82,
    "sample_tokens": 245,
-   "share_of_launches_24h": 0.01412,
+   "share_of_launches_24h": 0.01413,
    "state": "fading",
    "theme": "dog",
    "warnings": {
     "f1_launch_heavy": {
      "ci95": [
-      0.0902,
-      0.2874
+      0.1225,
+      0.3277
      ],
-     "k": 9,
-     "rate": 0.1667
+     "k": 12,
+     "rate": 0.2069
     },
     "f2_launch_sold_out": {
      "ci95": [
-      0.7126,
-      0.9098
+      0.7109,
+      0.9036
      ],
-     "k": 45,
-     "rate": 0.8333
+     "k": 48,
+     "rate": 0.8276
     },
     "f3_concentrated": {
      "ci95": [
-      0.8245,
-      0.9708
+      0.8136,
+      0.9626
      ],
-     "k": 50,
-     "rate": 0.9259
+     "k": 53,
+     "rate": 0.9138
     },
     "f4_repeat_launcher": {
      "ci95": [
-      0.5911,
-      0.8238
+      0.562,
+      0.7938
      ],
-     "k": 39,
-     "rate": 0.7222
+     "k": 40,
+     "rate": 0.6897
     },
     "f5_shared_funder": {
      "ci95": [
-      0.0292,
-      0.1755
+      0.0271,
+      0.1643
      ],
      "k": 4,
-     "rate": 0.0741
+     "rate": 0.069
     },
-    "n": 54
+    "n": 58
    },
-   "z": -4.11
+   "z": -4.21
   },
   {
    "alive_2h": {
@@ -307,58 +307,58 @@
    ],
    "first_seen_utc": 1796358593,
    "launches_1h": 8,
-   "launches_24h": 384,
+   "launches_24h": 377,
    "launches_6h": 60,
-   "launches_prior_72h": 385,
-   "lift_vs_own_history": 2.98,
+   "launches_prior_72h": 392,
+   "lift_vs_own_history": 2.87,
    "sample_tokens": 87,
-   "share_of_launches_24h": 0.01146,
+   "share_of_launches_24h": 0.01131,
    "state": "fading",
    "theme": "santa",
    "warnings": {
     "f1_launch_heavy": {
      "ci95": [
-      0.1913,
-      0.4916
+      0.2083,
+      0.5085
      ],
-     "k": 11,
-     "rate": 0.3235
+     "k": 12,
+     "rate": 0.3429
     },
     "f2_launch_sold_out": {
      "ci95": [
-      0.3407,
-      0.6593
+      0.3557,
+      0.6701
      ],
-     "k": 17,
-     "rate": 0.5
+     "k": 18,
+     "rate": 0.5143
     },
     "f3_concentrated": {
      "ci95": [
-      0.3945,
-      0.7112
+      0.4086,
+      0.7202
      ],
-     "k": 19,
-     "rate": 0.5588
+     "k": 20,
+     "rate": 0.5714
     },
     "f4_repeat_launcher": {
      "ci95": [
-      0.2637,
-      0.5778
+      0.2555,
+      0.5643
      ],
      "k": 14,
-     "rate": 0.4118
+     "rate": 0.4
     },
     "f5_shared_funder": {
      "ci95": [
-      0.0052,
-      0.1492
+      0.0051,
+      0.1453
      ],
      "k": 1,
-     "rate": 0.0294
+     "rate": 0.0286
     },
-    "n": 34
+    "n": 35
    },
-   "z": 22.48
+   "z": 21.47
   },
   {
    "alive_2h": {
@@ -378,59 +378,59 @@
     "Justice for Kota"
    ],
    "first_seen_utc": 1796358424,
-   "launches_1h": 11,
-   "launches_24h": 374,
-   "launches_6h": 67,
+   "launches_1h": 9,
+   "launches_24h": 376,
+   "launches_6h": 69,
    "launches_prior_72h": 274,
-   "lift_vs_own_history": 4.06,
+   "lift_vs_own_history": 4.08,
    "sample_tokens": 60,
-   "share_of_launches_24h": 0.01116,
+   "share_of_launches_24h": 0.01128,
    "state": "fading",
    "theme": "justice",
    "warnings": {
     "f1_launch_heavy": {
      "ci95": [
-      0.2817,
-      0.6067
+      0.2954,
+      0.6042
      ],
-     "k": 14,
-     "rate": 0.4375
+     "k": 16,
+     "rate": 0.4444
     },
     "f2_launch_sold_out": {
      "ci95": [
-      0.4831,
-      0.7959
+      0.4486,
+      0.7522
      ],
-     "k": 21,
-     "rate": 0.6562
+     "k": 22,
+     "rate": 0.6111
     },
     "f3_concentrated": {
      "ci95": [
-      0.4226,
-      0.7448
+      0.4486,
+      0.7522
      ],
-     "k": 19,
-     "rate": 0.5938
+     "k": 22,
+     "rate": 0.6111
     },
     "f4_repeat_launcher": {
      "ci95": [
-      0.2817,
-      0.6067
+      0.2714,
+      0.578
      ],
-     "k": 14,
-     "rate": 0.4375
+     "k": 15,
+     "rate": 0.4167
     },
     "f5_shared_funder": {
      "ci95": [
-      0.0324,
-      0.2422
+      0.0287,
+      0.2183
      ],
      "k": 3,
-     "rate": 0.0938
+     "rate": 0.0833
     },
-    "n": 32
+    "n": 36
    },
-   "z": 29.42
+   "z": 29.62
   },
   {
    "alive_2h": {
@@ -450,59 +450,59 @@
     "Make All Moon Again"
    ],
    "first_seen_utc": 1796357490,
-   "launches_1h": 20,
+   "launches_1h": 15,
    "launches_24h": 348,
-   "launches_6h": 69,
-   "launches_prior_72h": 1392,
+   "launches_6h": 74,
+   "launches_prior_72h": 1397,
    "lift_vs_own_history": 0.75,
    "sample_tokens": 192,
-   "share_of_launches_24h": 0.01039,
+   "share_of_launches_24h": 0.01044,
    "state": "peaking",
    "theme": "moon",
    "warnings": {
     "f1_launch_heavy": {
      "ci95": [
-      0.2406,
-      0.539
+      0.2213,
+      0.5049
      ],
      "k": 14,
-     "rate": 0.3784
+     "rate": 0.35
     },
     "f2_launch_sold_out": {
      "ci95": [
-      0.628,
-      0.8861
+      0.6524,
+      0.895
      ],
-     "k": 29,
-     "rate": 0.7838
+     "k": 32,
+     "rate": 0.8
     },
     "f3_concentrated": {
      "ci95": [
-      0.8618,
-      0.9952
+      0.8712,
+      0.9956
      ],
-     "k": 36,
-     "rate": 0.973
+     "k": 39,
+     "rate": 0.975
     },
     "f4_repeat_launcher": {
      "ci95": [
-      0.461,
-      0.7594
+      0.4703,
+      0.7578
      ],
-     "k": 23,
-     "rate": 0.6216
+     "k": 25,
+     "rate": 0.625
     },
     "f5_shared_funder": {
      "ci95": [
-      0.0048,
-      0.1382
+      0.0044,
+      0.1288
      ],
      "k": 1,
-     "rate": 0.027
+     "rate": 0.025
     },
-    "n": 37
+    "n": 40
    },
-   "z": -5.38
+   "z": -5.45
   },
   {
    "alive_2h": {
@@ -521,60 +521,60 @@
     "The Black Bull",
     "Black Mirror Amazon Robot"
    ],
-   "first_seen_utc": 1796356892,
-   "launches_1h": 16,
-   "launches_24h": 327,
+   "first_seen_utc": 1796358474,
+   "launches_1h": 12,
+   "launches_24h": 326,
    "launches_6h": 152,
    "launches_prior_72h": 652,
    "lift_vs_own_history": 1.5,
    "sample_tokens": 102,
-   "share_of_launches_24h": 0.00976,
+   "share_of_launches_24h": 0.00978,
    "state": "rising",
    "theme": "black",
    "warnings": {
     "f1_launch_heavy": {
      "ci95": [
-      0.1857,
-      0.4986
+      0.2149,
+      0.5209
      ],
-     "k": 10,
-     "rate": 0.3226
+     "k": 12,
+     "rate": 0.3529
     },
     "f2_launch_sold_out": {
      "ci95": [
-      0.751,
-      0.9665
+      0.7704,
+      0.9695
      ],
-     "k": 28,
-     "rate": 0.9032
+     "k": 31,
+     "rate": 0.9118
     },
     "f3_concentrated": {
      "ci95": [
-      0.751,
-      0.9665
+      0.7704,
+      0.9695
      ],
-     "k": 28,
-     "rate": 0.9032
+     "k": 31,
+     "rate": 0.9118
     },
     "f4_repeat_launcher": {
      "ci95": [
-      0.6372,
-      0.9081
+      0.6649,
+      0.9165
      ],
-     "k": 25,
-     "rate": 0.8065
+     "k": 28,
+     "rate": 0.8235
     },
     "f5_shared_funder": {
      "ci95": [
-      0.0057,
-      0.1619
+      0.0052,
+      0.1492
      ],
      "k": 1,
-     "rate": 0.0323
+     "rate": 0.0294
     },
-    "n": 31
+    "n": 34
    },
-   "z": 7.42
+   "z": 7.35
   },
   {
    "alive_2h": {
@@ -595,58 +595,58 @@
    ],
    "first_seen_utc": 1796389132,
    "launches_1h": 1,
-   "launches_24h": 323,
+   "launches_24h": 308,
    "launches_6h": 3,
-   "launches_prior_72h": 4,
-   "lift_vs_own_history": 138.86,
+   "launches_prior_72h": 19,
+   "lift_vs_own_history": 42.14,
    "sample_tokens": 50,
-   "share_of_launches_24h": 0.00964,
+   "share_of_launches_24h": 0.00924,
    "state": "fading",
    "theme": "amc",
    "warnings": {
     "f1_launch_heavy": {
      "ci95": [
-      0.3116,
-      0.5769
+      0.2885,
+      0.5572
      ],
-     "k": 22,
-     "rate": 0.44
+     "k": 20,
+     "rate": 0.4167
     },
     "f2_launch_sold_out": {
      "ci95": [
-      0.6045,
-      0.8413
+      0.59,
+      0.8343
      ],
-     "k": 37,
-     "rate": 0.74
+     "k": 35,
+     "rate": 0.7292
     },
     "f3_concentrated": {
      "ci95": [
-      0.7149,
-      0.9166
+      0.7042,
+      0.913
      ],
-     "k": 42,
-     "rate": 0.84
+     "k": 40,
+     "rate": 0.8333
     },
     "f4_repeat_launcher": {
      "ci95": [
-      0.5625,
-      0.809
+      0.5682,
+      0.8176
      ],
-     "k": 35,
-     "rate": 0.7
+     "k": 34,
+     "rate": 0.7083
     },
     "f5_shared_funder": {
      "ci95": [
       0.0,
-      0.0714
+      0.0741
      ],
      "k": 0,
      "rate": 0.0
     },
-    "n": 50
+    "n": 48
    },
-   "z": 210.58
+   "z": 111.4
   },
   {
    "alive_2h": {
@@ -661,60 +661,60 @@
    "examples": [
     "GIGACAT"
    ],
-   "first_seen_utc": 1796356417,
-   "launches_1h": 0,
-   "launches_24h": 291,
-   "launches_6h": 24,
-   "launches_prior_72h": 97,
-   "lift_vs_own_history": 8.76,
+   "first_seen_utc": 1796413972,
+   "launches_1h": 1,
+   "launches_24h": 292,
+   "launches_6h": 25,
+   "launches_prior_72h": 96,
+   "lift_vs_own_history": 8.88,
    "sample_tokens": 41,
-   "share_of_launches_24h": 0.00869,
+   "share_of_launches_24h": 0.00876,
    "state": "fading",
    "theme": "gigacat",
    "warnings": {
     "f1_launch_heavy": {
      "ci95": [
-      0.0055,
-      0.1574
+      0.0051,
+      0.1453
      ],
      "k": 1,
-     "rate": 0.0312
+     "rate": 0.0286
     },
     "f2_launch_sold_out": {
      "ci95": [
-      0.5789,
-      0.8675
+      0.6098,
+      0.8793
      ],
-     "k": 24,
-     "rate": 0.75
+     "k": 27,
+     "rate": 0.7714
     },
     "f3_concentrated": {
      "ci95": [
-      0.8928,
+      0.9011,
       1.0
      ],
-     "k": 32,
+     "k": 35,
      "rate": 1.0
     },
     "f4_repeat_launcher": {
      "ci95": [
-      0.8928,
+      0.9011,
       1.0
      ],
-     "k": 32,
+     "k": 35,
      "rate": 1.0
     },
     "f5_shared_funder": {
      "ci95": [
       0.0,
-      0.1072
+      0.0989
      ],
      "k": 0,
      "rate": 0.0
     },
-    "n": 32
+    "n": 35
    },
-   "z": 44.8
+   "z": 45.26
   },
   {
    "alive_2h": {
@@ -734,16 +734,59 @@
     "THIS WILL MAKE SOLANA LIKE BTC"
    ],
    "first_seen_utc": 1796358046,
-   "launches_1h": 28,
+   "launches_1h": 29,
    "launches_24h": 282,
-   "launches_6h": 58,
-   "launches_prior_72h": 860,
+   "launches_6h": 59,
+   "launches_prior_72h": 861,
    "lift_vs_own_history": 0.98,
-   "sample_tokens": 138,
-   "share_of_launches_24h": 0.00842,
+   "sample_tokens": 141,
+   "share_of_launches_24h": 0.00846,
    "state": "peaking",
    "theme": "btc",
-   "z": -0.28
+   "warnings": {
+    "f1_launch_heavy": {
+     "ci95": [
+      0.2112,
+      0.5305
+     ],
+     "k": 11,
+     "rate": 0.3548
+    },
+    "f2_launch_sold_out": {
+     "ci95": [
+      0.2916,
+      0.6223
+     ],
+     "k": 14,
+     "rate": 0.4516
+    },
+    "f3_concentrated": {
+     "ci95": [
+      0.7115,
+      0.9487
+     ],
+     "k": 27,
+     "rate": 0.871
+    },
+    "f4_repeat_launcher": {
+     "ci95": [
+      0.4695,
+      0.7888
+     ],
+     "k": 20,
+     "rate": 0.6452
+    },
+    "f5_shared_funder": {
+     "ci95": [
+      -0.0,
+      0.1103
+     ],
+     "k": 0,
+     "rate": 0.0
+    },
+    "n": 31
+   },
+   "z": -0.29
   },
   {
    "alive_2h": {
@@ -759,17 +802,85 @@
     "READ LMAO",
     "Schröders"
    ],
-   "first_seen_utc": 1796356393,
+   "first_seen_utc": 1796357148,
    "launches_1h": 2,
    "launches_24h": 268,
    "launches_6h": 8,
-   "launches_prior_72h": 253,
-   "lift_vs_own_history": 3.15,
+   "launches_prior_72h": 221,
+   "lift_vs_own_history": 3.6,
    "sample_tokens": 47,
-   "share_of_launches_24h": 0.008,
+   "share_of_launches_24h": 0.00804,
    "state": "fading",
    "theme": "read",
-   "z": 19.88
+   "z": 22.49
+  },
+  {
+   "alive_2h": {
+    "ci95": [
+     0.0,
+     0.7935
+    ],
+    "of_live_labelled": 1,
+    "survived": 0
+   },
+   "alive_at_minute_15": 3,
+   "examples": [
+    "GTAAAA66666666666666666"
+   ],
+   "first_seen_utc": 1796415735,
+   "launches_1h": 52,
+   "launches_24h": 244,
+   "launches_6h": 202,
+   "launches_prior_72h": 24,
+   "lift_vs_own_history": 27.22,
+   "sample_tokens": 36,
+   "share_of_launches_24h": 0.00732,
+   "state": "rising",
+   "theme": "gtaaaa66666666666666666",
+   "warnings": {
+    "f1_launch_heavy": {
+     "ci95": [
+      0.0,
+      0.1072
+     ],
+     "k": 0,
+     "rate": 0.0
+    },
+    "f2_launch_sold_out": {
+     "ci95": [
+      0.6825,
+      0.9314
+     ],
+     "k": 27,
+     "rate": 0.8438
+    },
+    "f3_concentrated": {
+     "ci95": [
+      0.8426,
+      0.9945
+     ],
+     "k": 31,
+     "rate": 0.9688
+    },
+    "f4_repeat_launcher": {
+     "ci95": [
+      0.8928,
+      1.0
+     ],
+     "k": 32,
+     "rate": 1.0
+    },
+    "f5_shared_funder": {
+     "ci95": [
+      0.0,
+      0.1072
+     ],
+     "k": 0,
+     "rate": 0.0
+    },
+    "n": 32
+   },
+   "z": 78.67
   },
   {
    "alive_2h": {
@@ -788,42 +899,17 @@
     "green sex machine",
     "GREEN BITCOIN"
    ],
-   "first_seen_utc": 1796356777,
+   "first_seen_utc": 1796357532,
    "launches_1h": 4,
-   "launches_24h": 239,
-   "launches_6h": 54,
-   "launches_prior_72h": 730,
-   "lift_vs_own_history": 0.98,
+   "launches_24h": 240,
+   "launches_6h": 55,
+   "launches_prior_72h": 729,
+   "lift_vs_own_history": 0.99,
    "sample_tokens": 98,
-   "share_of_launches_24h": 0.00713,
+   "share_of_launches_24h": 0.0072,
    "state": "peaking",
    "theme": "green",
-   "z": -0.28
-  },
-  {
-   "alive_2h": {
-    "ci95": [
-     0.0,
-     0.7935
-    ],
-    "of_live_labelled": 1,
-    "survived": 0
-   },
-   "alive_at_minute_15": 3,
-   "examples": [
-    "GTAAAA66666666666666666"
-   ],
-   "first_seen_utc": 1796415735,
-   "launches_1h": 69,
-   "launches_24h": 236,
-   "launches_6h": 194,
-   "launches_prior_72h": 24,
-   "lift_vs_own_history": 26.33,
-   "sample_tokens": 33,
-   "share_of_launches_24h": 0.00704,
-   "state": "rising",
-   "theme": "gtaaaa66666666666666666",
-   "z": 76.0
+   "z": -0.19
   },
   {
    "alive_2h": {
@@ -843,16 +929,42 @@
     "MAX Mayhem"
    ],
    "first_seen_utc": 1796359902,
-   "launches_1h": 4,
+   "launches_1h": 2,
    "launches_24h": 221,
    "launches_6h": 21,
    "launches_prior_72h": 426,
    "lift_vs_own_history": 1.55,
    "sample_tokens": 71,
-   "share_of_launches_24h": 0.0066,
+   "share_of_launches_24h": 0.00663,
    "state": "fading",
    "theme": "mayhem",
    "z": 6.61
+  },
+  {
+   "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
+    "The Boyz",
+    "THE BOYZ",
+    "Green The Boyz",
+    "🚀 The Boyz",
+    "The Boyz 🍀"
+   ],
+   "first_seen_utc": 1796686847,
+   "launches_1h": 38,
+   "launches_24h": 205,
+   "launches_6h": 205,
+   "launches_prior_72h": 0,
+   "lift_vs_own_history": 206.0,
+   "sample_tokens": 26,
+   "share_of_launches_24h": 0.00615,
+   "state": "born",
+   "theme": "boyz",
+   "z": 205.0
   },
   {
    "alive_2h": {
@@ -873,41 +985,15 @@
    ],
    "first_seen_utc": 1796530706,
    "launches_1h": 0,
-   "launches_24h": 206,
+   "launches_24h": 203,
    "launches_6h": 86,
-   "launches_prior_72h": 220,
-   "lift_vs_own_history": 2.78,
+   "launches_prior_72h": 223,
+   "lift_vs_own_history": 2.71,
    "sample_tokens": 53,
-   "share_of_launches_24h": 0.00615,
+   "share_of_launches_24h": 0.00609,
    "state": "rising",
    "theme": "👍",
-   "z": 15.39
-  },
-  {
-   "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
-    "The Boyz",
-    "THE BOYZ",
-    "Green The Boyz",
-    "🚀 The Boyz",
-    "The Boyz 🍀"
-   ],
-   "first_seen_utc": 1796686847,
-   "launches_1h": 50,
-   "launches_24h": 205,
-   "launches_6h": 205,
-   "launches_prior_72h": 0,
-   "lift_vs_own_history": 206.0,
-   "sample_tokens": 22,
-   "share_of_launches_24h": 0.00612,
-   "state": "born",
-   "theme": "boyz",
-   "z": 205.0
+   "z": 14.82
   },
   {
    "alive_2h": {
@@ -926,17 +1012,46 @@
     "Flying Shrooms Goat",
     "petrick"
    ],
-   "first_seen_utc": 1796356378,
-   "launches_1h": 20,
-   "launches_24h": 198,
-   "launches_6h": 62,
+   "first_seen_utc": 1796357490,
+   "launches_1h": 16,
+   "launches_24h": 199,
+   "launches_6h": 65,
    "launches_prior_72h": 842,
    "lift_vs_own_history": 0.71,
    "sample_tokens": 138,
-   "share_of_launches_24h": 0.00591,
+   "share_of_launches_24h": 0.00597,
    "state": "peaking",
    "theme": "goat",
-   "z": -4.93
+   "z": -4.87
+  },
+  {
+   "alive_2h": {
+    "ci95": [
+     0.0,
+     0.3543
+    ],
+    "of_live_labelled": 7,
+    "survived": 0
+   },
+   "alive_at_minute_15": 7,
+   "examples": [
+    "DOGE PAID",
+    "DOGE BIRTHDAY",
+    "RugDoge",
+    "Do Only Good Everyday",
+    "[invalid]"
+   ],
+   "first_seen_utc": 1796357294,
+   "launches_1h": 10,
+   "launches_24h": 198,
+   "launches_6h": 53,
+   "launches_prior_72h": 755,
+   "lift_vs_own_history": 0.79,
+   "sample_tokens": 97,
+   "share_of_launches_24h": 0.00594,
+   "state": "peaking",
+   "theme": "doge",
+   "z": -3.38
   },
   {
    "alive_2h": {
@@ -956,45 +1071,16 @@
     "Bitcoin Relic"
    ],
    "first_seen_utc": 1796357501,
-   "launches_1h": 9,
-   "launches_24h": 197,
-   "launches_6h": 26,
-   "launches_prior_72h": 1166,
-   "lift_vs_own_history": 0.51,
+   "launches_1h": 6,
+   "launches_24h": 195,
+   "launches_6h": 27,
+   "launches_prior_72h": 1169,
+   "lift_vs_own_history": 0.5,
    "sample_tokens": 154,
-   "share_of_launches_24h": 0.00588,
+   "share_of_launches_24h": 0.00585,
    "state": "fading",
    "theme": "bitcoin",
-   "z": -9.71
-  },
-  {
-   "alive_2h": {
-    "ci95": [
-     0.0,
-     0.3543
-    ],
-    "of_live_labelled": 7,
-    "survived": 0
-   },
-   "alive_at_minute_15": 7,
-   "examples": [
-    "DOGE PAID",
-    "DOGE BIRTHDAY",
-    "RugDoge",
-    "Do Only Good Everyday",
-    "[invalid]"
-   ],
-   "first_seen_utc": 1796356814,
-   "launches_1h": 17,
-   "launches_24h": 197,
-   "launches_6h": 52,
-   "launches_prior_72h": 756,
-   "lift_vs_own_history": 0.78,
-   "sample_tokens": 95,
-   "share_of_launches_24h": 0.00588,
-   "state": "peaking",
-   "theme": "doge",
-   "z": -3.46
+   "z": -9.85
   },
   {
    "alive_2h": {
@@ -1014,16 +1100,16 @@
     "FROG"
    ],
    "first_seen_utc": 1796358763,
-   "launches_1h": 5,
-   "launches_24h": 188,
-   "launches_6h": 17,
-   "launches_prior_72h": 621,
+   "launches_1h": 4,
+   "launches_24h": 189,
+   "launches_6h": 19,
+   "launches_prior_72h": 622,
    "lift_vs_own_history": 0.91,
    "sample_tokens": 92,
-   "share_of_launches_24h": 0.00561,
+   "share_of_launches_24h": 0.00567,
    "state": "fading",
    "theme": "frog",
-   "z": -1.32
+   "z": -1.27
   },
   {
    "alive_2h": {
@@ -1044,15 +1130,15 @@
    ],
    "first_seen_utc": 1796357158,
    "launches_1h": 9,
-   "launches_24h": 187,
-   "launches_6h": 19,
-   "launches_prior_72h": 448,
+   "launches_24h": 188,
+   "launches_6h": 21,
+   "launches_prior_72h": 449,
    "lift_vs_own_history": 1.25,
    "sample_tokens": 66,
-   "share_of_launches_24h": 0.00558,
+   "share_of_launches_24h": 0.00564,
    "state": "fading",
    "theme": "trench",
-   "z": 3.07
+   "z": 3.12
   },
   {
    "alive_2h": {
@@ -1071,14 +1157,14 @@
     "Get Paid Nigga",
     "Pump Callout Paid"
    ],
-   "first_seen_utc": 1796357112,
-   "launches_1h": 19,
+   "first_seen_utc": 1796357294,
+   "launches_1h": 11,
    "launches_24h": 175,
-   "launches_6h": 56,
+   "launches_6h": 57,
    "launches_prior_72h": 715,
    "lift_vs_own_history": 0.74,
-   "sample_tokens": 90,
-   "share_of_launches_24h": 0.00522,
+   "sample_tokens": 91,
+   "share_of_launches_24h": 0.00525,
    "state": "peaking",
    "theme": "paid",
    "z": -4.09
@@ -1098,19 +1184,19 @@
     "SolAURA",
     "L aura",
     "Aura Leverage",
-    "QUANTUM AURA"
+    "Aura"
    ],
-   "first_seen_utc": 1796356694,
-   "launches_1h": 12,
-   "launches_24h": 169,
-   "launches_6h": 23,
-   "launches_prior_72h": 614,
+   "first_seen_utc": 1796357214,
+   "launches_1h": 15,
+   "launches_24h": 170,
+   "launches_6h": 26,
+   "launches_prior_72h": 612,
    "lift_vs_own_history": 0.83,
-   "sample_tokens": 88,
-   "share_of_launches_24h": 0.00504,
+   "sample_tokens": 89,
+   "share_of_launches_24h": 0.0051,
    "state": "fading",
    "theme": "aura",
-   "z": -2.49
+   "z": -2.37
   },
   {
    "alive_2h": {
@@ -1128,17 +1214,17 @@
     "Doomed Doobie",
     "Doomed"
    ],
-   "first_seen_utc": 1796356237,
-   "launches_1h": 7,
+   "first_seen_utc": 1796357428,
+   "launches_1h": 6,
    "launches_24h": 167,
-   "launches_6h": 18,
-   "launches_prior_72h": 574,
-   "lift_vs_own_history": 0.87,
-   "sample_tokens": 101,
-   "share_of_launches_24h": 0.00498,
+   "launches_6h": 19,
+   "launches_prior_72h": 573,
+   "lift_vs_own_history": 0.88,
+   "sample_tokens": 100,
+   "share_of_launches_24h": 0.00501,
    "state": "fading",
    "theme": "doomed",
-   "z": -1.75
+   "z": -1.73
   },
   {
    "alive_2h": {
@@ -1157,17 +1243,17 @@
     "Elon",
     "elon masked man"
    ],
-   "first_seen_utc": 1796356256,
-   "launches_1h": 6,
-   "launches_24h": 164,
-   "launches_6h": 49,
+   "first_seen_utc": 1796357564,
+   "launches_1h": 7,
+   "launches_24h": 166,
+   "launches_6h": 52,
    "launches_prior_72h": 587,
-   "lift_vs_own_history": 0.84,
-   "sample_tokens": 99,
-   "share_of_launches_24h": 0.0049,
+   "lift_vs_own_history": 0.85,
+   "sample_tokens": 100,
+   "share_of_launches_24h": 0.00498,
    "state": "peaking",
    "theme": "elon",
-   "z": -2.26
+   "z": -2.12
   },
   {
    "alive_2h": {
@@ -1187,16 +1273,16 @@
     "Pump Life"
    ],
    "first_seen_utc": 1796357158,
-   "launches_1h": 14,
-   "launches_24h": 160,
-   "launches_6h": 49,
-   "launches_prior_72h": 571,
-   "lift_vs_own_history": 0.84,
+   "launches_1h": 13,
+   "launches_24h": 162,
+   "launches_6h": 52,
+   "launches_prior_72h": 572,
+   "lift_vs_own_history": 0.85,
    "sample_tokens": 75,
-   "share_of_launches_24h": 0.00478,
+   "share_of_launches_24h": 0.00486,
    "state": "peaking",
    "theme": "life",
-   "z": -2.19
+   "z": -2.07
   },
   {
    "alive_2h": {
@@ -1216,13 +1302,13 @@
     "hows being broke?"
    ],
    "first_seen_utc": 1796357423,
-   "launches_1h": 9,
+   "launches_1h": 7,
    "launches_24h": 159,
    "launches_6h": 26,
    "launches_prior_72h": 308,
    "lift_vs_own_history": 1.54,
    "sample_tokens": 54,
-   "share_of_launches_24h": 0.00475,
+   "share_of_launches_24h": 0.00477,
    "state": "fading",
    "theme": "satinu",
    "z": 5.53
@@ -1244,17 +1330,17 @@
     "Rocket Ship",
     "Boomed Rocket"
    ],
-   "first_seen_utc": 1796356237,
+   "first_seen_utc": 1796357214,
    "launches_1h": 6,
-   "launches_24h": 148,
-   "launches_6h": 18,
-   "launches_prior_72h": 633,
-   "lift_vs_own_history": 0.7,
-   "sample_tokens": 115,
-   "share_of_launches_24h": 0.00442,
+   "launches_24h": 149,
+   "launches_6h": 20,
+   "launches_prior_72h": 632,
+   "lift_vs_own_history": 0.71,
+   "sample_tokens": 114,
+   "share_of_launches_24h": 0.00447,
    "state": "fading",
    "theme": "rocket",
-   "z": -4.33
+   "z": -4.24
   },
   {
    "alive_2h": {
@@ -1273,34 +1359,34 @@
     "Satoshi Nakamoto",
     "Satoshi’s Ghost"
    ],
-   "first_seen_utc": 1796356187,
+   "first_seen_utc": 1796358842,
    "launches_1h": 0,
    "launches_24h": 142,
    "launches_6h": 11,
-   "launches_prior_72h": 734,
-   "lift_vs_own_history": 0.58,
-   "sample_tokens": 110,
-   "share_of_launches_24h": 0.00424,
+   "launches_prior_72h": 729,
+   "lift_vs_own_history": 0.59,
+   "sample_tokens": 107,
+   "share_of_launches_24h": 0.00426,
    "state": "fading",
    "theme": "satoshi",
-   "z": -6.55
+   "z": -6.47
   }
  ],
  "copycats_last_hour": [
   {
-   "launches": 69,
+   "launches": 52,
    "name": "gtaaaa66666666666666666"
   },
   {
-   "launches": 56,
+   "launches": 41,
    "name": "gta666666666666666666"
   },
   {
-   "launches": 50,
+   "launches": 38,
    "name": "the boyz"
   },
   {
-   "launches": 27,
+   "launches": 34,
    "name": "buzz cut"
   },
   {
@@ -1308,101 +1394,29 @@
    "name": "insane btc tech???"
   },
   {
-   "launches": 17,
-   "name": "hope"
+   "launches": 21,
+   "name": "sydney sweeny"
   },
   {
-   "launches": 16,
+   "launches": 20,
+   "name": "tits"
+  },
+  {
+   "launches": 20,
+   "name": "golden inu"
+  },
+  {
+   "launches": 15,
    "name": "megan fox"
   },
   {
    "launches": 15,
    "name": "catecoin"
-  },
-  {
-   "launches": 13,
-   "name": "doge paid"
-  },
-  {
-   "launches": 13,
-   "name": "dogbaton"
   }
  ],
- "launches_24h": 33501,
+ "launches_24h": 33326,
  "note": "A theme is a word from token names. Surging = last 24 h at least 2x its own rate over the prior 72 h. Survival figures come from the 12% sample and only from tokens still trading at minute 15.",
  "surging": [
-  {
-   "alive_2h": {
-    "ci95": [
-     0.0257,
-     0.5131
-    ],
-    "of_live_labelled": 7,
-    "survived": 1
-   },
-   "alive_at_minute_15": 7,
-   "examples": [
-    "A Meme Cat",
-    "A Meme Coin",
-    "AMC",
-    "A Micro Cock",
-    "A MEME COIN"
-   ],
-   "first_seen_utc": 1796389132,
-   "launches_1h": 1,
-   "launches_24h": 323,
-   "launches_6h": 3,
-   "launches_prior_72h": 4,
-   "lift_vs_own_history": 138.86,
-   "sample_tokens": 50,
-   "share_of_launches_24h": 0.00964,
-   "state": "fading",
-   "theme": "amc",
-   "warnings": {
-    "f1_launch_heavy": {
-     "ci95": [
-      0.3116,
-      0.5769
-     ],
-     "k": 22,
-     "rate": 0.44
-    },
-    "f2_launch_sold_out": {
-     "ci95": [
-      0.6045,
-      0.8413
-     ],
-     "k": 37,
-     "rate": 0.74
-    },
-    "f3_concentrated": {
-     "ci95": [
-      0.7149,
-      0.9166
-     ],
-     "k": 42,
-     "rate": 0.84
-    },
-    "f4_repeat_launcher": {
-     "ci95": [
-      0.5625,
-      0.809
-     ],
-     "k": 35,
-     "rate": 0.7
-    },
-    "f5_shared_funder": {
-     "ci95": [
-      0.0,
-      0.0714
-     ],
-     "k": 0,
-     "rate": 0.0
-    },
-    "n": 50
-   },
-   "z": 210.58
-  },
   {
    "alive_2h": {
     "ci95": [
@@ -1421,13 +1435,13 @@
     "READ LMAO"
    ],
    "first_seen_utc": 1796375527,
-   "launches_1h": 9,
-   "launches_24h": 600,
-   "launches_6h": 40,
+   "launches_1h": 7,
+   "launches_24h": 602,
+   "launches_6h": 42,
    "launches_prior_72h": 21,
-   "lift_vs_own_history": 75.12,
+   "lift_vs_own_history": 75.38,
    "sample_tokens": 59,
-   "share_of_launches_24h": 0.01791,
+   "share_of_launches_24h": 0.01806,
    "state": "fading",
    "theme": "poppy",
    "warnings": {
@@ -1473,7 +1487,7 @@
     },
     "n": 55
    },
-   "z": 209.66
+   "z": 210.36
   },
   {
    "alive_2h": {
@@ -1490,13 +1504,13 @@
     "The Boyz 🍀"
    ],
    "first_seen_utc": 1796686847,
-   "launches_1h": 50,
+   "launches_1h": 38,
    "launches_24h": 205,
    "launches_6h": 205,
    "launches_prior_72h": 0,
    "lift_vs_own_history": 206.0,
-   "sample_tokens": 22,
-   "share_of_launches_24h": 0.00612,
+   "sample_tokens": 26,
+   "share_of_launches_24h": 0.00615,
    "state": "born",
    "theme": "boyz",
    "z": 205.0
@@ -1516,16 +1530,88 @@
     "Singra"
    ],
    "first_seen_utc": 1796696501,
-   "launches_1h": 2,
+   "launches_1h": 1,
    "launches_24h": 124,
    "launches_6h": 124,
    "launches_prior_72h": 0,
    "lift_vs_own_history": 125.0,
    "sample_tokens": 17,
-   "share_of_launches_24h": 0.0037,
+   "share_of_launches_24h": 0.00372,
    "state": "born",
    "theme": "singra",
    "z": 124.0
+  },
+  {
+   "alive_2h": {
+    "ci95": [
+     0.0257,
+     0.5131
+    ],
+    "of_live_labelled": 7,
+    "survived": 1
+   },
+   "alive_at_minute_15": 7,
+   "examples": [
+    "A Meme Cat",
+    "A Meme Coin",
+    "AMC",
+    "A Micro Cock",
+    "A MEME COIN"
+   ],
+   "first_seen_utc": 1796389132,
+   "launches_1h": 1,
+   "launches_24h": 308,
+   "launches_6h": 3,
+   "launches_prior_72h": 19,
+   "lift_vs_own_history": 42.14,
+   "sample_tokens": 50,
+   "share_of_launches_24h": 0.00924,
+   "state": "fading",
+   "theme": "amc",
+   "warnings": {
+    "f1_launch_heavy": {
+     "ci95": [
+      0.2885,
+      0.5572
+     ],
+     "k": 20,
+     "rate": 0.4167
+    },
+    "f2_launch_sold_out": {
+     "ci95": [
+      0.59,
+      0.8343
+     ],
+     "k": 35,
+     "rate": 0.7292
+    },
+    "f3_concentrated": {
+     "ci95": [
+      0.7042,
+      0.913
+     ],
+     "k": 40,
+     "rate": 0.8333
+    },
+    "f4_repeat_launcher": {
+     "ci95": [
+      0.5682,
+      0.8176
+     ],
+     "k": 34,
+     "rate": 0.7083
+    },
+    "f5_shared_funder": {
+     "ci95": [
+      0.0,
+      0.0741
+     ],
+     "k": 0,
+     "rate": 0.0
+    },
+    "n": 48
+   },
+   "z": 111.4
   },
   {
    "alive_2h": {
@@ -1549,7 +1635,7 @@
    "launches_prior_72h": 0,
    "lift_vs_own_history": 109.0,
    "sample_tokens": 9,
-   "share_of_launches_24h": 0.00322,
+   "share_of_launches_24h": 0.00324,
    "state": "born",
    "theme": "t3coin",
    "z": 108.0
@@ -1578,7 +1664,7 @@
    "launches_prior_72h": 3,
    "lift_vs_own_history": 68.5,
    "sample_tokens": 18,
-   "share_of_launches_24h": 0.00406,
+   "share_of_launches_24h": 0.00408,
    "state": "fading",
    "theme": "basalt",
    "z": 95.46
@@ -1607,7 +1693,7 @@
    "launches_prior_72h": 0,
    "lift_vs_own_history": 84.0,
    "sample_tokens": 11,
-   "share_of_launches_24h": 0.00248,
+   "share_of_launches_24h": 0.00249,
    "state": "born",
    "theme": "pikku",
    "z": 83.0
@@ -1626,16 +1712,59 @@
     "GTAAAA66666666666666666"
    ],
    "first_seen_utc": 1796415735,
-   "launches_1h": 69,
-   "launches_24h": 236,
-   "launches_6h": 194,
+   "launches_1h": 52,
+   "launches_24h": 244,
+   "launches_6h": 202,
    "launches_prior_72h": 24,
-   "lift_vs_own_history": 26.33,
-   "sample_tokens": 33,
-   "share_of_launches_24h": 0.00704,
+   "lift_vs_own_history": 27.22,
+   "sample_tokens": 36,
+   "share_of_launches_24h": 0.00732,
    "state": "rising",
    "theme": "gtaaaa66666666666666666",
-   "z": 76.0
+   "warnings": {
+    "f1_launch_heavy": {
+     "ci95": [
+      0.0,
+      0.1072
+     ],
+     "k": 0,
+     "rate": 0.0
+    },
+    "f2_launch_sold_out": {
+     "ci95": [
+      0.6825,
+      0.9314
+     ],
+     "k": 27,
+     "rate": 0.8438
+    },
+    "f3_concentrated": {
+     "ci95": [
+      0.8426,
+      0.9945
+     ],
+     "k": 31,
+     "rate": 0.9688
+    },
+    "f4_repeat_launcher": {
+     "ci95": [
+      0.8928,
+      1.0
+     ],
+     "k": 32,
+     "rate": 1.0
+    },
+    "f5_shared_funder": {
+     "ci95": [
+      0.0,
+      0.1072
+     ],
+     "k": 0,
+     "rate": 0.0
+    },
+    "n": 32
+   },
+   "z": 78.67
   },
   {
    "alive_2h": {
@@ -1654,7 +1783,7 @@
    "launches_prior_72h": 0,
    "lift_vs_own_history": 72.0,
    "sample_tokens": 10,
-   "share_of_launches_24h": 0.00212,
+   "share_of_launches_24h": 0.00213,
    "state": "born",
    "theme": "hdg",
    "z": 71.0
@@ -1683,7 +1812,7 @@
    "launches_prior_72h": 1,
    "lift_vs_own_history": 61.5,
    "sample_tokens": 5,
-   "share_of_launches_24h": 0.00242,
+   "share_of_launches_24h": 0.00243,
    "state": "born",
    "theme": "peso",
    "z": 69.86
@@ -1712,9 +1841,31 @@
    "launches_prior_72h": 0,
    "lift_vs_own_history": 65.0,
    "sample_tokens": 9,
-   "share_of_launches_24h": 0.00191,
+   "share_of_launches_24h": 0.00192,
    "state": "born",
    "theme": "argentine",
+   "z": 64.0
+  },
+  {
+   "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
+    "GTA666666666666666666"
+   ],
+   "first_seen_utc": 1796697723,
+   "launches_1h": 41,
+   "launches_24h": 64,
+   "launches_6h": 64,
+   "launches_prior_72h": 0,
+   "lift_vs_own_history": 65.0,
+   "sample_tokens": 10,
+   "share_of_launches_24h": 0.00192,
+   "state": "born",
+   "theme": "gta666666666666666666",
    "z": 64.0
   },
   {
@@ -1737,32 +1888,10 @@
    "launches_prior_72h": 0,
    "lift_vs_own_history": 64.0,
    "sample_tokens": 8,
-   "share_of_launches_24h": 0.00188,
+   "share_of_launches_24h": 0.00189,
    "state": "born",
    "theme": "warriors",
    "z": 63.0
-  },
-  {
-   "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
-    "GTA666666666666666666"
-   ],
-   "first_seen_utc": 1796697723,
-   "launches_1h": 56,
-   "launches_24h": 62,
-   "launches_6h": 62,
-   "launches_prior_72h": 0,
-   "lift_vs_own_history": 63.0,
-   "sample_tokens": 9,
-   "share_of_launches_24h": 0.00185,
-   "state": "born",
-   "theme": "gta666666666666666666",
-   "z": 62.0
   },
   {
    "alive_2h": {
@@ -1782,7 +1911,7 @@
    "launches_prior_72h": 0,
    "lift_vs_own_history": 62.0,
    "sample_tokens": 9,
-   "share_of_launches_24h": 0.00182,
+   "share_of_launches_24h": 0.00183,
    "state": "born",
    "theme": "smke",
    "z": 61.0
@@ -1811,7 +1940,7 @@
    "launches_prior_72h": 1,
    "lift_vs_own_history": 51.75,
    "sample_tokens": 8,
-   "share_of_launches_24h": 0.00203,
+   "share_of_launches_24h": 0.00204,
    "state": "born",
    "theme": "ars",
    "z": 58.6
@@ -1835,10 +1964,33 @@
    "launches_prior_72h": 0,
    "lift_vs_own_history": 59.0,
    "sample_tokens": 8,
-   "share_of_launches_24h": 0.00173,
+   "share_of_launches_24h": 0.00174,
    "state": "born",
    "theme": "llc",
    "z": 58.0
+  },
+  {
+   "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
+    "Sydney Sweeny",
+    "SweenAI"
+   ],
+   "first_seen_utc": 1796662552,
+   "launches_1h": 21,
+   "launches_24h": 57,
+   "launches_6h": 21,
+   "launches_prior_72h": 0,
+   "lift_vs_own_history": 58.0,
+   "sample_tokens": 6,
+   "share_of_launches_24h": 0.00171,
+   "state": "born",
+   "theme": "sween",
+   "z": 57.0
   },
   {
    "alive_2h": {
@@ -1857,7 +2009,7 @@
    "launches_prior_72h": 0,
    "lift_vs_own_history": 53.0,
    "sample_tokens": 8,
-   "share_of_launches_24h": 0.00155,
+   "share_of_launches_24h": 0.00156,
    "state": "born",
    "theme": "blocky",
    "z": 52.0
@@ -1878,15 +2030,15 @@
    ],
    "first_seen_utc": 1796452359,
    "launches_1h": 7,
-   "launches_24h": 56,
-   "launches_6h": 55,
+   "launches_24h": 58,
+   "launches_6h": 57,
    "launches_prior_72h": 1,
-   "lift_vs_own_history": 42.75,
+   "lift_vs_own_history": 44.25,
    "sample_tokens": 4,
-   "share_of_launches_24h": 0.00167,
+   "share_of_launches_24h": 0.00174,
    "state": "born",
    "theme": "ballhog",
-   "z": 48.21
+   "z": 49.94
   },
   {
    "alive_2h": {
@@ -1912,33 +2064,10 @@
    "launches_prior_72h": 0,
    "lift_vs_own_history": 49.0,
    "sample_tokens": 7,
-   "share_of_launches_24h": 0.00143,
+   "share_of_launches_24h": 0.00144,
    "state": "born",
    "theme": "marcello",
    "z": 48.0
-  },
-  {
-   "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
-    "Sydney Sweeny",
-    "SweenAI"
-   ],
-   "first_seen_utc": 1796662552,
-   "launches_1h": 10,
-   "launches_24h": 46,
-   "launches_6h": 10,
-   "launches_prior_72h": 0,
-   "lift_vs_own_history": 47.0,
-   "sample_tokens": 6,
-   "share_of_launches_24h": 0.00137,
-   "state": "born",
-   "theme": "sween",
-   "z": 46.0
   },
   {
    "alive_2h": {
@@ -1953,60 +2082,86 @@
    "examples": [
     "GIGACAT"
    ],
-   "first_seen_utc": 1796356417,
-   "launches_1h": 0,
-   "launches_24h": 291,
-   "launches_6h": 24,
-   "launches_prior_72h": 97,
-   "lift_vs_own_history": 8.76,
+   "first_seen_utc": 1796413972,
+   "launches_1h": 1,
+   "launches_24h": 292,
+   "launches_6h": 25,
+   "launches_prior_72h": 96,
+   "lift_vs_own_history": 8.88,
    "sample_tokens": 41,
-   "share_of_launches_24h": 0.00869,
+   "share_of_launches_24h": 0.00876,
    "state": "fading",
    "theme": "gigacat",
    "warnings": {
     "f1_launch_heavy": {
      "ci95": [
-      0.0055,
-      0.1574
+      0.0051,
+      0.1453
      ],
      "k": 1,
-     "rate": 0.0312
+     "rate": 0.0286
     },
     "f2_launch_sold_out": {
      "ci95": [
-      0.5789,
-      0.8675
+      0.6098,
+      0.8793
      ],
-     "k": 24,
-     "rate": 0.75
+     "k": 27,
+     "rate": 0.7714
     },
     "f3_concentrated": {
      "ci95": [
-      0.8928,
+      0.9011,
       1.0
      ],
-     "k": 32,
+     "k": 35,
      "rate": 1.0
     },
     "f4_repeat_launcher": {
      "ci95": [
-      0.8928,
+      0.9011,
       1.0
      ],
-     "k": 32,
+     "k": 35,
      "rate": 1.0
     },
     "f5_shared_funder": {
      "ci95": [
       0.0,
-      0.1072
+      0.0989
      ],
      "k": 0,
      "rate": 0.0
     },
-    "n": 32
+    "n": 35
    },
-   "z": 44.8
+   "z": 45.26
+  },
+  {
+   "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
+    "Sydney Sweeny",
+    "SYDNEY",
+    "Sydney Sweeney Silence",
+    "Sydney Intelligence",
+    "green Sydney Sweeny"
+   ],
+   "first_seen_utc": 1796433669,
+   "launches_1h": 21,
+   "launches_24h": 76,
+   "launches_6h": 21,
+   "launches_prior_72h": 6,
+   "lift_vs_own_history": 25.67,
+   "sample_tokens": 10,
+   "share_of_launches_24h": 0.00228,
+   "state": "peaking",
+   "theme": "sydney",
+   "z": 42.72
   },
   {
    "alive_2h": {
@@ -2029,7 +2184,7 @@
    "launches_prior_72h": 0,
    "lift_vs_own_history": 43.0,
    "sample_tokens": 5,
-   "share_of_launches_24h": 0.00125,
+   "share_of_launches_24h": 0.00126,
    "state": "born",
    "theme": "pistacio",
    "z": 42.0
@@ -2058,7 +2213,7 @@
    "launches_prior_72h": 0,
    "lift_vs_own_history": 43.0,
    "sample_tokens": 2,
-   "share_of_launches_24h": 0.00125,
+   "share_of_launches_24h": 0.00126,
    "state": "born",
    "theme": "pseudonymous",
    "z": 42.0
@@ -2083,7 +2238,7 @@
    "launches_prior_72h": 0,
    "lift_vs_own_history": 42.0,
    "sample_tokens": 6,
-   "share_of_launches_24h": 0.00122,
+   "share_of_launches_24h": 0.00123,
    "state": "born",
    "theme": "nobby",
    "z": 41.0
@@ -2107,7 +2262,7 @@
    "launches_prior_72h": 0,
    "lift_vs_own_history": 42.0,
    "sample_tokens": 4,
-   "share_of_launches_24h": 0.00122,
+   "share_of_launches_24h": 0.00123,
    "state": "born",
    "theme": "pillage",
    "z": 41.0
@@ -2130,13 +2285,13 @@
     "pump profile has to be a gif"
    ],
    "first_seen_utc": 1796538718,
-   "launches_1h": 1,
+   "launches_1h": 0,
    "launches_24h": 68,
    "launches_6h": 1,
    "launches_prior_72h": 5,
    "lift_vs_own_history": 25.87,
    "sample_tokens": 11,
-   "share_of_launches_24h": 0.00203,
+   "share_of_launches_24h": 0.00204,
    "state": "fading",
    "theme": "popdog",
    "z": 40.62
@@ -2161,7 +2316,7 @@
    "launches_prior_72h": 35,
    "lift_vs_own_history": 12.08,
    "sample_tokens": 23,
-   "share_of_launches_24h": 0.00454,
+   "share_of_launches_24h": 0.00456,
    "state": "fading",
    "theme": "teddy",
    "z": 39.43
@@ -2186,7 +2341,7 @@
    "launches_prior_72h": 0,
    "lift_vs_own_history": 40.0,
    "sample_tokens": 6,
-   "share_of_launches_24h": 0.00116,
+   "share_of_launches_24h": 0.00117,
    "state": "born",
    "theme": "estrogenic",
    "z": 39.0
@@ -2208,7 +2363,7 @@
    "launches_prior_72h": 0,
    "lift_vs_own_history": 39.0,
    "sample_tokens": 4,
-   "share_of_launches_24h": 0.00113,
+   "share_of_launches_24h": 0.00114,
    "state": "born",
    "theme": "ders",
    "z": 38.0
@@ -2231,7 +2386,7 @@
    "launches_prior_72h": 0,
    "lift_vs_own_history": 39.0,
    "sample_tokens": 4,
-   "share_of_launches_24h": 0.00113,
+   "share_of_launches_24h": 0.00114,
    "state": "born",
    "theme": "fudded",
    "z": 38.0
@@ -2260,7 +2415,7 @@
    "launches_prior_72h": 1,
    "lift_vs_own_history": 33.75,
    "sample_tokens": 6,
-   "share_of_launches_24h": 0.00131,
+   "share_of_launches_24h": 0.00132,
    "state": "born",
    "theme": "ollie",
    "z": 37.82
@@ -2289,7 +2444,7 @@
    "launches_prior_72h": 4,
    "lift_vs_own_history": 25.29,
    "sample_tokens": 3,
-   "share_of_launches_24h": 0.00173,
+   "share_of_launches_24h": 0.00174,
    "state": "fading",
    "theme": "celebrity",
    "z": 37.1
@@ -2310,42 +2465,16 @@
     "SolvexSheep Intelligence"
    ],
    "first_seen_utc": 1796690510,
-   "launches_1h": 3,
+   "launches_1h": 1,
    "launches_24h": 37,
    "launches_6h": 37,
    "launches_prior_72h": 0,
    "lift_vs_own_history": 38.0,
    "sample_tokens": 6,
-   "share_of_launches_24h": 0.0011,
+   "share_of_launches_24h": 0.00111,
    "state": "born",
    "theme": "solvex",
    "z": 37.0
-  },
-  {
-   "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
-    "Sydney Sweeny",
-    "SYDNEY",
-    "Sydney Sweeney Silence",
-    "Sydney Intelligence",
-    "green Sydney Sweeny"
-   ],
-   "first_seen_utc": 1796433669,
-   "launches_1h": 10,
-   "launches_24h": 65,
-   "launches_6h": 10,
-   "launches_prior_72h": 6,
-   "lift_vs_own_history": 22.0,
-   "sample_tokens": 10,
-   "share_of_launches_24h": 0.00194,
-   "state": "fading",
-   "theme": "sydney",
-   "z": 36.37
   },
   {
    "alive_2h": {
@@ -2370,7 +2499,7 @@
    "launches_prior_72h": 17,
    "lift_vs_own_history": 15.0,
    "sample_tokens": 13,
-   "share_of_launches_24h": 0.00296,
+   "share_of_launches_24h": 0.00297,
    "state": "fading",
    "theme": "truth",
    "z": 36.15
@@ -2399,7 +2528,7 @@
    "launches_prior_72h": 1,
    "lift_vs_own_history": 32.25,
    "sample_tokens": 5,
-   "share_of_launches_24h": 0.00125,
+   "share_of_launches_24h": 0.00126,
    "state": "born",
    "theme": "gemma",
    "z": 36.08
@@ -2427,7 +2556,7 @@
    "launches_prior_72h": 3,
    "lift_vs_own_history": 26.0,
    "sample_tokens": 4,
-   "share_of_launches_24h": 0.00152,
+   "share_of_launches_24h": 0.00153,
    "state": "fading",
    "theme": "university",
    "z": 35.36
@@ -2450,7 +2579,7 @@
    "launches_prior_72h": 0,
    "lift_vs_own_history": 36.0,
    "sample_tokens": 2,
-   "share_of_launches_24h": 0.00104,
+   "share_of_launches_24h": 0.00105,
    "state": "born",
    "theme": "aditya",
    "z": 35.0
@@ -2478,7 +2607,7 @@
    "launches_prior_72h": 0,
    "lift_vs_own_history": 36.0,
    "sample_tokens": 3,
-   "share_of_launches_24h": 0.00104,
+   "share_of_launches_24h": 0.00105,
    "state": "born",
    "theme": "hyo",
    "z": 35.0
@@ -2501,13 +2630,13 @@
     "Zec long"
    ],
    "first_seen_utc": 1796372766,
-   "launches_1h": 1,
+   "launches_1h": 0,
    "launches_24h": 83,
    "launches_6h": 1,
    "launches_prior_72h": 13,
    "lift_vs_own_history": 15.75,
    "sample_tokens": 13,
-   "share_of_launches_24h": 0.00248,
+   "share_of_launches_24h": 0.00249,
    "state": "fading",
    "theme": "zec",
    "z": 34.06
@@ -2562,7 +2691,7 @@
    "launches_prior_72h": 1,
    "lift_vs_own_history": 29.25,
    "sample_tokens": 7,
-   "share_of_launches_24h": 0.00113,
+   "share_of_launches_24h": 0.00114,
    "state": "born",
    "theme": "💎",
    "z": 32.62
@@ -2587,7 +2716,7 @@
    "launches_prior_72h": 8,
    "lift_vs_own_history": 16.91,
    "sample_tokens": 8,
-   "share_of_launches_24h": 0.00182,
+   "share_of_launches_24h": 0.00183,
    "state": "fading",
    "theme": "nowover",
    "z": 30.46
@@ -2607,7 +2736,7 @@
     "Michael Jaccketson"
    ],
    "first_seen_utc": 1796618657,
-   "launches_1h": 9,
+   "launches_1h": 7,
    "launches_24h": 30,
    "launches_6h": 10,
    "launches_prior_72h": 0,
@@ -2636,59 +2765,59 @@
     "Justice for Kota"
    ],
    "first_seen_utc": 1796358424,
-   "launches_1h": 11,
-   "launches_24h": 374,
-   "launches_6h": 67,
+   "launches_1h": 9,
+   "launches_24h": 376,
+   "launches_6h": 69,
    "launches_prior_72h": 274,
-   "lift_vs_own_history": 4.06,
+   "lift_vs_own_history": 4.08,
    "sample_tokens": 60,
-   "share_of_launches_24h": 0.01116,
+   "share_of_launches_24h": 0.01128,
    "state": "fading",
    "theme": "justice",
    "warnings": {
     "f1_launch_heavy": {
      "ci95": [
-      0.2817,
-      0.6067
+      0.2954,
+      0.6042
      ],
-     "k": 14,
-     "rate": 0.4375
+     "k": 16,
+     "rate": 0.4444
     },
     "f2_launch_sold_out": {
      "ci95": [
-      0.4831,
-      0.7959
+      0.4486,
+      0.7522
      ],
-     "k": 21,
-     "rate": 0.6562
+     "k": 22,
+     "rate": 0.6111
     },
     "f3_concentrated": {
      "ci95": [
-      0.4226,
-      0.7448
+      0.4486,
+      0.7522
      ],
-     "k": 19,
-     "rate": 0.5938
+     "k": 22,
+     "rate": 0.6111
     },
     "f4_repeat_launcher": {
      "ci95": [
-      0.2817,
-      0.6067
+      0.2714,
+      0.578
      ],
-     "k": 14,
-     "rate": 0.4375
+     "k": 15,
+     "rate": 0.4167
     },
     "f5_shared_funder": {
      "ci95": [
-      0.0324,
-      0.2422
+      0.0287,
+      0.2183
      ],
      "k": 3,
-     "rate": 0.0938
+     "rate": 0.0833
     },
-    "n": 32
+    "n": 36
    },
-   "z": 29.42
+   "z": 29.62
   },
   {
    "alive_2h": {
@@ -2711,7 +2840,7 @@
    "launches_prior_72h": 8,
    "lift_vs_own_history": 15.82,
    "sample_tokens": 8,
-   "share_of_launches_24h": 0.0017,
+   "share_of_launches_24h": 0.00171,
    "state": "peaking",
    "theme": "useful",
    "z": 28.37
@@ -2783,19 +2912,20 @@
    "examples": [
     "Bog",
     "Boggie",
-    "OrchardBog"
+    "OrchardBog",
+    "Buy or Gay"
    ],
    "first_seen_utc": 1796421070,
-   "launches_1h": 0,
-   "launches_24h": 67,
-   "launches_6h": 1,
+   "launches_1h": 1,
+   "launches_24h": 68,
+   "launches_6h": 2,
    "launches_prior_72h": 13,
-   "lift_vs_own_history": 12.75,
+   "lift_vs_own_history": 12.94,
    "sample_tokens": 14,
-   "share_of_launches_24h": 0.002,
+   "share_of_launches_24h": 0.00204,
    "state": "fading",
    "theme": "bog",
-   "z": 27.14
+   "z": 27.57
   },
   {
    "alive_2h": {
@@ -2843,7 +2973,7 @@
    "launches_prior_72h": 9,
    "lift_vs_own_history": 14.25,
    "sample_tokens": 7,
-   "share_of_launches_24h": 0.00167,
+   "share_of_launches_24h": 0.00168,
    "state": "fading",
    "theme": "gcoin",
    "z": 26.5
@@ -2872,7 +3002,7 @@
    "launches_prior_72h": 9,
    "lift_vs_own_history": 13.75,
    "sample_tokens": 14,
-   "share_of_launches_24h": 0.00161,
+   "share_of_launches_24h": 0.00162,
    "state": "fading",
    "theme": "hashcash",
    "z": 25.5
@@ -2900,35 +3030,10 @@
    "launches_prior_72h": 7,
    "lift_vs_own_history": 14.7,
    "sample_tokens": 8,
-   "share_of_launches_24h": 0.00143,
+   "share_of_launches_24h": 0.00144,
    "state": "fading",
    "theme": "well",
    "z": 25.01
-  },
-  {
-   "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
-    "Hunter",
-    "deer",
-    "MoonHunt",
-    "MOON HUNTER"
-   ],
-   "first_seen_utc": 1796615963,
-   "launches_1h": 0,
-   "launches_24h": 25,
-   "launches_6h": 0,
-   "launches_prior_72h": 0,
-   "lift_vs_own_history": 26.0,
-   "sample_tokens": 5,
-   "share_of_launches_24h": 0.00075,
-   "state": "born",
-   "theme": "hunt",
-   "z": 25.0
   },
   {
    "alive_2h": {
@@ -3007,82 +3112,36 @@
    "launches_prior_72h": 31,
    "lift_vs_own_history": 8.03,
    "sample_tokens": 18,
-   "share_of_launches_24h": 0.00269,
+   "share_of_launches_24h": 0.0027,
    "state": "peaking",
    "theme": "santahat",
    "z": 23.66
   },
   {
    "alive_2h": {
-    "ci95": [
-     0.0279,
-     0.301
-    ],
-    "of_live_labelled": 20,
-    "survived": 2
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
    },
-   "alive_at_minute_15": 24,
+   "alive_at_minute_15": 0,
    "examples": [
-    "Santa Hat",
-    "purple Santa",
-    "while santa is away",
-    "Santa Inu",
-    "SANTA WADDLE"
+    "THIS IS CLAV WALLET, READ",
+    "READ ! THIOS IS THE RIGHT ONE",
+    "Justice For Poppy",
+    "READ LMAO",
+    "Schröders"
    ],
-   "first_seen_utc": 1796358593,
-   "launches_1h": 8,
-   "launches_24h": 384,
-   "launches_6h": 60,
-   "launches_prior_72h": 385,
-   "lift_vs_own_history": 2.98,
-   "sample_tokens": 87,
-   "share_of_launches_24h": 0.01146,
+   "first_seen_utc": 1796357148,
+   "launches_1h": 2,
+   "launches_24h": 268,
+   "launches_6h": 8,
+   "launches_prior_72h": 221,
+   "lift_vs_own_history": 3.6,
+   "sample_tokens": 47,
+   "share_of_launches_24h": 0.00804,
    "state": "fading",
-   "theme": "santa",
-   "warnings": {
-    "f1_launch_heavy": {
-     "ci95": [
-      0.1913,
-      0.4916
-     ],
-     "k": 11,
-     "rate": 0.3235
-    },
-    "f2_launch_sold_out": {
-     "ci95": [
-      0.3407,
-      0.6593
-     ],
-     "k": 17,
-     "rate": 0.5
-    },
-    "f3_concentrated": {
-     "ci95": [
-      0.3945,
-      0.7112
-     ],
-     "k": 19,
-     "rate": 0.5588
-    },
-    "f4_repeat_launcher": {
-     "ci95": [
-      0.2637,
-      0.5778
-     ],
-     "k": 14,
-     "rate": 0.4118
-    },
-    "f5_shared_funder": {
-     "ci95": [
-      0.0052,
-      0.1492
-     ],
-     "k": 1,
-     "rate": 0.0294
-    },
-    "n": 34
-   },
-   "z": 22.48
+   "theme": "read",
+   "z": 22.49
   },
   {
    "alive_2h": {
@@ -3126,7 +3185,7 @@
    "launches_prior_72h": 18,
    "lift_vs_own_history": 9.14,
    "sample_tokens": 14,
-   "share_of_launches_24h": 0.00188,
+   "share_of_launches_24h": 0.00189,
    "state": "fading",
    "theme": "mwga",
    "z": 21.54
@@ -3134,31 +3193,74 @@
   {
    "alive_2h": {
     "ci95": [
-     0.0,
-     0.6576
+     0.0279,
+     0.301
     ],
-    "of_live_labelled": 2,
-    "survived": 0
+    "of_live_labelled": 20,
+    "survived": 2
    },
-   "alive_at_minute_15": 2,
+   "alive_at_minute_15": 24,
    "examples": [
-    "Spider-Pig",
-    "The Spider-Pig",
-    "spider pig",
-    "Spider junk",
-    "SPACE SPIDER"
+    "Santa Hat",
+    "purple Santa",
+    "while santa is away",
+    "Santa Inu",
+    "SANTA WADDLE"
    ],
-   "first_seen_utc": 1796379094,
-   "launches_1h": 2,
-   "launches_24h": 67,
-   "launches_6h": 2,
-   "launches_prior_72h": 21,
-   "lift_vs_own_history": 8.5,
-   "sample_tokens": 7,
-   "share_of_launches_24h": 0.002,
+   "first_seen_utc": 1796358593,
+   "launches_1h": 8,
+   "launches_24h": 377,
+   "launches_6h": 60,
+   "launches_prior_72h": 392,
+   "lift_vs_own_history": 2.87,
+   "sample_tokens": 87,
+   "share_of_launches_24h": 0.01131,
    "state": "fading",
-   "theme": "spider",
-   "z": 21.21
+   "theme": "santa",
+   "warnings": {
+    "f1_launch_heavy": {
+     "ci95": [
+      0.2083,
+      0.5085
+     ],
+     "k": 12,
+     "rate": 0.3429
+    },
+    "f2_launch_sold_out": {
+     "ci95": [
+      0.3557,
+      0.6701
+     ],
+     "k": 18,
+     "rate": 0.5143
+    },
+    "f3_concentrated": {
+     "ci95": [
+      0.4086,
+      0.7202
+     ],
+     "k": 20,
+     "rate": 0.5714
+    },
+    "f4_repeat_launcher": {
+     "ci95": [
+      0.2555,
+      0.5643
+     ],
+     "k": 14,
+     "rate": 0.4
+    },
+    "f5_shared_funder": {
+     "ci95": [
+      0.0051,
+      0.1453
+     ],
+     "k": 1,
+     "rate": 0.0286
+    },
+    "n": 35
+   },
+   "z": 21.47
   },
   {
    "alive_2h": {
@@ -3184,7 +3286,7 @@
    "launches_prior_72h": 13,
    "lift_vs_own_history": 10.12,
    "sample_tokens": 3,
-   "share_of_launches_24h": 0.00158,
+   "share_of_launches_24h": 0.00159,
    "state": "fading",
    "theme": "shrincs",
    "z": 21.07
@@ -3362,7 +3464,7 @@
    "launches_prior_72h": 36,
    "lift_vs_own_history": 6.77,
    "sample_tokens": 11,
-   "share_of_launches_24h": 0.0026,
+   "share_of_launches_24h": 0.00261,
    "state": "rising",
    "theme": "lucia",
    "z": 20.8
@@ -3394,6 +3496,35 @@
    "state": "born",
    "theme": "sovereign",
    "z": 20.4
+  },
+  {
+   "alive_2h": {
+    "ci95": [
+     0.0,
+     0.6576
+    ],
+    "of_live_labelled": 2,
+    "survived": 0
+   },
+   "alive_at_minute_15": 2,
+   "examples": [
+    "Spider-Pig",
+    "The Spider-Pig",
+    "spider pig",
+    "SPACE SPIDER",
+    "Beyond the Spider-Verse"
+   ],
+   "first_seen_utc": 1796379094,
+   "launches_1h": 1,
+   "launches_24h": 66,
+   "launches_6h": 2,
+   "launches_prior_72h": 22,
+   "lift_vs_own_history": 8.04,
+   "sample_tokens": 7,
+   "share_of_launches_24h": 0.00198,
+   "state": "fading",
+   "theme": "spider",
+   "z": 20.32
   },
   {
    "alive_2h": {
@@ -3511,7 +3642,7 @@
    "launches_prior_72h": 15,
    "lift_vs_own_history": 9.17,
    "sample_tokens": 13,
-   "share_of_launches_24h": 0.00161,
+   "share_of_launches_24h": 0.00162,
    "state": "fading",
    "theme": "silly",
    "z": 20.0
@@ -3566,61 +3697,6 @@
    "state": "born",
    "theme": "甲亢哥",
    "z": 20.0
-  },
-  {
-   "alive_2h": {
-    "ci95": [
-     0.2065,
-     1.0
-    ],
-    "of_live_labelled": 1,
-    "survived": 1
-   },
-   "alive_at_minute_15": 1,
-   "examples": [
-    "ADAM FUDDED ZEC, NOT MEMES RTRD",
-    "The HPD Files",
-    "HPD IS A RETARD LMFAO",
-    "ADAM FUDDED ZEC,  NOT MEMES",
-    "BITCOINER TO 1M"
-   ],
-   "first_seen_utc": 1796485806,
-   "launches_1h": 0,
-   "launches_24h": 52,
-   "launches_6h": 2,
-   "launches_prior_72h": 14,
-   "lift_vs_own_history": 9.35,
-   "sample_tokens": 6,
-   "share_of_launches_24h": 0.00155,
-   "state": "fading",
-   "theme": "hpd",
-   "z": 19.88
-  },
-  {
-   "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
-    "THIS IS CLAV WALLET, READ",
-    "READ ! THIOS IS THE RIGHT ONE",
-    "Justice For Poppy",
-    "READ LMAO",
-    "Schröders"
-   ],
-   "first_seen_utc": 1796356393,
-   "launches_1h": 2,
-   "launches_24h": 268,
-   "launches_6h": 8,
-   "launches_prior_72h": 253,
-   "lift_vs_own_history": 3.15,
-   "sample_tokens": 47,
-   "share_of_launches_24h": 0.008,
-   "state": "fading",
-   "theme": "read",
-   "z": 19.88
   },
   {
    "alive_2h": {
@@ -3701,6 +3777,28 @@
   },
   {
    "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
+    "buzz cut"
+   ],
+   "first_seen_utc": 1796470044,
+   "launches_1h": 34,
+   "launches_24h": 53,
+   "launches_6h": 47,
+   "launches_prior_72h": 16,
+   "lift_vs_own_history": 8.53,
+   "sample_tokens": 5,
+   "share_of_launches_24h": 0.00159,
+   "state": "rising",
+   "theme": "buzz",
+   "z": 18.94
+  },
+  {
+   "alive_2h": {
     "ci95": [
      0.0,
      0.6576
@@ -3719,7 +3817,7 @@
    "launches_prior_72h": 35,
    "lift_vs_own_history": 6.32,
    "sample_tokens": 11,
-   "share_of_launches_24h": 0.00236,
+   "share_of_launches_24h": 0.00237,
    "state": "rising",
    "theme": "celcat",
    "z": 18.92
@@ -3741,7 +3839,7 @@
    "launches_prior_72h": 12,
    "lift_vs_own_history": 9.4,
    "sample_tokens": 4,
-   "share_of_launches_24h": 0.00137,
+   "share_of_launches_24h": 0.00138,
    "state": "fading",
    "theme": "hyperliquid",
    "z": 18.78
@@ -3770,7 +3868,7 @@
    "launches_prior_72h": 17,
    "lift_vs_own_history": 8.25,
    "sample_tokens": 10,
-   "share_of_launches_24h": 0.00161,
+   "share_of_launches_24h": 0.00162,
    "state": "fading",
    "theme": "zesty",
    "z": 18.72
@@ -3793,13 +3891,13 @@
     "Sheepcoin"
    ],
    "first_seen_utc": 1796365492,
-   "launches_1h": 15,
+   "launches_1h": 7,
    "launches_24h": 73,
    "launches_6h": 40,
    "launches_prior_72h": 32,
    "lift_vs_own_history": 6.34,
    "sample_tokens": 14,
-   "share_of_launches_24h": 0.00218,
+   "share_of_launches_24h": 0.00219,
    "state": "rising",
    "theme": "sheep",
    "z": 18.25
@@ -4024,7 +4122,7 @@
    "launches_prior_72h": 11,
    "lift_vs_own_history": 9.21,
    "sample_tokens": 7,
-   "share_of_launches_24h": 0.00125,
+   "share_of_launches_24h": 0.00126,
    "state": "fading",
    "theme": "deer",
    "z": 17.74
@@ -4051,10 +4149,34 @@
    "launches_prior_72h": 13,
    "lift_vs_own_history": 8.62,
    "sample_tokens": 6,
-   "share_of_launches_24h": 0.00134,
+   "share_of_launches_24h": 0.00135,
    "state": "fading",
    "theme": "decoy",
    "z": 17.61
+  },
+  {
+   "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
+    "Hunter",
+    "deer",
+    "MOON HUNTER"
+   ],
+   "first_seen_utc": 1796615963,
+   "launches_1h": 0,
+   "launches_24h": 23,
+   "launches_6h": 0,
+   "launches_prior_72h": 2,
+   "lift_vs_own_history": 14.4,
+   "sample_tokens": 5,
+   "share_of_launches_24h": 0.00069,
+   "state": "born",
+   "theme": "hunt",
+   "z": 17.3
   },
   {
    "alive_2h": {
@@ -4248,7 +4370,7 @@
    "launches_prior_72h": 44,
    "lift_vs_own_history": 5.04,
    "sample_tokens": 12,
-   "share_of_launches_24h": 0.00233,
+   "share_of_launches_24h": 0.00234,
    "state": "rising",
    "theme": "gta6",
    "z": 16.0
@@ -4306,35 +4428,6 @@
    "alive_2h": {
     "ci95": [
      0.0,
-     0.4899
-    ],
-    "of_live_labelled": 4,
-    "survived": 0
-   },
-   "alive_at_minute_15": 4,
-   "examples": [
-    "Quantum SOL",
-    "Quantum Solana",
-    "quantum solana",
-    "QUANTUM SAFE SOLANA",
-    "quantumlana"
-   ],
-   "first_seen_utc": 1796369029,
-   "launches_1h": 0,
-   "launches_24h": 35,
-   "launches_6h": 0,
-   "launches_prior_72h": 9,
-   "lift_vs_own_history": 9.0,
-   "sample_tokens": 4,
-   "share_of_launches_24h": 0.00104,
-   "state": "fading",
-   "theme": "qsol",
-   "z": 16.0
-  },
-  {
-   "alive_2h": {
-    "ci95": [
-     0.0,
      0.7935
     ],
     "of_live_labelled": 1,
@@ -4361,33 +4454,6 @@
   {
    "alive_2h": {
     "ci95": [
-     0.0945,
-     0.9055
-    ],
-    "of_live_labelled": 2,
-    "survived": 1
-   },
-   "alive_at_minute_15": 2,
-   "examples": [
-    "thanos",
-    "Thanos Rot",
-    "THANOS ?"
-   ],
-   "first_seen_utc": 1796401584,
-   "launches_1h": 0,
-   "launches_24h": 88,
-   "launches_6h": 2,
-   "launches_prior_72h": 56,
-   "lift_vs_own_history": 4.53,
-   "sample_tokens": 18,
-   "share_of_launches_24h": 0.00263,
-   "state": "fading",
-   "theme": "thanos",
-   "z": 15.63
-  },
-  {
-   "alive_2h": {
-    "ci95": [
      0.0,
      0.7935
     ],
@@ -4409,7 +4475,7 @@
    "launches_prior_72h": 119,
    "lift_vs_own_history": 3.44,
    "sample_tokens": 31,
-   "share_of_launches_24h": 0.00415,
+   "share_of_launches_24h": 0.00417,
    "state": "fading",
    "theme": "dead",
    "z": 15.58
@@ -4417,31 +4483,31 @@
   {
    "alive_2h": {
     "ci95": [
-     0.0615,
-     0.7923
+     0.0,
+     0.6576
     ],
-    "of_live_labelled": 3,
-    "survived": 1
+    "of_live_labelled": 2,
+    "survived": 0
    },
-   "alive_at_minute_15": 3,
+   "alive_at_minute_15": 2,
    "examples": [
-    "👍",
-    "BUG OG👍?????",
-    "FUTURE OF MEMECOINS AT 30K👍",
-    "CRAZY TOP HOLDER LIST👍",
-    "CAN WE BUY AN ACTUAL MEME?👍"
+    "ADAM FUDDED ZEC, NOT MEMES RTRD",
+    "Adam Back Interacted",
+    "Satoshi Nakamoto",
+    "Adam Back",
+    "PAIR ALL ADAM NARRA TO THIS"
    ],
-   "first_seen_utc": 1796530706,
-   "launches_1h": 0,
-   "launches_24h": 206,
-   "launches_6h": 86,
-   "launches_prior_72h": 220,
-   "lift_vs_own_history": 2.78,
-   "sample_tokens": 53,
-   "share_of_launches_24h": 0.00615,
-   "state": "rising",
-   "theme": "👍",
-   "z": 15.39
+   "first_seen_utc": 1796365732,
+   "launches_1h": 10,
+   "launches_24h": 83,
+   "launches_6h": 10,
+   "launches_prior_72h": 52,
+   "lift_vs_own_history": 4.58,
+   "sample_tokens": 18,
+   "share_of_launches_24h": 0.00249,
+   "state": "fading",
+   "theme": "adam",
+   "z": 15.34
   },
   {
    "alive_2h": {
@@ -4475,31 +4541,58 @@
   {
    "alive_2h": {
     "ci95": [
-     0.0,
-     0.6576
+     0.0945,
+     0.9055
     ],
     "of_live_labelled": 2,
-    "survived": 0
+    "survived": 1
    },
    "alive_at_minute_15": 2,
    "examples": [
-    "PawsAI",
-    "Paws",
-    "paw christmas",
-    "ANTHROPIC SPEECH IN 20 MIN",
-    "PAWS"
+    "thanos",
+    "Thanos Rot",
+    "THANOS ?"
    ],
-   "first_seen_utc": 1796359795,
-   "launches_1h": 2,
-   "launches_24h": 82,
-   "launches_6h": 10,
-   "launches_prior_72h": 52,
-   "lift_vs_own_history": 4.53,
-   "sample_tokens": 14,
-   "share_of_launches_24h": 0.00245,
+   "first_seen_utc": 1796401584,
+   "launches_1h": 0,
+   "launches_24h": 87,
+   "launches_6h": 2,
+   "launches_prior_72h": 57,
+   "lift_vs_own_history": 4.4,
+   "sample_tokens": 18,
+   "share_of_launches_24h": 0.00261,
    "state": "fading",
-   "theme": "paws",
-   "z": 15.1
+   "theme": "thanos",
+   "z": 15.21
+  },
+  {
+   "alive_2h": {
+    "ci95": [
+     0.2065,
+     1.0
+    ],
+    "of_live_labelled": 1,
+    "survived": 1
+   },
+   "alive_at_minute_15": 1,
+   "examples": [
+    "ADAM FUDDED ZEC, NOT MEMES RTRD",
+    "HPD IS A RETARD LMFAO",
+    "ADAM FUDDED ZEC,  NOT MEMES",
+    "BITCOINER TO 1M",
+    "The HPD Files"
+   ],
+   "first_seen_utc": 1796485806,
+   "launches_1h": 0,
+   "launches_24h": 47,
+   "launches_6h": 2,
+   "launches_prior_72h": 19,
+   "lift_vs_own_history": 6.55,
+   "sample_tokens": 6,
+   "share_of_launches_24h": 0.00141,
+   "state": "fading",
+   "theme": "hpd",
+   "z": 15.02
   },
   {
    "alive_2h": {
@@ -4712,7 +4805,7 @@
     "white cat"
    ],
    "first_seen_utc": 1796691884,
-   "launches_1h": 2,
+   "launches_1h": 0,
    "launches_24h": 15,
    "launches_6h": 15,
    "launches_prior_72h": 0,
@@ -4804,47 +4897,61 @@
   },
   {
    "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
+    "ci95": [
+     0.0615,
+     0.7923
+    ],
+    "of_live_labelled": 3,
+    "survived": 1
    },
-   "alive_at_minute_15": 0,
+   "alive_at_minute_15": 3,
    "examples": [
-    "buzz cut"
+    "👍",
+    "BUG OG👍?????",
+    "FUTURE OF MEMECOINS AT 30K👍",
+    "CRAZY TOP HOLDER LIST👍",
+    "CAN WE BUY AN ACTUAL MEME?👍"
    ],
-   "first_seen_utc": 1796470044,
-   "launches_1h": 27,
-   "launches_24h": 42,
-   "launches_6h": 36,
-   "launches_prior_72h": 16,
-   "lift_vs_own_history": 6.79,
-   "sample_tokens": 5,
-   "share_of_launches_24h": 0.00125,
+   "first_seen_utc": 1796530706,
+   "launches_1h": 0,
+   "launches_24h": 203,
+   "launches_6h": 86,
+   "launches_prior_72h": 223,
+   "lift_vs_own_history": 2.71,
+   "sample_tokens": 53,
+   "share_of_launches_24h": 0.00609,
    "state": "rising",
-   "theme": "buzz",
-   "z": 14.57
+   "theme": "👍",
+   "z": 14.82
   },
   {
    "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
+    "ci95": [
+     0.0,
+     0.6576
+    ],
+    "of_live_labelled": 2,
     "survived": 0
    },
-   "alive_at_minute_15": 0,
+   "alive_at_minute_15": 2,
    "examples": [
-    "Quantum Qurve"
+    "PawsAI",
+    "Paws",
+    "paw christmas",
+    "ANTHROPIC SPEECH IN 20 MIN",
+    "PAWS"
    ],
-   "first_seen_utc": 1796610216,
-   "launches_1h": 0,
-   "launches_24h": 17,
-   "launches_6h": 0,
-   "launches_prior_72h": 1,
-   "lift_vs_own_history": 13.5,
-   "sample_tokens": 2,
-   "share_of_launches_24h": 0.00051,
-   "state": "born",
-   "theme": "qurve",
-   "z": 14.43
+   "first_seen_utc": 1796359795,
+   "launches_1h": 1,
+   "launches_24h": 81,
+   "launches_6h": 10,
+   "launches_prior_72h": 53,
+   "lift_vs_own_history": 4.39,
+   "sample_tokens": 14,
+   "share_of_launches_24h": 0.00243,
+   "state": "fading",
+   "theme": "paws",
+   "z": 14.66
   },
   {
    "alive_2h": {
@@ -4880,17 +4987,46 @@
    "examples": [
     "BetOnBlack"
    ],
-   "first_seen_utc": 1796356892,
-   "launches_1h": 7,
-   "launches_24h": 258,
+   "first_seen_utc": 1796359156,
+   "launches_1h": 6,
+   "launches_24h": 257,
    "launches_6h": 129,
    "launches_prior_72h": 325,
-   "lift_vs_own_history": 2.37,
+   "lift_vs_own_history": 2.36,
    "sample_tokens": 64,
-   "share_of_launches_24h": 0.0077,
+   "share_of_launches_24h": 0.00771,
    "state": "rising",
    "theme": "blak",
-   "z": 14.31
+   "z": 14.22
+  },
+  {
+   "alive_2h": {
+    "ci95": [
+     0.0,
+     0.7935
+    ],
+    "of_live_labelled": 1,
+    "survived": 0
+   },
+   "alive_at_minute_15": 1,
+   "examples": [
+    "Justice for Michael Brown",
+    "7M Views in 15H? HOLY VIRALLLL",
+    "Charlie Brown",
+    "400K Views in 2 HOURS",
+    "SO VIRALLLLL, 400K VIEWS in 3H"
+   ],
+   "first_seen_utc": 1796401669,
+   "launches_1h": 0,
+   "launches_24h": 23,
+   "launches_6h": 0,
+   "launches_prior_72h": 4,
+   "lift_vs_own_history": 10.29,
+   "sample_tokens": 4,
+   "share_of_launches_24h": 0.00069,
+   "state": "fading",
+   "theme": "brown",
+   "z": 14.18
   },
   {
    "alive_2h": {
@@ -4968,7 +5104,7 @@
    "launches_prior_72h": 93,
    "lift_vs_own_history": 3.5,
    "sample_tokens": 27,
-   "share_of_launches_24h": 0.00331,
+   "share_of_launches_24h": 0.00333,
    "state": "rising",
    "theme": "how",
    "z": 14.14
@@ -4987,7 +5123,7 @@
     "PERIJOVE⁠"
    ],
    "first_seen_utc": 1796480414,
-   "launches_1h": 1,
+   "launches_1h": 0,
    "launches_24h": 21,
    "launches_6h": 5,
    "launches_prior_72h": 3,
@@ -5000,32 +5136,29 @@
   },
   {
    "alive_2h": {
-    "ci95": [
-     0.0615,
-     0.7923
-    ],
-    "of_live_labelled": 3,
-    "survived": 1
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
    },
-   "alive_at_minute_15": 3,
+   "alive_at_minute_15": 0,
    "examples": [
-    "Greater Fool Theory",
-    "The Greater Fool",
-    "Fool Inu",
-    "LEBOM 7K TOPPER RAPIST",
-    "Fool Cat"
+    "The Billion Dollar Slap",
+    "SLAP THE RICH",
+    "TRUMP SLAP",
+    "Slap The Rich",
+    "TheBillionDollarSlap"
    ],
-   "first_seen_utc": 1796413889,
+   "first_seen_utc": 1796380051,
    "launches_1h": 1,
-   "launches_24h": 31,
-   "launches_6h": 4,
-   "launches_prior_72h": 9,
-   "lift_vs_own_history": 8.0,
-   "sample_tokens": 5,
-   "share_of_launches_24h": 0.00093,
+   "launches_24h": 21,
+   "launches_6h": 1,
+   "launches_prior_72h": 3,
+   "lift_vs_own_history": 11.0,
+   "sample_tokens": 2,
+   "share_of_launches_24h": 0.00063,
    "state": "fading",
-   "theme": "fool",
-   "z": 14.0
+   "theme": "slap",
+   "z": 14.14
   },
   {
    "alive_2h": {
@@ -5051,7 +5184,7 @@
    "launches_prior_72h": 40,
    "lift_vs_own_history": 4.67,
    "sample_tokens": 16,
-   "share_of_launches_24h": 0.00197,
+   "share_of_launches_24h": 0.00198,
    "state": "fading",
    "theme": "hash",
    "z": 13.91
@@ -5103,35 +5236,6 @@
    "state": "fading",
    "theme": "msme",
    "z": 13.5
-  },
-  {
-   "alive_2h": {
-    "ci95": [
-     0.0,
-     0.6576
-    ],
-    "of_live_labelled": 2,
-    "survived": 0
-   },
-   "alive_at_minute_15": 2,
-   "examples": [
-    "ADAM FUDDED ZEC, NOT MEMES RTRD",
-    "Satoshi Nakamoto",
-    "Adam Back",
-    "PAIR ALL ADAM NARRA TO THIS",
-    "AdamAron Meme Coin"
-   ],
-   "first_seen_utc": 1796365732,
-   "launches_1h": 2,
-   "launches_24h": 75,
-   "launches_6h": 2,
-   "launches_prior_72h": 52,
-   "lift_vs_own_history": 4.15,
-   "sample_tokens": 18,
-   "share_of_launches_24h": 0.00224,
-   "state": "fading",
-   "theme": "adam",
-   "z": 13.47
   },
   {
    "alive_2h": {
@@ -5189,53 +5293,31 @@
   {
    "alive_2h": {
     "ci95": [
-     0.0,
-     0.6576
+     0.0615,
+     0.7923
     ],
-    "of_live_labelled": 2,
-    "survived": 0
+    "of_live_labelled": 3,
+    "survived": 1
    },
-   "alive_at_minute_15": 2,
+   "alive_at_minute_15": 3,
    "examples": [
-    "Justice for Michael Brown",
-    "7M Views in 15H? HOLY VIRALLLL",
-    "Charlie Brown",
-    "400K Views in 2 HOURS",
-    "SO VIRALLLLL, 400K VIEWS in 3H"
+    "Greater Fool Theory",
+    "The Greater Fool",
+    "Fool Inu",
+    "LEBOM 7K TOPPER RAPIST",
+    "Fool Cat"
    ],
-   "first_seen_utc": 1796356822,
-   "launches_1h": 0,
-   "launches_24h": 23,
-   "launches_6h": 0,
-   "launches_prior_72h": 5,
-   "lift_vs_own_history": 9.0,
+   "first_seen_utc": 1796413889,
+   "launches_1h": 2,
+   "launches_24h": 31,
+   "launches_6h": 5,
+   "launches_prior_72h": 10,
+   "lift_vs_own_history": 7.38,
    "sample_tokens": 5,
-   "share_of_launches_24h": 0.00069,
+   "share_of_launches_24h": 0.00093,
    "state": "fading",
-   "theme": "brown",
-   "z": 13.06
-  },
-  {
-   "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
-    "BOOB5"
-   ],
-   "first_seen_utc": 1796609292,
-   "launches_1h": 0,
-   "launches_24h": 33,
-   "launches_6h": 0,
-   "launches_prior_72h": 12,
-   "lift_vs_own_history": 6.8,
-   "sample_tokens": 3,
-   "share_of_launches_24h": 0.00099,
-   "state": "fading",
-   "theme": "boob5",
-   "z": 12.97
+   "theme": "fool",
+   "z": 13.29
   },
   {
    "alive_2h": {
@@ -5255,40 +5337,11 @@
    "launches_6h": 26,
    "launches_prior_72h": 7,
    "lift_vs_own_history": 8.1,
-   "sample_tokens": 0,
+   "sample_tokens": 3,
    "share_of_launches_24h": 0.00078,
    "state": "rising",
    "theme": "fulcrum",
    "z": 12.96
-  },
-  {
-   "alive_2h": {
-    "ci95": [
-     0.0,
-     0.7935
-    ],
-    "of_live_labelled": 1,
-    "survived": 0
-   },
-   "alive_at_minute_15": 1,
-   "examples": [
-    "The Billion Dollar Slap",
-    "SLAP THE RICH",
-    "TRUMP SLAP",
-    "Slap The Rich",
-    "TheBillionDollarSlap"
-   ],
-   "first_seen_utc": 1796356178,
-   "launches_1h": 1,
-   "launches_24h": 21,
-   "launches_6h": 1,
-   "launches_prior_72h": 4,
-   "lift_vs_own_history": 9.43,
-   "sample_tokens": 3,
-   "share_of_launches_24h": 0.00063,
-   "state": "fading",
-   "theme": "slap",
-   "z": 12.87
   },
   {
    "alive_2h": {
@@ -5305,13 +5358,13 @@
     "Jackson's Red Jacket"
    ],
    "first_seen_utc": 1796357933,
-   "launches_1h": 9,
+   "launches_1h": 7,
    "launches_24h": 42,
    "launches_6h": 15,
    "launches_prior_72h": 20,
    "lift_vs_own_history": 5.61,
    "sample_tokens": 7,
-   "share_of_launches_24h": 0.00125,
+   "share_of_launches_24h": 0.00126,
    "state": "peaking",
    "theme": "jacket",
    "z": 12.76
@@ -5357,16 +5410,44 @@
     "Pop Smoke Dog"
    ],
    "first_seen_utc": 1796357173,
-   "launches_1h": 1,
+   "launches_1h": 0,
    "launches_24h": 47,
    "launches_6h": 4,
    "launches_prior_72h": 25,
    "lift_vs_own_history": 5.14,
    "sample_tokens": 5,
-   "share_of_launches_24h": 0.0014,
+   "share_of_launches_24h": 0.00141,
    "state": "fading",
    "theme": "pop",
    "z": 12.66
+  },
+  {
+   "alive_2h": {
+    "ci95": [
+     0.0,
+     0.4899
+    ],
+    "of_live_labelled": 4,
+    "survived": 0
+   },
+   "alive_at_minute_15": 4,
+   "examples": [
+    "Quantum SOL",
+    "quantum solana",
+    "QUANTUM SAFE SOLANA",
+    "quantumlana"
+   ],
+   "first_seen_utc": 1796369029,
+   "launches_1h": 0,
+   "launches_24h": 32,
+   "launches_6h": 0,
+   "launches_prior_72h": 12,
+   "lift_vs_own_history": 6.6,
+   "sample_tokens": 4,
+   "share_of_launches_24h": 0.00096,
+   "state": "fading",
+   "theme": "qsol",
+   "z": 12.52
   },
   {
    "alive_2h": {
@@ -5421,6 +5502,50 @@
   },
   {
    "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
+    "BOOB5"
+   ],
+   "first_seen_utc": 1796609292,
+   "launches_1h": 0,
+   "launches_24h": 32,
+   "launches_6h": 0,
+   "launches_prior_72h": 13,
+   "lift_vs_own_history": 6.19,
+   "sample_tokens": 3,
+   "share_of_launches_24h": 0.00096,
+   "state": "fading",
+   "theme": "boob5",
+   "z": 11.98
+  },
+  {
+   "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
+    "Quantum Qurve"
+   ],
+   "first_seen_utc": 1796610216,
+   "launches_1h": 0,
+   "launches_24h": 16,
+   "launches_6h": 0,
+   "launches_prior_72h": 2,
+   "lift_vs_own_history": 10.2,
+   "sample_tokens": 2,
+   "share_of_launches_24h": 0.00048,
+   "state": "born",
+   "theme": "qurve",
+   "z": 11.88
+  },
+  {
+   "alive_2h": {
     "ci95": [
      0.0,
      0.6576
@@ -5456,32 +5581,6 @@
    },
    "alive_at_minute_15": 0,
    "examples": [
-    "OG QUANTUM INU WTF",
-    "Mr Starfish",
-    "irl cupsey",
-    "ultra real cupsey",
-    "happy guy"
-   ],
-   "first_seen_utc": 1796385019,
-   "launches_1h": 0,
-   "launches_24h": 78,
-   "launches_6h": 0,
-   "launches_prior_72h": 65,
-   "lift_vs_own_history": 3.49,
-   "sample_tokens": 17,
-   "share_of_launches_24h": 0.00233,
-   "state": "fading",
-   "theme": "wtf",
-   "z": 11.83
-  },
-  {
-   "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
     "THIS WILL MAKE SOLANA LIKE BTC",
     "SOLANA DISFLATIONARY TEK",
     "STAKE CASINO 💸",
@@ -5495,7 +5594,7 @@
    "launches_prior_72h": 32,
    "lift_vs_own_history": 4.46,
    "sample_tokens": 11,
-   "share_of_launches_24h": 0.00152,
+   "share_of_launches_24h": 0.00153,
    "state": "peaking",
    "theme": "stake",
    "z": 11.81
@@ -5524,10 +5623,35 @@
    "launches_prior_72h": 35,
    "lift_vs_own_history": 4.26,
    "sample_tokens": 13,
-   "share_of_launches_24h": 0.00158,
+   "share_of_launches_24h": 0.00159,
    "state": "fading",
    "theme": "cha",
    "z": 11.61
+  },
+  {
+   "alive_2h": {
+    "ci95": [
+     0.0,
+     0.7935
+    ],
+    "of_live_labelled": 1,
+    "survived": 0
+   },
+   "alive_at_minute_15": 1,
+   "examples": [
+    "Private Quantum Cat"
+   ],
+   "first_seen_utc": 1796416477,
+   "launches_1h": 0,
+   "launches_24h": 19,
+   "launches_6h": 0,
+   "launches_prior_72h": 4,
+   "lift_vs_own_history": 8.57,
+   "sample_tokens": 3,
+   "share_of_launches_24h": 0.00057,
+   "state": "fading",
+   "theme": "private",
+   "z": 11.57
   },
   {
    "alive_2h": {
@@ -5566,6 +5690,35 @@
    },
    "alive_at_minute_15": 1,
    "examples": [
+    "The Caller",
+    "Cupsey Files",
+    "Cupsey The Grindoor",
+    "The Callout Bull",
+    "The Grindoor"
+   ],
+   "first_seen_utc": 1796361218,
+   "launches_1h": 3,
+   "launches_24h": 87,
+   "launches_6h": 59,
+   "launches_prior_72h": 81,
+   "lift_vs_own_history": 3.14,
+   "sample_tokens": 19,
+   "share_of_launches_24h": 0.00261,
+   "state": "rising",
+   "theme": "cupsey",
+   "z": 11.34
+  },
+  {
+   "alive_2h": {
+    "ci95": [
+     0.0,
+     0.7935
+    ],
+    "of_live_labelled": 1,
+    "survived": 0
+   },
+   "alive_at_minute_15": 1,
+   "examples": [
     "MOST COMMITS BY JULIUS",
     "MOST USED CRYPTO EMOJI",
     "most obvious vamp",
@@ -5583,35 +5736,6 @@
    "state": "peaking",
    "theme": "most",
    "z": 11.31
-  },
-  {
-   "alive_2h": {
-    "ci95": [
-     0.0,
-     0.7935
-    ],
-    "of_live_labelled": 1,
-    "survived": 0
-   },
-   "alive_at_minute_15": 1,
-   "examples": [
-    "The Caller",
-    "Cupsey Files",
-    "Cupsey The Grindoor",
-    "The Callout Bull",
-    "The Grindoor"
-   ],
-   "first_seen_utc": 1796361218,
-   "launches_1h": 3,
-   "launches_24h": 86,
-   "launches_6h": 58,
-   "launches_prior_72h": 81,
-   "lift_vs_own_history": 3.11,
-   "sample_tokens": 19,
-   "share_of_launches_24h": 0.00257,
-   "state": "rising",
-   "theme": "cupsey",
-   "z": 11.15
   },
   {
    "alive_2h": {
@@ -5732,10 +5856,39 @@
    "launches_prior_72h": 33,
    "lift_vs_own_history": 4.17,
    "sample_tokens": 5,
-   "share_of_launches_24h": 0.00146,
+   "share_of_launches_24h": 0.00147,
    "state": "fading",
    "theme": "dex",
    "z": 10.97
+  },
+  {
+   "alive_2h": {
+    "ci95": [
+     0.0,
+     0.7935
+    ],
+    "of_live_labelled": 1,
+    "survived": 0
+   },
+   "alive_at_minute_15": 2,
+   "examples": [
+    "NiceTits",
+    "TITS",
+    "(.)(.)",
+    "pepe with big tits",
+    "Tits AI"
+   ],
+   "first_seen_utc": 1796373744,
+   "launches_1h": 27,
+   "launches_24h": 54,
+   "launches_6h": 49,
+   "launches_prior_72h": 39,
+   "lift_vs_own_history": 3.93,
+   "sample_tokens": 6,
+   "share_of_launches_24h": 0.00162,
+   "state": "rising",
+   "theme": "tits",
+   "z": 10.96
   },
   {
    "alive_2h": {
@@ -5819,32 +5972,10 @@
    "launches_prior_72h": 83,
    "lift_vs_own_history": 3.0,
    "sample_tokens": 19,
-   "share_of_launches_24h": 0.00254,
+   "share_of_launches_24h": 0.00255,
    "state": "fading",
    "theme": "stc",
    "z": 10.71
-  },
-  {
-   "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
-    "Bugz is a Cuck"
-   ],
-   "first_seen_utc": 1796613223,
-   "launches_1h": 0,
-   "launches_24h": 47,
-   "launches_6h": 0,
-   "launches_prior_72h": 32,
-   "lift_vs_own_history": 4.11,
-   "sample_tokens": 9,
-   "share_of_launches_24h": 0.0014,
-   "state": "fading",
-   "theme": "bugz",
-   "z": 10.64
   },
   {
    "alive_2h": {
@@ -5857,19 +5988,23 @@
    },
    "alive_at_minute_15": 1,
    "examples": [
-    "Private Quantum Cat"
+    "ADAM FUDDED ZEC, NOT MEMES RTRD",
+    "post-quantum memes",
+    "memes",
+    "post quantum memes",
+    "ADAM FUDDED ZEC,  NOT MEMES"
    ],
-   "first_seen_utc": 1796356754,
-   "launches_1h": 0,
-   "launches_24h": 19,
-   "launches_6h": 0,
-   "launches_prior_72h": 5,
-   "lift_vs_own_history": 7.5,
-   "sample_tokens": 3,
-   "share_of_launches_24h": 0.00057,
+   "first_seen_utc": 1796362197,
+   "launches_1h": 8,
+   "launches_24h": 76,
+   "launches_6h": 12,
+   "launches_prior_72h": 70,
+   "lift_vs_own_history": 3.16,
+   "sample_tokens": 17,
+   "share_of_launches_24h": 0.00228,
    "state": "fading",
-   "theme": "private",
-   "z": 10.61
+   "theme": "memes",
+   "z": 10.68
   },
   {
    "alive_2h": {
@@ -5889,13 +6024,13 @@
     "time to dream again"
    ],
    "first_seen_utc": 1796365995,
-   "launches_1h": 2,
+   "launches_1h": 0,
    "launches_24h": 104,
    "launches_6h": 10,
    "launches_prior_72h": 116,
    "lift_vs_own_history": 2.65,
    "sample_tokens": 26,
-   "share_of_launches_24h": 0.0031,
+   "share_of_launches_24h": 0.00312,
    "state": "fading",
    "theme": "again",
    "z": 10.37
@@ -5924,7 +6059,7 @@
    "launches_prior_72h": 38,
    "lift_vs_own_history": 3.8,
    "sample_tokens": 8,
-   "share_of_launches_24h": 0.00152,
+   "share_of_launches_24h": 0.00153,
    "state": "fading",
    "theme": "michael",
    "z": 10.37
@@ -5950,36 +6085,10 @@
    "launches_prior_72h": 24,
    "lift_vs_own_history": 4.44,
    "sample_tokens": 4,
-   "share_of_launches_24h": 0.00116,
+   "share_of_launches_24h": 0.00117,
    "state": "peaking",
    "theme": "see",
    "z": 10.33
-  },
-  {
-   "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
-    "Callout Millionaire",
-    "MILLIONAIRE",
-    "Meme Millionaire",
-    "Canadian Millionaire",
-    "United States Millionaire"
-   ],
-   "first_seen_utc": 1796363443,
-   "launches_1h": 0,
-   "launches_24h": 21,
-   "launches_6h": 9,
-   "launches_prior_72h": 7,
-   "lift_vs_own_history": 6.6,
-   "sample_tokens": 2,
-   "share_of_launches_24h": 0.00063,
-   "state": "rising",
-   "theme": "millionaire",
-   "z": 10.22
   },
   {
    "alive_2h": {
@@ -6005,10 +6114,36 @@
    "launches_prior_72h": 115,
    "lift_vs_own_history": 2.59,
    "sample_tokens": 28,
-   "share_of_launches_24h": 0.00301,
+   "share_of_launches_24h": 0.00303,
    "state": "fading",
    "theme": "great",
    "z": 9.99
+  },
+  {
+   "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
+    "Normal Coin",
+    "Just a Chill Normal Dude",
+    "just a normal guy",
+    "normal people coin",
+    "just a normal cat"
+   ],
+   "first_seen_utc": 1796380365,
+   "launches_1h": 16,
+   "launches_24h": 24,
+   "launches_6h": 20,
+   "launches_prior_72h": 10,
+   "lift_vs_own_history": 5.77,
+   "sample_tokens": 0,
+   "share_of_launches_24h": 0.00072,
+   "state": "rising",
+   "theme": "normal",
+   "z": 9.93
   },
   {
    "alive_2h": {
@@ -6058,7 +6193,7 @@
    "launches_prior_72h": 39,
    "lift_vs_own_history": 3.64,
    "sample_tokens": 7,
-   "share_of_launches_24h": 0.00149,
+   "share_of_launches_24h": 0.0015,
    "state": "fading",
    "theme": "speed",
    "z": 9.89
@@ -6171,39 +6306,10 @@
    "launches_prior_72h": 47,
    "lift_vs_own_history": 3.36,
    "sample_tokens": 8,
-   "share_of_launches_24h": 0.00164,
+   "share_of_launches_24h": 0.00165,
    "state": "fading",
    "theme": "1000x",
    "z": 9.63
-  },
-  {
-   "alive_2h": {
-    "ci95": [
-     0.0,
-     0.7935
-    ],
-    "of_live_labelled": 1,
-    "survived": 0
-   },
-   "alive_at_minute_15": 1,
-   "examples": [
-    "ADAM FUDDED ZEC, NOT MEMES RTRD",
-    "post-quantum memes",
-    "post quantum memes",
-    "ADAM FUDDED ZEC,  NOT MEMES",
-    "Gift of Memes"
-   ],
-   "first_seen_utc": 1796362197,
-   "launches_1h": 2,
-   "launches_24h": 69,
-   "launches_6h": 5,
-   "launches_prior_72h": 70,
-   "lift_vs_own_history": 2.88,
-   "sample_tokens": 16,
-   "share_of_launches_24h": 0.00206,
-   "state": "fading",
-   "theme": "memes",
-   "z": 9.26
   },
   {
    "alive_2h": {
@@ -6255,7 +6361,7 @@
    "launches_prior_72h": 60,
    "lift_vs_own_history": 3.0,
    "sample_tokens": 17,
-   "share_of_launches_24h": 0.00185,
+   "share_of_launches_24h": 0.00186,
    "state": "rising",
    "theme": "sad",
    "z": 9.17
@@ -6281,7 +6387,7 @@
    "launches_prior_72h": 26,
    "lift_vs_own_history": 3.93,
    "sample_tokens": 9,
-   "share_of_launches_24h": 0.0011,
+   "share_of_launches_24h": 0.00111,
    "state": "peaking",
    "theme": "face",
    "z": 9.11
@@ -6312,6 +6418,32 @@
    "share_of_launches_24h": 0.0006,
    "state": "rising",
    "theme": "bug",
+   "z": 9.05
+  },
+  {
+   "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
+    "Callout Millionaire",
+    "MILLIONAIRE",
+    "Canadian Millionaire",
+    "United States Millionaire",
+    "South-African Millionaire"
+   ],
+   "first_seen_utc": 1796363443,
+   "launches_1h": 0,
+   "launches_24h": 20,
+   "launches_6h": 9,
+   "launches_prior_72h": 8,
+   "lift_vs_own_history": 5.73,
+   "sample_tokens": 2,
+   "share_of_launches_24h": 0.0006,
+   "state": "rising",
+   "theme": "millionaire",
    "z": 9.05
   },
   {
@@ -6395,6 +6527,31 @@
   },
   {
    "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
+    "Simpson",
+    "The Bart Simpson Pattern",
+    "Bart Simpson Offical",
+    "VVS BART SIMPSON"
+   ],
+   "first_seen_utc": 1796434923,
+   "launches_1h": 1,
+   "launches_24h": 15,
+   "launches_6h": 3,
+   "launches_prior_72h": 4,
+   "lift_vs_own_history": 6.86,
+   "sample_tokens": 3,
+   "share_of_launches_24h": 0.00045,
+   "state": "peaking",
+   "theme": "simpson",
+   "z": 8.95
+  },
+  {
+   "alive_2h": {
     "ci95": [
      0.0,
      0.4899
@@ -6417,10 +6574,36 @@
    "launches_prior_72h": 42,
    "lift_vs_own_history": 3.27,
    "sample_tokens": 13,
-   "share_of_launches_24h": 0.00143,
+   "share_of_launches_24h": 0.00144,
    "state": "fading",
    "theme": "universal",
    "z": 8.78
+  },
+  {
+   "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
+    "Spongebob Squarepants",
+    "SpongeBob Thinking",
+    "Seagul Sponge",
+    "Sponge on Conch",
+    "SpongeMogsPatryk"
+   ],
+   "first_seen_utc": 1796376892,
+   "launches_1h": 9,
+   "launches_24h": 58,
+   "launches_6h": 57,
+   "launches_prior_72h": 57,
+   "lift_vs_own_history": 2.95,
+   "sample_tokens": 11,
+   "share_of_launches_24h": 0.00174,
+   "state": "rising",
+   "theme": "sponge",
+   "z": 8.72
   },
   {
    "alive_2h": {
@@ -6475,36 +6658,10 @@
    "launches_prior_72h": 28,
    "lift_vs_own_history": 3.68,
    "sample_tokens": 7,
-   "share_of_launches_24h": 0.0011,
+   "share_of_launches_24h": 0.00111,
    "state": "peaking",
    "theme": "zcat",
    "z": 8.61
-  },
-  {
-   "alive_2h": {
-    "ci95": [
-     0.0,
-     0.7935
-    ],
-    "of_live_labelled": 1,
-    "survived": 0
-   },
-   "alive_at_minute_15": 1,
-   "examples": [
-    "UBF",
-    "United Bitcoin Fund"
-   ],
-   "first_seen_utc": 1796548569,
-   "launches_1h": 0,
-   "launches_24h": 18,
-   "launches_6h": 4,
-   "launches_prior_72h": 7,
-   "lift_vs_own_history": 5.7,
-   "sample_tokens": 1,
-   "share_of_launches_24h": 0.00054,
-   "state": "peaking",
-   "theme": "ubf",
-   "z": 8.58
   },
   {
    "alive_2h": {
@@ -6530,7 +6687,7 @@
    "launches_prior_72h": 60,
    "lift_vs_own_history": 2.86,
    "sample_tokens": 21,
-   "share_of_launches_24h": 0.00176,
+   "share_of_launches_24h": 0.00177,
    "state": "peaking",
    "theme": "cock",
    "z": 8.51
@@ -6589,31 +6746,6 @@
   },
   {
    "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
-    "singing dolphin",
-    "ClogDolphin",
-    "VoleDolphin",
-    "DolphinBud"
-   ],
-   "first_seen_utc": 1796428604,
-   "launches_1h": 0,
-   "launches_24h": 53,
-   "launches_6h": 21,
-   "launches_prior_72h": 52,
-   "lift_vs_own_history": 2.95,
-   "sample_tokens": 7,
-   "share_of_launches_24h": 0.00158,
-   "state": "rising",
-   "theme": "dolphin",
-   "z": 8.33
-  },
-  {
-   "alive_2h": {
     "ci95": [
      0.0301,
      0.5635
@@ -6636,7 +6768,7 @@
    "launches_prior_72h": 129,
    "lift_vs_own_history": 2.25,
    "sample_tokens": 24,
-   "share_of_launches_24h": 0.00293,
+   "share_of_launches_24h": 0.00294,
    "state": "fading",
    "theme": "bitcoiner",
    "z": 8.29
@@ -6650,51 +6782,21 @@
     "of_live_labelled": 1,
     "survived": 0
    },
-   "alive_at_minute_15": 1,
+   "alive_at_minute_15": 2,
    "examples": [
-    "NiceTits",
-    "TITS",
-    "(.)(.)",
-    "pepe with big tits",
-    "Tits AI"
+    "The Chosen"
    ],
-   "first_seen_utc": 1796373744,
-   "launches_1h": 17,
-   "launches_24h": 44,
-   "launches_6h": 39,
-   "launches_prior_72h": 39,
-   "lift_vs_own_history": 3.21,
+   "first_seen_utc": 1796378134,
+   "launches_1h": 11,
+   "launches_24h": 27,
+   "launches_6h": 15,
+   "launches_prior_72h": 17,
+   "lift_vs_own_history": 4.2,
    "sample_tokens": 5,
-   "share_of_launches_24h": 0.00131,
+   "share_of_launches_24h": 0.00081,
    "state": "rising",
-   "theme": "tits",
-   "z": 8.29
-  },
-  {
-   "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
-    "Spongebob Squarepants",
-    "SpongeBob Thinking",
-    "Seagul Sponge",
-    "Sponge on Conch",
-    "SpongeMogsPatryk"
-   ],
-   "first_seen_utc": 1796376892,
-   "launches_1h": 7,
-   "launches_24h": 56,
-   "launches_6h": 55,
-   "launches_prior_72h": 57,
-   "lift_vs_own_history": 2.85,
-   "sample_tokens": 10,
-   "share_of_launches_24h": 0.00167,
-   "state": "rising",
-   "theme": "sponge",
-   "z": 8.27
+   "theme": "comeandsee",
+   "z": 8.26
   },
   {
    "alive_2h": {
@@ -6796,7 +6898,7 @@
    "launches_prior_72h": 37,
    "lift_vs_own_history": 3.22,
    "sample_tokens": 8,
-   "share_of_launches_24h": 0.00125,
+   "share_of_launches_24h": 0.00126,
    "state": "fading",
    "theme": "tek",
    "z": 8.12
@@ -6878,7 +6980,7 @@
    "launches_prior_72h": 45,
    "lift_vs_own_history": 3.0,
    "sample_tokens": 11,
-   "share_of_launches_24h": 0.0014,
+   "share_of_launches_24h": 0.00141,
    "state": "fading",
    "theme": "bobo",
    "z": 8.0
@@ -6914,6 +7016,31 @@
   },
   {
    "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
+    "singing dolphin",
+    "ClogDolphin",
+    "VoleDolphin",
+    "DolphinBud"
+   ],
+   "first_seen_utc": 1796428604,
+   "launches_1h": 0,
+   "launches_24h": 52,
+   "launches_6h": 21,
+   "launches_prior_72h": 53,
+   "lift_vs_own_history": 2.84,
+   "sample_tokens": 7,
+   "share_of_launches_24h": 0.00156,
+   "state": "rising",
+   "theme": "dolphin",
+   "z": 7.95
+  },
+  {
+   "alive_2h": {
     "ci95": [
      0.0,
      0.6576
@@ -6934,7 +7061,7 @@
    "launches_prior_72h": 50,
    "lift_vs_own_history": 2.83,
    "sample_tokens": 9,
-   "share_of_launches_24h": 0.00146,
+   "share_of_launches_24h": 0.00147,
    "state": "peaking",
    "theme": "henry",
    "z": 7.69
@@ -7067,6 +7194,32 @@
   },
   {
    "alive_2h": {
+    "ci95": [
+     0.0,
+     0.7935
+    ],
+    "of_live_labelled": 1,
+    "survived": 0
+   },
+   "alive_at_minute_15": 1,
+   "examples": [
+    "UBF",
+    "United Bitcoin Fund"
+   ],
+   "first_seen_utc": 1796548569,
+   "launches_1h": 0,
+   "launches_24h": 17,
+   "launches_6h": 4,
+   "launches_prior_72h": 8,
+   "lift_vs_own_history": 4.91,
+   "sample_tokens": 1,
+   "share_of_launches_24h": 0.00051,
+   "state": "peaking",
+   "theme": "ubf",
+   "z": 7.49
+  },
+  {
+   "alive_2h": {
     "ci95": null,
     "of_live_labelled": 0,
     "survived": 0
@@ -7085,7 +7238,7 @@
    "launches_prior_72h": 36,
    "lift_vs_own_history": 3.08,
    "sample_tokens": 9,
-   "share_of_launches_24h": 0.00116,
+   "share_of_launches_24h": 0.00117,
    "state": "fading",
    "theme": "winner",
    "z": 7.49
@@ -7140,7 +7293,7 @@
    "launches_prior_72h": 44,
    "lift_vs_own_history": 2.87,
    "sample_tokens": 14,
-   "share_of_launches_24h": 0.00131,
+   "share_of_launches_24h": 0.00132,
    "state": "rising",
    "theme": "mon",
    "z": 7.41
@@ -7176,54 +7329,29 @@
   },
   {
    "alive_2h": {
-    "ci95": [
-     0.0,
-     0.7935
-    ],
-    "of_live_labelled": 1,
-    "survived": 0
-   },
-   "alive_at_minute_15": 1,
-   "examples": [
-    "The Chosen"
-   ],
-   "first_seen_utc": 1796378134,
-   "launches_1h": 8,
-   "launches_24h": 24,
-   "launches_6h": 12,
-   "launches_prior_72h": 17,
-   "lift_vs_own_history": 3.75,
-   "sample_tokens": 3,
-   "share_of_launches_24h": 0.00072,
-   "state": "rising",
-   "theme": "comeandsee",
-   "z": 7.1
-  },
-  {
-   "alive_2h": {
     "ci95": null,
     "of_live_labelled": 0,
     "survived": 0
    },
    "alive_at_minute_15": 0,
    "examples": [
-    "Gifcoin",
-    "gifcoin",
-    "dogwifgif",
-    "GIF COIN",
-    "gif"
+    "Outpacing The Frontier",
+    "Frontier Inu",
+    "We Must Pace the Frontier",
+    "OutpacingTheFrontier",
+    "the final frontier"
    ],
-   "first_seen_utc": 1796421339,
-   "launches_1h": 4,
-   "launches_24h": 18,
-   "launches_6h": 12,
-   "launches_prior_72h": 10,
-   "lift_vs_own_history": 4.38,
-   "sample_tokens": 5,
-   "share_of_launches_24h": 0.00054,
-   "state": "rising",
-   "theme": "gif",
-   "z": 7.05
+   "first_seen_utc": 1796413706,
+   "launches_1h": 1,
+   "launches_24h": 20,
+   "launches_6h": 2,
+   "launches_prior_72h": 12,
+   "lift_vs_own_history": 4.2,
+   "sample_tokens": 2,
+   "share_of_launches_24h": 0.0006,
+   "state": "fading",
+   "theme": "frontier",
+   "z": 7.16
   },
   {
    "alive_2h": {
@@ -7254,35 +7382,6 @@
    "alive_2h": {
     "ci95": [
      0.0,
-     0.7935
-    ],
-    "of_live_labelled": 1,
-    "survived": 0
-   },
-   "alive_at_minute_15": 1,
-   "examples": [
-    "2027",
-    "happy hanukkah",
-    "HappyWan",
-    "HappyPanda",
-    "Happy Birthday Doge"
-   ],
-   "first_seen_utc": 1796360545,
-   "launches_1h": 0,
-   "launches_24h": 74,
-   "launches_6h": 10,
-   "launches_prior_72h": 99,
-   "lift_vs_own_history": 2.21,
-   "sample_tokens": 23,
-   "share_of_launches_24h": 0.00221,
-   "state": "fading",
-   "theme": "happy",
-   "z": 7.03
-  },
-  {
-   "alive_2h": {
-    "ci95": [
-     0.0,
      0.5615
     ],
     "of_live_labelled": 3,
@@ -7303,7 +7402,7 @@
    "launches_prior_72h": 79,
    "lift_vs_own_history": 2.34,
    "sample_tokens": 20,
-   "share_of_launches_24h": 0.00188,
+   "share_of_launches_24h": 0.00189,
    "state": "fading",
    "theme": "wallet",
    "z": 7.01
@@ -7332,7 +7431,7 @@
    "launches_prior_72h": 51,
    "lift_vs_own_history": 2.61,
    "sample_tokens": 11,
-   "share_of_launches_24h": 0.00137,
+   "share_of_launches_24h": 0.00138,
    "state": "fading",
    "theme": "smug",
    "z": 6.84
@@ -7354,58 +7453,39 @@
    "launches_prior_72h": 40,
    "lift_vs_own_history": 2.79,
    "sample_tokens": 11,
-   "share_of_launches_24h": 0.00116,
+   "share_of_launches_24h": 0.00117,
    "state": "fading",
    "theme": "collab",
    "z": 6.78
   },
   {
    "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
+    "ci95": [
+     0.0,
+     0.7935
+    ],
+    "of_live_labelled": 1,
     "survived": 0
    },
-   "alive_at_minute_15": 0,
+   "alive_at_minute_15": 1,
    "examples": [
-    "jean",
-    "hold for jean"
+    "2027",
+    "happy hanukkah",
+    "HappyWan",
+    "HappyPanda",
+    "Happy Birthday Doge"
    ],
-   "first_seen_utc": 1796408727,
+   "first_seen_utc": 1796360545,
    "launches_1h": 0,
-   "launches_24h": 20,
-   "launches_6h": 0,
-   "launches_prior_72h": 13,
-   "lift_vs_own_history": 3.94,
-   "sample_tokens": 3,
-   "share_of_launches_24h": 0.0006,
+   "launches_24h": 73,
+   "launches_6h": 10,
+   "launches_prior_72h": 100,
+   "lift_vs_own_history": 2.16,
+   "sample_tokens": 23,
+   "share_of_launches_24h": 0.00219,
    "state": "fading",
-   "theme": "jean",
-   "z": 6.78
-  },
-  {
-   "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
-    "Outpacing The Frontier",
-    "Frontier Inu",
-    "We Must Pace the Frontier",
-    "OutpacingTheFrontier"
-   ],
-   "first_seen_utc": 1796413706,
-   "launches_1h": 0,
-   "launches_24h": 19,
-   "launches_6h": 1,
-   "launches_prior_72h": 12,
-   "lift_vs_own_history": 4.0,
-   "sample_tokens": 2,
-   "share_of_launches_24h": 0.00057,
-   "state": "fading",
-   "theme": "frontier",
-   "z": 6.71
+   "theme": "happy",
+   "z": 6.77
   },
   {
    "alive_2h": {
@@ -7425,13 +7505,13 @@
     "Stark-pill"
    ],
    "first_seen_utc": 1796374470,
-   "launches_1h": 6,
+   "launches_1h": 1,
    "launches_24h": 60,
    "launches_6h": 7,
    "launches_prior_72h": 77,
    "lift_vs_own_history": 2.29,
    "sample_tokens": 21,
-   "share_of_launches_24h": 0.00179,
+   "share_of_launches_24h": 0.0018,
    "state": "fading",
    "theme": "stark",
    "z": 6.65
@@ -7451,7 +7531,7 @@
     "USDC NEW REWARD SYSTEM"
    ],
    "first_seen_utc": 1796399811,
-   "launches_1h": 1,
+   "launches_1h": 0,
    "launches_24h": 21,
    "launches_6h": 1,
    "launches_prior_72h": 15,
@@ -7461,33 +7541,6 @@
    "state": "fading",
    "theme": "system",
    "z": 6.53
-  },
-  {
-   "alive_2h": {
-    "ci95": [
-     0.0,
-     0.5615
-    ],
-    "of_live_labelled": 3,
-    "survived": 0
-   },
-   "alive_at_minute_15": 3,
-   "examples": [
-    "speedrun",
-    "Speedrun To Callout Rewards",
-    "1B Speedrun"
-   ],
-   "first_seen_utc": 1796377862,
-   "launches_1h": 3,
-   "launches_24h": 57,
-   "launches_6h": 8,
-   "launches_prior_72h": 73,
-   "lift_vs_own_history": 2.29,
-   "sample_tokens": 13,
-   "share_of_launches_24h": 0.0017,
-   "state": "fading",
-   "theme": "speedrun",
-   "z": 6.49
   },
   {
    "alive_2h": {
@@ -7602,6 +7655,32 @@
    },
    "alive_at_minute_15": 0,
    "examples": [
+    "Gifcoin",
+    "gifcoin",
+    "GIF COIN",
+    "gif",
+    "Graphic Interchange Format"
+   ],
+   "first_seen_utc": 1796421339,
+   "launches_1h": 4,
+   "launches_24h": 17,
+   "launches_6h": 12,
+   "launches_prior_72h": 11,
+   "lift_vs_own_history": 3.86,
+   "sample_tokens": 5,
+   "share_of_launches_24h": 0.00051,
+   "state": "rising",
+   "theme": "gif",
+   "z": 6.17
+  },
+  {
+   "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
     "DOGE BIRTHDAY",
     "[invalid]",
     "Happy Birthday Doge"
@@ -7638,33 +7717,10 @@
    "launches_prior_72h": 101,
    "lift_vs_own_history": 2.02,
    "sample_tokens": 20,
-   "share_of_launches_24h": 0.00206,
+   "share_of_launches_24h": 0.00207,
    "state": "fading",
    "theme": "fight",
    "z": 6.0
-  },
-  {
-   "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
-    "nand s",
-    "NAND"
-   ],
-   "first_seen_utc": 1796596480,
-   "launches_1h": 0,
-   "launches_24h": 21,
-   "launches_6h": 0,
-   "launches_prior_72h": 17,
-   "lift_vs_own_history": 3.3,
-   "sample_tokens": 2,
-   "share_of_launches_24h": 0.00063,
-   "state": "fading",
-   "theme": "nand",
-   "z": 5.94
   },
   {
    "alive_2h": {
@@ -7692,6 +7748,62 @@
    "state": "fading",
    "theme": "artist",
    "z": 5.9
+  },
+  {
+   "alive_2h": {
+    "ci95": [
+     0.0,
+     0.5615
+    ],
+    "of_live_labelled": 3,
+    "survived": 0
+   },
+   "alive_at_minute_15": 3,
+   "examples": [
+    "speedrun",
+    "Speedrun To Callout Rewards",
+    "1B Speedrun"
+   ],
+   "first_seen_utc": 1796377862,
+   "launches_1h": 3,
+   "launches_24h": 55,
+   "launches_6h": 8,
+   "launches_prior_72h": 75,
+   "lift_vs_own_history": 2.15,
+   "sample_tokens": 13,
+   "share_of_launches_24h": 0.00165,
+   "state": "fading",
+   "theme": "speedrun",
+   "z": 5.88
+  },
+  {
+   "alive_2h": {
+    "ci95": [
+     0.0,
+     0.5615
+    ],
+    "of_live_labelled": 3,
+    "survived": 0
+   },
+   "alive_at_minute_15": 3,
+   "examples": [
+    "Paperhand Labs",
+    "Zap Labs",
+    "Turbo Labs",
+    "Echo Labs",
+    "ZapLabs"
+   ],
+   "first_seen_utc": 1796358684,
+   "launches_1h": 2,
+   "launches_24h": 37,
+   "launches_6h": 17,
+   "launches_prior_72h": 43,
+   "lift_vs_own_history": 2.48,
+   "sample_tokens": 11,
+   "share_of_launches_24h": 0.00111,
+   "state": "rising",
+   "theme": "labs",
+   "z": 5.79
   },
   {
    "alive_2h": {
@@ -7746,7 +7858,7 @@
    "launches_prior_72h": 53,
    "lift_vs_own_history": 2.3,
    "sample_tokens": 10,
-   "share_of_launches_24h": 0.00125,
+   "share_of_launches_24h": 0.00126,
    "state": "fading",
    "theme": "like",
    "z": 5.63
@@ -7775,68 +7887,10 @@
    "launches_prior_72h": 61,
    "lift_vs_own_history": 2.2,
    "sample_tokens": 15,
-   "share_of_launches_24h": 0.00137,
+   "share_of_launches_24h": 0.00138,
    "state": "fading",
    "theme": "chan",
    "z": 5.56
-  },
-  {
-   "alive_2h": {
-    "ci95": [
-     0.0,
-     0.5615
-    ],
-    "of_live_labelled": 3,
-    "survived": 0
-   },
-   "alive_at_minute_15": 3,
-   "examples": [
-    "Paperhand Labs",
-    "Zap Labs",
-    "Turbo Labs",
-    "Echo Labs",
-    "ZapLabs"
-   ],
-   "first_seen_utc": 1796358684,
-   "launches_1h": 3,
-   "launches_24h": 36,
-   "launches_6h": 16,
-   "launches_prior_72h": 43,
-   "lift_vs_own_history": 2.41,
-   "sample_tokens": 11,
-   "share_of_launches_24h": 0.00107,
-   "state": "rising",
-   "theme": "labs",
-   "z": 5.53
-  },
-  {
-   "alive_2h": {
-    "ci95": [
-     0.0,
-     0.7935
-    ],
-    "of_live_labelled": 1,
-    "survived": 0
-   },
-   "alive_at_minute_15": 1,
-   "examples": [
-    "Proof of Walking Wild charity!!",
-    "Wild Clover",
-    "ITS NOT WALKING WILD RESCURE",
-    "Walking Wild Rescue Look IG?!",
-    "WildParrot"
-   ],
-   "first_seen_utc": 1796358783,
-   "launches_1h": 1,
-   "launches_24h": 27,
-   "launches_6h": 1,
-   "launches_prior_72h": 28,
-   "lift_vs_own_history": 2.71,
-   "sample_tokens": 8,
-   "share_of_launches_24h": 0.00081,
-   "state": "fading",
-   "theme": "wild",
-   "z": 5.5
   },
   {
    "alive_2h": {
@@ -8020,15 +8074,44 @@
     "HE HAS A WHOLE CULT COIN RTRDS"
    ],
    "first_seen_utc": 1796376515,
-   "launches_1h": 4,
+   "launches_1h": 0,
    "launches_24h": 49,
    "launches_6h": 17,
    "launches_prior_72h": 72,
    "lift_vs_own_history": 2.0,
    "sample_tokens": 23,
-   "share_of_launches_24h": 0.00146,
+   "share_of_launches_24h": 0.00147,
    "state": "peaking",
    "theme": "cult",
+   "z": 5.0
+  },
+  {
+   "alive_2h": {
+    "ci95": [
+     0.0,
+     0.7935
+    ],
+    "of_live_labelled": 1,
+    "survived": 0
+   },
+   "alive_at_minute_15": 1,
+   "examples": [
+    "Proof of Walking Wild charity!!",
+    "Wild Clover",
+    "ITS NOT WALKING WILD RESCURE",
+    "Walking Wild Rescue Look IG?!",
+    "WildOcean"
+   ],
+   "first_seen_utc": 1796358783,
+   "launches_1h": 1,
+   "launches_24h": 26,
+   "launches_6h": 1,
+   "launches_prior_72h": 29,
+   "lift_vs_own_history": 2.53,
+   "sample_tokens": 8,
+   "share_of_launches_24h": 0.00078,
+   "state": "fading",
+   "theme": "wild",
    "z": 5.0
   },
   {
@@ -8068,23 +8151,19 @@
    },
    "alive_at_minute_15": 0,
    "examples": [
-    "Valley",
-    "HUSS VALLEY",
-    "Brisk Valley",
-    "SNOWY VALLEY",
-    "ROYAL VALLEY"
+    "Bugz is a Cuck"
    ],
-   "first_seen_utc": 1796382501,
+   "first_seen_utc": 1796613223,
    "launches_1h": 0,
-   "launches_24h": 21,
-   "launches_6h": 1,
-   "launches_prior_72h": 22,
-   "lift_vs_own_history": 2.64,
-   "sample_tokens": 4,
-   "share_of_launches_24h": 0.00063,
+   "launches_24h": 34,
+   "launches_6h": 0,
+   "launches_prior_72h": 45,
+   "lift_vs_own_history": 2.19,
+   "sample_tokens": 9,
+   "share_of_launches_24h": 0.00102,
    "state": "fading",
-   "theme": "valley",
-   "z": 4.73
+   "theme": "bugz",
+   "z": 4.75
   },
   {
    "alive_2h": {
@@ -8110,7 +8189,7 @@
    "launches_prior_72h": 57,
    "lift_vs_own_history": 2.05,
    "sample_tokens": 8,
-   "share_of_launches_24h": 0.00119,
+   "share_of_launches_24h": 0.0012,
    "state": "fading",
    "theme": "chain",
    "z": 4.7
@@ -8119,30 +8198,30 @@
    "alive_2h": {
     "ci95": [
      0.0,
-     0.7935
+     0.5615
     ],
-    "of_live_labelled": 1,
+    "of_live_labelled": 3,
     "survived": 0
    },
-   "alive_at_minute_15": 1,
+   "alive_at_minute_15": 3,
    "examples": [
-    "Sqlana",
-    "quantum solana",
-    "Quantumlana",
-    "Post Quantum Solana",
-    "SQLANA"
+    "Human Intelligence",
+    "human inu",
+    "Human Inu",
+    "Human Imagination",
+    "Humancoin"
    ],
-   "first_seen_utc": 1796357967,
-   "launches_1h": 0,
-   "launches_24h": 17,
-   "launches_6h": 0,
-   "launches_prior_72h": 16,
-   "lift_vs_own_history": 2.84,
-   "sample_tokens": 2,
-   "share_of_launches_24h": 0.00051,
-   "state": "fading",
-   "theme": "sql",
-   "z": 4.64
+   "first_seen_utc": 1796362060,
+   "launches_1h": 3,
+   "launches_24h": 40,
+   "launches_6h": 21,
+   "launches_prior_72h": 57,
+   "lift_vs_own_history": 2.05,
+   "sample_tokens": 12,
+   "share_of_launches_24h": 0.0012,
+   "state": "rising",
+   "theme": "human",
+   "z": 4.7
   },
   {
    "alive_2h": {
@@ -8190,7 +8269,7 @@
    "launches_prior_72h": 60,
    "lift_vs_own_history": 2.0,
    "sample_tokens": 5,
-   "share_of_launches_24h": 0.00122,
+   "share_of_launches_24h": 0.00123,
    "state": "fading",
    "theme": "republican",
    "z": 4.58
@@ -8223,58 +8302,29 @@
   },
   {
    "alive_2h": {
-    "ci95": [
-     0.0,
-     0.5615
-    ],
-    "of_live_labelled": 3,
-    "survived": 0
-   },
-   "alive_at_minute_15": 3,
-   "examples": [
-    "Human Intelligence",
-    "Human Inu",
-    "human inu",
-    "Human Imagination",
-    "Humancoin"
-   ],
-   "first_seen_utc": 1796362060,
-   "launches_1h": 2,
-   "launches_24h": 39,
-   "launches_6h": 20,
-   "launches_prior_72h": 57,
-   "lift_vs_own_history": 2.0,
-   "sample_tokens": 12,
-   "share_of_launches_24h": 0.00116,
-   "state": "rising",
-   "theme": "human",
-   "z": 4.47
-  },
-  {
-   "alive_2h": {
     "ci95": null,
     "of_live_labelled": 0,
     "survived": 0
    },
    "alive_at_minute_15": 0,
    "examples": [
-    "HARBOR",
-    "Pearl Harbor",
-    "TALL HARBOR",
-    "HarborBeacon",
-    "Neat Harbor"
+    "MAX Mayhem",
+    "max f1",
+    "MAXWIN",
+    "Max Hurleman Catch",
+    "Max bidding"
    ],
-   "first_seen_utc": 1796378271,
+   "first_seen_utc": 1796366751,
    "launches_1h": 0,
-   "launches_24h": 27,
-   "launches_6h": 2,
-   "launches_prior_72h": 34,
-   "lift_vs_own_history": 2.27,
-   "sample_tokens": 9,
-   "share_of_launches_24h": 0.00081,
+   "launches_24h": 26,
+   "launches_6h": 1,
+   "launches_prior_72h": 32,
+   "lift_vs_own_history": 2.31,
+   "sample_tokens": 10,
+   "share_of_launches_24h": 0.00078,
    "state": "fading",
-   "theme": "harbor",
-   "z": 4.46
+   "theme": "max",
+   "z": 4.49
   },
   {
    "alive_2h": {
@@ -8339,32 +8389,6 @@
    },
    "alive_at_minute_15": 0,
    "examples": [
-    "MAX Mayhem",
-    "max f1",
-    "MAXWIN",
-    "Max Hurleman Catch",
-    "Max bidding"
-   ],
-   "first_seen_utc": 1796357053,
-   "launches_1h": 0,
-   "launches_24h": 26,
-   "launches_6h": 1,
-   "launches_prior_72h": 33,
-   "lift_vs_own_history": 2.25,
-   "sample_tokens": 10,
-   "share_of_launches_24h": 0.00078,
-   "state": "fading",
-   "theme": "max",
-   "z": 4.33
-  },
-  {
-   "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
     "BITCOINERS RAN ON ETCHY",
     "BTC NARRA = ETCHY PAD",
     "Etchy Cat",
@@ -8382,32 +8406,6 @@
    "state": "fading",
    "theme": "etchy",
    "z": 4.26
-  },
-  {
-   "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
-    "MerryBootyxMas",
-    "Manifest A Sendor",
-    "they raising funds with this mas",
-    "SexMas",
-    "DumpMas"
-   ],
-   "first_seen_utc": 1796377735,
-   "launches_1h": 0,
-   "launches_24h": 29,
-   "launches_6h": 5,
-   "launches_prior_72h": 40,
-   "lift_vs_own_history": 2.09,
-   "sample_tokens": 6,
-   "share_of_launches_24h": 0.00087,
-   "state": "fading",
-   "theme": "mas",
-   "z": 4.14
   },
   {
    "alive_2h": {
@@ -8486,6 +8484,32 @@
   },
   {
    "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
+    "HARBOR",
+    "Pearl Harbor",
+    "HarborBeacon",
+    "Neat Harbor",
+    "Copper Harbor"
+   ],
+   "first_seen_utc": 1796378271,
+   "launches_1h": 0,
+   "launches_24h": 26,
+   "launches_6h": 2,
+   "launches_prior_72h": 35,
+   "lift_vs_own_history": 2.13,
+   "sample_tokens": 9,
+   "share_of_launches_24h": 0.00078,
+   "state": "fading",
+   "theme": "harbor",
+   "z": 4.03
+  },
+  {
+   "alive_2h": {
     "ci95": [
      0.0,
      0.7935
@@ -8502,7 +8526,7 @@
     "Tony Shrek"
    ],
    "first_seen_utc": 1796362695,
-   "launches_1h": 12,
+   "launches_1h": 0,
    "launches_24h": 16,
    "launches_6h": 12,
    "launches_prior_72h": 17,
@@ -8537,32 +8561,6 @@
    "state": "rising",
    "theme": "literally",
    "z": 3.97
-  },
-  {
-   "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
-    "PonyDune",
-    "Azure Dune",
-    "BrookDune",
-    "DuneNoble",
-    "JadeDune"
-   ],
-   "first_seen_utc": 1796420168,
-   "launches_1h": 0,
-   "launches_24h": 17,
-   "launches_6h": 4,
-   "launches_prior_72h": 19,
-   "lift_vs_own_history": 2.45,
-   "sample_tokens": 2,
-   "share_of_launches_24h": 0.00051,
-   "state": "peaking",
-   "theme": "dune",
-   "z": 3.94
   },
   {
    "alive_2h": {
@@ -8621,32 +8619,6 @@
   },
   {
    "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
-    "Willow",
-    "WillowSalmon",
-    "AnchorWillow",
-    "PlainWillow",
-    "PearlWillow"
-   ],
-   "first_seen_utc": 1796382555,
-   "launches_1h": 0,
-   "launches_24h": 20,
-   "launches_6h": 6,
-   "launches_prior_72h": 25,
-   "lift_vs_own_history": 2.25,
-   "sample_tokens": 5,
-   "share_of_launches_24h": 0.0006,
-   "state": "peaking",
-   "theme": "willow",
-   "z": 3.82
-  },
-  {
-   "alive_2h": {
     "ci95": [
      0.0,
      0.5615
@@ -8672,32 +8644,6 @@
    "share_of_launches_24h": 0.00063,
    "state": "fading",
    "theme": "bcat",
-   "z": 3.79
-  },
-  {
-   "alive_2h": {
-    "ci95": null,
-    "of_live_labelled": 0,
-    "survived": 0
-   },
-   "alive_at_minute_15": 0,
-   "examples": [
-    "a christmas miracle",
-    "A Christmas Miracle",
-    "A MIRACLE",
-    "we all need a christmas miracle",
-    "miracle"
-   ],
-   "first_seen_utc": 1796365041,
-   "launches_1h": 0,
-   "launches_24h": 21,
-   "launches_6h": 0,
-   "launches_prior_72h": 27,
-   "lift_vs_own_history": 2.2,
-   "sample_tokens": 7,
-   "share_of_launches_24h": 0.00063,
-   "state": "fading",
-   "theme": "miracle",
    "z": 3.79
   },
   {
@@ -8773,7 +8719,7 @@
     "You really thought"
    ],
    "first_seen_utc": 1796412378,
-   "launches_1h": 12,
+   "launches_1h": 1,
    "launches_24h": 18,
    "launches_6h": 12,
    "launches_prior_72h": 22,
@@ -8783,6 +8729,32 @@
    "state": "rising",
    "theme": "really",
    "z": 3.7
+  },
+  {
+   "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
+    "Valley",
+    "HUSS VALLEY",
+    "ROYAL VALLEY",
+    "HollowValley",
+    "YoungValley"
+   ],
+   "first_seen_utc": 1796382501,
+   "launches_1h": 0,
+   "launches_24h": 19,
+   "launches_6h": 1,
+   "launches_prior_72h": 24,
+   "lift_vs_own_history": 2.22,
+   "sample_tokens": 4,
+   "share_of_launches_24h": 0.00057,
+   "state": "fading",
+   "theme": "valley",
+   "z": 3.67
   },
   {
    "alive_2h": {
@@ -8814,6 +8786,58 @@
   },
   {
    "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
+    "Azure Dune",
+    "BrookDune",
+    "DuneNoble",
+    "JadeDune",
+    "GoldenDune"
+   ],
+   "first_seen_utc": 1796420168,
+   "launches_1h": 0,
+   "launches_24h": 16,
+   "launches_6h": 4,
+   "launches_prior_72h": 20,
+   "lift_vs_own_history": 2.22,
+   "sample_tokens": 2,
+   "share_of_launches_24h": 0.00048,
+   "state": "peaking",
+   "theme": "dune",
+   "z": 3.37
+  },
+  {
+   "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
+    "a christmas miracle",
+    "A Christmas Miracle",
+    "we all need a christmas miracle",
+    "miracle",
+    "A MIRACLE"
+   ],
+   "first_seen_utc": 1796365041,
+   "launches_1h": 0,
+   "launches_24h": 20,
+   "launches_6h": 0,
+   "launches_prior_72h": 28,
+   "lift_vs_own_history": 2.03,
+   "sample_tokens": 7,
+   "share_of_launches_24h": 0.0006,
+   "state": "fading",
+   "theme": "miracle",
+   "z": 3.32
+  },
+  {
+   "alive_2h": {
     "ci95": [
      0.0,
      0.7935
@@ -8837,6 +8861,32 @@
    "share_of_launches_24h": 0.0006,
    "state": "rising",
    "theme": "watch",
+   "z": 3.32
+  },
+  {
+   "alive_2h": {
+    "ci95": null,
+    "of_live_labelled": 0,
+    "survived": 0
+   },
+   "alive_at_minute_15": 0,
+   "examples": [
+    "Willow",
+    "WillowSalmon",
+    "PlainWillow",
+    "PearlWillow",
+    "Cosmic Willow"
+   ],
+   "first_seen_utc": 1796382555,
+   "launches_1h": 0,
+   "launches_24h": 19,
+   "launches_6h": 6,
+   "launches_prior_72h": 26,
+   "lift_vs_own_history": 2.07,
+   "sample_tokens": 5,
+   "share_of_launches_24h": 0.00057,
+   "state": "peaking",
+   "theme": "willow",
    "z": 3.32
   },
   {
@@ -8932,7 +8982,7 @@
     "HumbleCamel"
    ],
    "first_seen_utc": 1796375626,
-   "launches_1h": 1,
+   "launches_1h": 0,
    "launches_24h": 15,
    "launches_6h": 1,
    "launches_prior_72h": 21,
@@ -8944,49 +8994,49 @@
    "z": 2.83
   }
  ],
- "updated": "2026-12-08T03:49:37Z",
+ "updated": "2026-12-08T04:05:48Z",
  "warnings_all_launches": {
   "f1_launch_heavy": {
    "ci95": [
-    0.3167,
-    0.3474
+    0.314,
+    0.3438
    ],
-   "k": 1198,
-   "rate": 0.3319
+   "k": 1254,
+   "rate": 0.3287
   },
   "f2_launch_sold_out": {
    "ci95": [
-    0.7242,
-    0.7529
+    0.7218,
+    0.7498
    ],
-   "k": 2667,
-   "rate": 0.7388
+   "k": 2808,
+   "rate": 0.736
   },
   "f3_concentrated": {
    "ci95": [
-    0.8093,
-    0.8343
+    0.8082,
+    0.8326
    ],
-   "k": 2968,
-   "rate": 0.8222
+   "k": 3131,
+   "rate": 0.8207
   },
   "f4_repeat_launcher": {
    "ci95": [
-    0.5867,
-    0.6186
+    0.5846,
+    0.6157
    ],
-   "k": 2176,
-   "rate": 0.6028
+   "k": 2290,
+   "rate": 0.6003
   },
   "f5_shared_funder": {
    "ci95": [
-    0.0489,
-    0.0639
+    0.0505,
+    0.0652
    ],
-   "k": 202,
-   "rate": 0.056
+   "k": 219,
+   "rate": 0.0574
   },
-  "n": 3610
+  "n": 3815
  },
  "window_hours": 96
 }
