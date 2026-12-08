@@ -779,8 +779,9 @@ const pages = {
     draw();
   },
   async scorecard() {
-    const [card, live] = await Promise.all([get("scorecard.json"), get("live.json").catch(() => ({ forecasts: [] }))]);
+    const [card, live, T] = await Promise.all([get("scorecard.json"), get("live.json").catch(() => ({ forecasts: [] })), get("track.json").catch(() => null), loadMarket()]);
     shell("scorecard", isSample(card), card.updated, card);
+    const tr = T ? await pages.track(card, T) : { a: "", b: "" };
     const skill = (a) => { const B = [["b0", "Launchpad base rate"], ["b1", "Simple model"], ["b1r", "Model that knows recency"]];
       const rows = B.map(([b, n]) => { const v = a["brier_skill_vs_" + b], c = a.ci95["brier_skill_vs_" + b];
         return { name: n, v: Math.max(0, v), lo: Math.max(0, c[0]), hi: Math.max(0, c[1]), text: (v >= 0 ? "+" : "") + v.toFixed(3), small: `${c[0].toFixed(3)} to ${c[1].toFixed(3)}`, dim: c[0] <= 0,
@@ -798,8 +799,9 @@ const pages = {
     const seen = new Set(), batches = live.forecasts.filter((f) => f.memo_sig && !seen.has(f.batch_id) && seen.add(f.batch_id)).slice(0, 25);
     const models = Object.entries(card.models).sort(([a], [b]) => (b === card.active_model) - (a === card.active_model));
     $("#main").innerHTML = `<div class="page-h"><div><h1>Proof: every call, graded in public</h1>
-        <p class="lede">Every batch of calls is hashed into a Solana memo before its outcome exists. Late ones are counted and shown, never graded.</p></div>
+        <p class="lede">Every batch of calls is hashed into a Solana memo before its outcome exists, then graded here, hits and misses alike. Late ones are counted and shown, never graded.</p></div>
         <a class="btn primary" href="#verify">Verify a batch yourself</a></div>
+      ${tr.a}
       ${(() => { const f = card.facts, o = f.outcomes_among_live, a = f.alive_at_minute_15, s5 = card.silent_tokens.y5, s6 = card.silent_tokens.y6;
         const k = (liveRate, silent) => 1000 * (a.rate * (liveRate || 0) + (1 - a.rate) * ((silent && silent.rate) || 0));
         return `<div class="section" style="margin:0 0 14px">${panel("Out of every 1,000 launches", "how many are active as time passes", barlist([
@@ -808,10 +810,11 @@ const pages = {
           { name: "Trading at 2 h", v: k(o.y5.rate, s5), text: k(o.y5.rate, s5).toFixed(0), small: `${int(o.y5.k + s5.survived)} seen`, tip: `${pct(o.y5.rate, 1)} of those alive at minute 15, plus ${pct(s5.rate, 2)} of the silent ones, under the ${money(card.label_usd || 500)} rule` },
           { name: "Trading at 6 h", v: k(o.y6.rate, s6), text: k(o.y6.rate, s6).toFixed(0), small: `${int(o.y6.k + s6.survived)} seen`, tip: "per 1,000 launches" }], 1000).replace('<div class="rows">', '<div class="rows panel-b">'))}</div>`; })()}
       <p class="muted small">${int(card.live_tokens_since_first_batch)} launches were eligible for a call since the active model's first batch; ${int(card.live_tokens_without_counted_forecast)} got none that counts.</p>
-      <div class="stack">${models.map(model).join("") || `<p class="empty">No calls have been made yet.</p>`}
-      ${panel("Verify a batch yourself", "nothing on this page is trusted for the check", `<p class="panel-b" style="margin:0">Your browser downloads the batch file, hashes it, then reads the memo straight from Solana.</p>
+      <div class="stack">${models.map(model).join("") || `<p class="empty">No calls have been made yet.</p>`}</div>
+      ${tr.b}
+      <div class="section">${panel("Verify a batch yourself", "nothing on this page is trusted for the check", `<p class="panel-b" style="margin:0">Your browser downloads the batch file, hashes it, then reads the memo straight from Solana.</p>
         <div class="scroll"><table class="tt"><thead><tr><th>Batch</th><th>Memo landed</th><th class="nosort">Check</th></tr></thead><tbody>${batches.map((f) => `<tr><td class="num">${esc(f.batch_id)}<div class="mono muted">${esc((f.batch_sha256 || "").slice(0, 20))}…</div></td><td class="num small">${f.block_time ? utc(f.block_time) : "–"}<div>${tx(f.memo_sig)}</div></td><td>${verifyBtn(f)}</td></tr>`).join("")}</tbody></table></div>`, "", "", "verify")}</div>`;
-    if (location.hash === "#verify") document.getElementById("verify").scrollIntoView();
+    const at = location.hash && document.getElementById(location.hash.slice(1)); if (at) at.scrollIntoView();
   },
   async themes() {
     const [card, t] = await Promise.all([get("scorecard.json"), get("themes.json")]);
@@ -928,9 +931,9 @@ const pages = {
       ${f.p_r2 != null ? `<div class="section">${panel("Price odds", "our chance at minute 15", `<div class="panel-b">${barlist([row("Doubles within 2 h", f.p_r2, f.b0_r2), row("Halves within 2 h", f.p_r1, f.b0_r1)], 1)}</div>`)}</div>` : ""}
       <div class="section">${panel("Proof", `batch ${esc(f.batch_id)}`, `<div class="panel-b"><p class="small">Hash <span class="mono">${esc(f.batch_sha256 || "")}</span><br>${f.block_time ? "Memo landed " + utc(f.block_time) + ", " : ""}${tx(f.memo_sig)}</p>${verifyBtn(f)}</div>`)}</div>`;
   },
-  async track() {
-    const [card, T] = await Promise.all([get("scorecard.json"), get("track.json"), loadMarket()]);
-    shell("track", false, T.updated, card);
+  // Track record now lives on the Proof page: called with the data it returns its two parts; opened directly it redirects.
+  async track(card, T) {
+    if (!card) { location.replace("scorecard.html" + (location.hash || "#record")); return; }
     // the record restarted with model v2 (7 Dec 2026): one record, under the current rule only
     const t = T, rule = `the $${int(T.rule_usd || 1000)} rule (model v2 onward)`, other = "";
     const since = t.since_utc ? new Date(t.since_utc * 1000).toUTCString().slice(5, 22) + " UTC" : "–";
@@ -958,14 +961,13 @@ const pages = {
         <td class="r num">${x.shown ? pct(x.with.rate, 1) : "–"}<div class="muted small">${x.shown ? `${x.with.k} of ${x.with.n}` : "fewer than 30"}</div></td>
         <td class="r num">${pct(x.without.rate, 1)}<div class="muted small">${x.without.k} of ${x.without.n}</div></td>
         <td>${telling(k) ? `<span class="tag warn">Clear effect</span>` : `<span class="tag">No clear effect</span>`}</td></tr>`; }).join("");
-    $("#main").innerHTML = `<div class="page-h"><div><h1>Track record</h1><p class="lede">How our calls turned out since the record restarted with model v2 on 7 Dec 2026. Every call was written to Solana before its outcome existed, and every one is graded here, hits and misses alike.</p></div></div>
-      ${panel("This record", `counted calls graded under ${rule}${other}`, kpi)}
+    return { a: `<div class="section" id="record">${panel("This record", `counted calls graded under ${rule}${other}`, kpi)}
       <div class="grid halves section">
         ${panel("Did our odds come true?", "share active 2 hours after launch, by what we said", `<div class="panel-b">${bands}
           <p class="note">If the odds are honest, each bar lands near its mark. For comparison, ${pct(t.base_rate_2h, 1)} of all graded launches were active.</p></div>`)}
         ${panel("Skill, day by day", "better than each launchpad's typical rate?", `<div class="panel-b">${daily}
           <p class="note">Skill score (Brier): how much closer our odds came than the launchpad's usual survival rate. 0 means no better, 1 means perfect. A grey bar's range still includes zero. Days are by launch date (UTC).</p></div>`)}
-      </div>
+      </div></div>`, b: `
       <div class="section">${panel("Best calls", "our highest-rated calls that were active 6 hours (or 7 days) later", survivorTable(t.best || []))}</div>
       <div class="grid halves section">
         ${panel("Rated high, gone within 2 hours", "our most confident misses", mini(t.missed_high || [], "No high-rated call has failed yet."))}
@@ -991,7 +993,7 @@ const pages = {
         return `<div class="section">${panel("What pump.fun curves are paired to", `every pump.fun launch since ${since}`, `<div class="scroll"><table class="tt"><thead><tr><th>Curve paired to</th><th class="r">Launches</th><th class="r">Graduated within 24 h</th></tr></thead>
           <tbody>${row("SOL", "SOL")}${row("token", "Another token")}${row("USDC", "USDC")}</tbody></table></div>`, "",
           `<span>Launch counts cover every pump.fun launch in GeckoTerminal's index. Graduation counts our 12% sample, among launches active at 15 minutes, from pump.fun's own completed flag. Examples paired to another token: ${P.examples_token_paired.slice(0, 3).map((m, i) => `<a href="https://www.geckoterminal.com/solana/tokens/${encodeURIComponent(m)}" target="_blank" rel="noopener">${i + 1}</a>`).join(", ")}. Recompute it: <a href="https://github.com/owaisahmad870/hatchcast/blob/main/lt/pairing.py" target="_blank" rel="noopener">lt/pairing.py</a>.</span>`)}</div>`; })()}
-`;
+` };
   },
   async search() {
     const ADDR = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
