@@ -3,7 +3,7 @@
 **Odds for every fresh Solana launch, 15 minutes after it starts trading. Each forecast batch is fingerprinted on Solana mainnet before the outcome exists, then graded in public.**
 
 Live app: **https://hatchcast-sol.vercel.app** (mirror: https://owaisahmad870.github.io/hatchcast/)
-Demo video (3 min): _link added at submission_
+Demo video (3 min): **https://youtu.be/yyW2gaO-3pw**
 Track: Long Tail: Analytics, Data & Media with CoinGecko Data. Built from 4 Dec 2026 (first commit); everything here is new.
 
 ## Who it is for
