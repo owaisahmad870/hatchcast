@@ -42,7 +42,7 @@ a:hover { text-decoration: underline; }
 .bar { display: flex; align-items: center; justify-content: space-between; }
 .wordmark { display: flex; align-items: center; gap: 9px; color: var(--ink); font-weight: 650; font-size: var(--t-l); letter-spacing: -.01em; padding: 2px 6px; }
 .wordmark:hover { text-decoration: none; }
-.wordmark svg { width: 24px; height: 24px; flex: none; }
+.wordmark svg, .wordmark img { width: 24px; height: 24px; flex: none; border-radius: 6px; }
 .menu-btn { display: none; }
 .side nav { display: flex; flex-direction: column; gap: 2px; }
 .side nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r); color: var(--ink-2); font-weight: 500; font-size: var(--t-m); transition: background-color .12s, color .12s; }
