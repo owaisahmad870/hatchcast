@@ -8,82 +8,77 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 SRC, PAGE = ROOT / "build/shap_v2/shap.json", ROOT / "site/method.html"
 LABEL = {"price_T": "Price at minute 15", "buy_usd_median": "Typical buy size", "net_usd": "Net money in", "buy_usd": "Total buying",
          "ret_t0_T": "Price change since launch", "ret_last5": "Price change, last 5 min", "buy_usd_p90": "Largest buys (top 10%)",
-         "accel": "Trading speeding up", "trades_per_min_0_5": "Trades per minute, first 5", "last5_vol_share": "Volume share, last 5 min",
-         "dev_buy_usd": "Launch wallet's own buy", "realized_vol": "Choppy price swings", "sym_len": "Longer ticker"}
-LO, HI, NG = -0.6, 1.3, 96
-W, X0, X1, TOP, RH = 960, 250, 860, 16, 44
+         "accel": "Trading speeding up", "trades_per_min_0_5": "Trades/min, first 5 min", "last5_vol_share": "Volume share, last 5 min",
+         "net_sol_in": "Net SOL in", "dev_buy_usd": "Launch wallet's own buy", "buy_size_gini": "Uneven buy sizes", "realized_vol": "Price swings",
+         "sym_len": "Ticker length", "flipper_share_min1": "Quick flippers, minute 1", "sol_ret_24h": "SOL move, 24 h", "sol_ret_1h": "SOL move, 1 h",
+         "top5_buyer_share": "Top 5 buyers' share", "max_same_block_buyers": "Most buyers in one block"}
+UP, DN, MIX = "#257de0", "#ec4647", "#9c9c9c"          # the original chart's colours
+RAMP = ["#e4defc", "#d3c9f9", "#c2b4f6", "#b09ef2", "#9887ef", "#836ce9", "#6a4ce2", "#5a3ec4", "#4a32a3", "#3b2684"]
+W = 960
+T = lambda x, y, txt, anchor="start", size=13, var="--muted", extra="": f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}" font-size="{size}" style="fill:var({var})"{extra}>{txt}</text>'
+svg = lambda h, label, body: f'<svg viewBox="0 0 {W} {h}" role="img" aria-label="{label}" style="width:100%;height:auto;font-family:var(--font)">{body}</svg>'
 
 
-def rows():
-    S = json.loads(SRC.read_text())["y5"]
-    up = [r for r in S["features"] if (r["direction"] or 0) > .3][:7]
-    dn = [r for r in S["features"] if (r["direction"] or 0) < -.3][:3]
-    grid, rnd, out = np.linspace(LO, HI, NG), random.Random(3), []
-    for r in up + dn:
-        P = S["points"][r["feature"]]; v = np.array(P["shap"]); bw = 1.06 * v.std() * len(v) ** -0.2 + 1e-3
-        den = np.exp(-0.5 * ((grid[:, None] - v[None, :]) / bw) ** 2).sum(1); den /= den.max()
-        idx = rnd.sample(range(len(v)), min(200, len(v)))
-        out.append({"f": LABEL.get(r["feature"], r["feature"]), "share": 100 * r["share"], "up": r["direction"] > 0, "kde": den,
-                    "q": np.percentile(v, [25, 50, 75]), "pts": [(P["shap"][i], P["pct"][i]) for i in idx]})
-    return S["n"], out
+def load():
+    return json.loads(SRC.read_text())["y5"]
 
 
-xs = lambda v: X0 + (min(max(v, LO), HI) - LO) / (HI - LO) * (X1 - X0)
+def colour(d):
+    return UP if (d or 0) > .3 else DN if (d or 0) < -.3 else MIX
 
 
-def frame(R, title):
-    h = TOP + len(R) * RH
-    s = [f'<svg viewBox="0 0 {W} {h + 70}" role="img" aria-label="{title}" style="width:100%;height:auto;font-family:var(--font)">']
+def bars(S):
+    """Share of total SHAP weight for the top 16 signals; red bars point left (higher value lowers the odds)."""
+    R = S["features"][:16]; LW, X1, top, rh = 270, 900, 8, 28
+    lo, hi = -4, 2 * int(np.ceil(100 * R[0]["share"] / 2 + .5))
+    k = (X1 - LW) / (hi - lo); mid = LW - lo * k; s = []
+    for t in range(lo, hi + 1, 2):
+        x = mid + t * k
+        s.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{top}" y2="{top + len(R) * rh}" style="stroke:var({"--muted" if t == 0 else "--line"})"/>' + T(x, top + len(R) * rh + 18, f"{abs(t)}%", "middle"))
+    s.append(T(mid - 10, top + len(R) * rh + 38, "&#8592; lowers odds", "end") + T(mid + 10, top + len(R) * rh + 38, "raises odds &#8594;"))
+    for i, r in enumerate(R):
+        y, sh, d = top + i * rh + 5, 100 * r["share"], r["direction"]; c = colour(d); neg = c == DN; w = sh * k; x = mid - w if neg else mid
+        what = "Higher values raise the odds" if c == UP else "Higher values lower the odds" if c == DN else "Mixed: it depends on the coin"
+        s.append(T(LW - 10, y + 13, LABEL.get(r["feature"], r["feature"]), "end", 14, "--ink") +
+                 f'<g><title>{LABEL.get(r["feature"], r["feature"])}: {sh:.1f}% of the model\'s total SHAP weight. {what}.</title>'
+                 f'<rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="18" rx="2" fill="{c}"/></g>' +
+                 T(x - 6 if neg else x + w + 6, y + 13, f"{sh:.1f}%", "end" if neg else "start", 13, "--ink-2"))
+    return svg(top + len(R) * rh + 48, "Which signals move the 2-hour odds, and which way", "".join(s))
+
+
+def swarm(S):
+    """Every call as a dot (160 sampled per signal) for the top 8 signals; colour = that signal's value for the coin."""
+    R = S["features"][:8]; LW, top, rh, lo, hi = 270, 10, 46, -0.6, 1.3; X1 = 900
+    xs = lambda v: LW + 20 + (min(max(v, lo), hi) - lo) / (hi - lo) * (X1 - LW - 20); rnd = random.Random(3); s = []
     for v in (-0.5, 0, 0.5, 1):
-        s.append(f'<line x1="{xs(v):.1f}" x2="{xs(v):.1f}" y1="{TOP - 6}" y2="{h}" style="stroke:var({"--muted" if v == 0 else "--line"})" stroke-width="{1.5 if v == 0 else 1}"/>'
-                 f'<text x="{xs(v):.1f}" y="{h + 22}" text-anchor="middle" font-size="13" style="fill:var(--muted)">{"+" if v > 0 else ""}{v:g}</text>')
-    s.append(f'<text x="{xs(0) - 10:.1f}" y="{h + 46}" text-anchor="end" font-size="13" style="fill:var(--muted)">&#8592; lowers the odds</text>'
-             f'<text x="{xs(0) + 10:.1f}" y="{h + 46}" font-size="13" style="fill:var(--muted)">raises the odds &#8594;</text>'
-             f'<text x="{X1 + 24}" y="{h + 22}" font-size="12" style="fill:var(--muted)">share of</text><text x="{X1 + 24}" y="{h + 38}" font-size="12" style="fill:var(--muted)">weight</text>')
+        s.append(f'<line x1="{xs(v):.1f}" x2="{xs(v):.1f}" y1="{top - 4}" y2="{top + len(R) * rh}" style="stroke:var({"--muted" if v == 0 else "--line"})"/>' +
+                 T(xs(v), top + len(R) * rh + 20, f'{"+" if v > 0 else ""}{v:g}', "middle"))
+    s.append(T(xs(0), top + len(R) * rh + 40, "push on the 2 h odds (log-odds) &#8594;", "middle"))
     for i, r in enumerate(R):
-        cy = TOP + i * RH + RH / 2
-        s.append(f'<text x="{X0 - 14}" y="{cy + 5:.1f}" text-anchor="end" font-size="14" style="fill:var(--ink)">{r["f"]}</text>'
-                 f'<text x="{X1 + 24}" y="{cy + 5:.1f}" font-size="14" font-weight="600" style="fill:var({"--yolk" if r["up"] else "--down"});font-family:var(--mono)">{r["share"]:.1f}%</text>')
-    return s, h
-
-
-def violins(R, n):
-    s, h = frame(R, "Which signals move the 2-hour odds, and which way")
-    for i, r in enumerate(R):
-        cy, hh, c = TOP + i * RH + RH / 2, RH * .44, "--yolk" if r["up"] else "--down"
-        pts = [(X0 + k / (NG - 1) * (X1 - X0), d) for k, d in enumerate(r["kde"])]
-        d = "M" + "L".join(f"{x:.1f},{cy - y * hh:.1f}" for x, y in pts) + "L" + "L".join(f"{x:.1f},{cy + y * hh:.1f}" for x, y in reversed(pts)) + "Z"
-        tip = (f'{r["f"]}: {r["share"]:.1f}% of the model\'s total weight. Higher values {"raise" if r["up"] else "lower"} the odds. '
-               f'Middle half of its pushes: {r["q"][0]:+.2f} to {r["q"][2]:+.2f} log-odds, across {n} calls.')
-        s.append(f'<g><title>{tip}</title><path d="{d}" style="fill:var({c})" opacity=".82"/>'
-                 f'<line x1="{xs(r["q"][0]):.1f}" x2="{xs(r["q"][2]):.1f}" y1="{cy}" y2="{cy}" style="stroke:var(--bg)" stroke-width="3"/>'
-                 f'<circle cx="{xs(r["q"][1]):.1f}" cy="{cy}" r="3.5" style="fill:var(--bg)"/></g>')
-    return "".join(s) + "</svg>"
-
-
-def swarm(R):
-    s, h = frame(R, "Every call, every push: one dot per call, coloured by the signal's value")
-    rnd = random.Random(9)
-    for i, r in enumerate(R):
-        cy = TOP + i * RH + RH / 2
-        s.append(f'<g><title>{r["f"]}: one dot per call. Grey = low value for this signal, gold = high.</title>')
-        for v, p in r["pts"]:
-            fill = "var(--line-2)" if p is None else f"color-mix(in srgb, var(--yolk) {round(15 + 85 * min(p, 1))}%, var(--line-2))"
-            s.append(f'<circle cx="{xs(v):.1f}" cy="{cy + (rnd.random() - .5) * RH * .62:.1f}" r="2.6" style="fill:{fill}"/>')
+        cy = top + i * rh + rh / 2; P = S["points"][r["feature"]]; name = LABEL.get(r["feature"], r["feature"])
+        s.append(T(LW - 10, cy + 5, name, "end", 14, "--ink") + f'<g><title>{name}: one dot per call. Light = low value for this signal, deep purple = high.</title>')
+        for j in rnd.sample(range(len(P["shap"])), min(160, len(P["shap"]))):
+            p = P["pct"][j]; fill = MIX if p is None else RAMP[min(9, int(p * 10))]
+            s.append(f'<circle cx="{xs(P["shap"][j]):.1f}" cy="{cy + (rnd.random() - .5) * rh * .64:.1f}" r="3" fill="{fill}" opacity=".9"/>')
         s.append("</g>")
-    return "".join(s) + "</svg>"
+    return svg(top + len(R) * rh + 50, "Every call, every push: one dot per call, coloured by the signal's value", "".join(s))
+
+
+KEY = lambda c, t, round_=False: f'<span style="display:inline-flex;align-items:center;gap:6px;margin-right:16px"><i style="display:inline-block;width:11px;height:11px;border-radius:{"50%" if round_ else "2px"};background:{c}"></i>{t}</span>'
 
 
 def main():
-    n, R = rows()
+    S = load()
     m = dt.datetime.fromtimestamp(SRC.stat().st_mtime, dt.timezone.utc); day = f"{m.day} {m:%B %Y}"
     html = f"""<!-- shap:start (written by research/shap_v2/site_svg.py; do not edit by hand) -->
 <h2>What moves the odds</h2>
-<p>These two charts open up the live model (v2) on its own {n:,} calls, from 7 December 2026 to {day}. For each call, a signal's push is its SHAP value: how far that signal moved the call's 2-hour odds, in log-odds, away from the model's average call. Shown: the seven signals that most raise the odds and the three that most lower them. They describe what the model does, not why tokens last: a signal can matter to the model without causing anything.</p>
-<figure class="chart-fig"><figcaption><strong>Which signals move the 2-hour odds, and which way.</strong> Each shape shows where that signal's pushes fall across the calls; taller means more calls. Gold: higher values raise the odds. Red: higher values lower them. The bar marks the middle half; the dot, the median.</figcaption>
-<div class="scroll">{violins(R, n)}</div></figure>
-<figure class="chart-fig"><figcaption><strong>Every call, every push.</strong> One dot per call (200 sampled per signal). Gold dots are calls where that signal's value was high, grey dots where it was low: for example, a high price at minute 15 sits on the right, raising the odds.</figcaption>
-<div class="scroll">{swarm(R)}</div>
+<p>These two charts open up the live model (v2) on its own {S["n"]:,} calls, from 7 December 2026 to {day}. For each call, a signal's push is its SHAP value: how far that signal moved the call's 2-hour odds, in log-odds, away from the model's average call. They describe what the model does, not why tokens last: a signal can matter to the model without causing anything.</p>
+<figure class="chart-fig"><figcaption><strong>1 · Which signals move the 2 h odds, and which way.</strong> Share of total SHAP weight, {S["n"]:,} live calls, model v2.</figcaption>
+<p class="small muted chart-key">{KEY(UP, "Higher value raises odds")}{KEY(DN, "Higher value lowers odds")}{KEY(MIX, "Mixed (depends on the coin)")}</p>
+<div class="scroll">{bars(S)}</div></figure>
+<figure class="chart-fig"><figcaption><strong>2 · Every call, every push.</strong> Each dot is one call (160 sampled per signal). Right = pushed the odds up. Colour = the signal's value for that coin.</figcaption>
+<p class="small muted chart-key">Signal value: <span style="display:inline-flex;gap:2px;vertical-align:-1px;margin:0 6px">{"".join(f'<i style="display:inline-block;width:11px;height:11px;border-radius:2px;background:{c}"></i>' for c in RAMP)}</span> low &#8594; high</p>
+<div class="scroll">{swarm(S)}</div>
 <p class="small muted">Reproduce: <code>research/shap_v2/shap.py</code> (TreeSHAP from LightGBM, scaled by the model's calibration step, averaged over its 5 boosters). No outcomes are read to make these charts.</p></figure>
 <!-- shap:end -->"""
     page = PAGE.read_text(encoding="utf-8")
@@ -94,7 +89,7 @@ def main():
         assert page.count(anchor) == 1, "anchor not found"
         page = page.replace(anchor, html + "\n\n" + anchor)
     PAGE.write_text(page, encoding="utf-8")
-    print("method.html: SHAP charts for", len(R), "signals,", n, "calls")
+    print("method.html: SHAP bars + swarm,", S["n"], "calls")
 
 
 if __name__ == "__main__":
