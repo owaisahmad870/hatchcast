@@ -612,7 +612,7 @@ const pages = {
     const record = hiB.n >= 5 && loB.n >= 5 ? `Calls at 20% or more: <strong>${hiB.k} of ${hiB.n}</strong> active at 2 h. Under 5%: <strong>${loB.k} of ${loB.n}</strong>. Base rate ${pct(o.y5.rate, 1)}.` : "Late memos are shown but never graded.";
     // right column: narratives and launchpads
     const surging = themes ? themes.surging.slice(0, 6) : [];
-    const nar = surging.length ? `<ul class="nar">${surging.map((t) => `<li><div class="w"><span>${esc(t.theme)}</span><span class="tag state-${esc(t.state)}">${esc(t.state)}</span></div>
+    const nar = surging.length ? `<ul class="nar">${surging.map((t) => `<li><div class="w"><a class="stretch" href="search.html?q=${encodeURIComponent(t.theme)}" title="See every sampled launch with “${esc(t.theme)}” in its name, last 24 h"><span>${esc(t.theme)}</span></a><span class="tag state-${esc(t.state)}">${esc(t.state)}</span></div>
         <div class="x">${t.launches_prior_72h ? Math.round(t.lift_vs_own_history) + "×" : "new"}<div class="n">${int(t.launches_24h)} launches</div></div>
         <div class="ex">${esc(t.examples.slice(0, 3).join(" · "))}</div>${themeWarn(t).length ? `<div class="ex">${themeTagsWarn(t)}</div>` : ""}</li>`).join("")}</ul>` : `<p class="empty">No word is running at twice its usual rate right now.</p>`;
     const pads = f.by_launchpad.slice(0, 6);
@@ -751,7 +751,7 @@ const pages = {
           ${themeQuad ? panel("Hype or staying power?", "narratives with at least 20 graded launches", `<div class="panel-b">${themeQuad}</div>`) : ""}
         </div>
         <div class="stack">
-          ${panel("Copycat storms", "same name, 5+ launches in the last hour", t.copycats_last_hour.length ? `<ul class="nar">${t.copycats_last_hour.map((c) => `<li><div class="w"><a href="search.html?q=${encodeURIComponent(c.name)}" title="See the launches with this name"><span>${esc(c.name)}</span></a></div><div class="x">× ${int(c.launches)}</div></li>`).join("")}</ul>` : `<p class="empty">No copycat storm in the last hour.</p>`)}
+          ${panel("Copycat storms", "same name, 5+ launches in the last hour", t.copycats_last_hour.length ? `<ul class="nar">${t.copycats_last_hour.map((c) => `<li><div class="w"><a class="stretch" href="search.html?q=${encodeURIComponent(c.name)}" title="See the launches with this name"><span>${esc(c.name)}</span></a></div><div class="x">× ${int(c.launches)}</div></li>`).join("")}</ul>` : `<p class="empty">No copycat storm in the last hour.</p>`)}
           ${panel("Biggest", "most common words, last 24 hours", `<div class="panel-b">${surge(t.biggest.slice(0, 10)) + legend(["k-tick", "its usual day"])}</div>`)}
         </div>
       </div>`;
@@ -985,7 +985,7 @@ const pages = {
         <div><span>Active at 15 min</span><strong>${coins.length ? pct(live.length / coins.length, 0) : "–"}</strong><small>${int(live.length)} of ${int(coins.length)}</small></div>
         <div><span>Active at 2 h</span><strong>${gradedC.length ? pct(alive.length / gradedC.length, 0) : "–"}</strong><small>${int(alive.length)} of ${int(gradedC.length)} graded so far, at ${money(card.label_usd || 500)}</small></div>
         <div><span>With a warning</span><strong class="${warned.length ? "down" : ""}">${live.length ? pct(warned.length / live.length, 0) : "–"}</strong><small>${int(warned.length)} of ${int(live.length)} active at 15 min</small></div></div>`;
-      const wordList = words.length ? `<ul class="nar">${words.map((t) => `<li><div class="w"><span>${esc(t.theme)}</span><span class="tag state-${esc(t.state)}">${esc(t.state)}</span></div>
+      const wordList = words.length ? `<ul class="nar">${words.map((t) => `<li><div class="w"><a class="stretch" href="search.html?q=${encodeURIComponent(t.theme)}" title="See every sampled launch with “${esc(t.theme)}” in its name, last 24 h"><span>${esc(t.theme)}</span></a><span class="tag state-${esc(t.state)}">${esc(t.state)}</span></div>
           <div class="x">${int(t.launches_24h)}<div class="n">launches, 24 h${t.launches_prior_72h ? ` · ${Math.round(t.lift_vs_own_history)}× usual` : " · new word"}</div></div>
           <div class="ex">${esc(t.examples.slice(0, 3).join(" · "))}</div>${themeWarn(t).length ? `<div class="ex">${themeTagsWarn(t)}</div>` : ""}</li>`).join("")}</ul>`
         : `<p class="empty">No tracked narrative matches "${esc(q)}". Narratives are words used in 15+ launches a day.</p>`;
