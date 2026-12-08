@@ -36,6 +36,10 @@ setInterval(async () => {
     await liveMarket(); liveNet(); liveTop();
   } catch (e) { /* keep showing what we have */ }
 }, 60000);
+setInterval(() => { if (!document.hidden && STATE) liveMarket().then(liveNet).catch(() => {}); }, 30000);   // live cells every 30 s
+let SCROLL_T; addEventListener("scroll", () => { clearTimeout(SCROLL_T); SCROLL_T = setTimeout(() => {   // rows scrolled into view: fill within ~10 s
+  if ([...document.querySelectorAll("[data-nv]")].some((e) => e.textContent === "…" && dist(e) === 0))
+    liveMarket(10000).then(liveNet).catch(() => {}); }, 800); }, { passive: true });
 const pct = (x, d) => x == null ? "–" : (100 * x).toFixed(d ?? (x < 0.1 ? 1 : 0)) + "%";
 const int = (n) => n == null ? "–" : Math.round(Number(n)).toLocaleString("en-US");
 const ago = (s) => { const m = Math.max(0, Math.round((Date.now() / 1000 - s) / 60)); return m < 1 ? "just now" : m < 90 ? m + " min ago" : m < 2880 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
@@ -60,14 +64,20 @@ const chg = (x) => x == null ? `<span class="muted">–</span>` : `<span class="
 const mkIn = (m) => m ? `<strong>${usd(m.fdv)}</strong><small>${chg(m.chg_h1)}</small>` : `<span class="muted">–</span>`;
 const mcell = (f) => { const m = MKT[f.mint];
   return `<div class="mk" data-mk="${esc(f.mint)}" title="FDV (price × supply) and 1-hour price change of the top pool${m ? ", " + ago(m.at) : ""}">${mkIn(m)}</div>`; };
-// The visitor's browser refreshes the market cells on screen from GeckoTerminal's free API (at most 2 calls, 60
-// tokens, once a minute), so the server's market.json only needs a slow refresh: it saves our CoinGecko budget.
+// The visitor's browser refreshes the market cells on screen from GeckoTerminal's free API (1 call: the 30 tokens
+// nearest the screen, every 30 s; the free API caches for 30-60 s, so polling faster shows nothing new), so the server's
+// market.json only needs a slow refresh: it saves our CoinGecko budget.
 // Same rules as lt/market.py: the top pool's 1 h change is withheld until that pool is an hour old.
-let MK_LIVE_AT = 0;
-// Net volume for the [data-nv] cells on screen: one free trade-feed call per token (its top pool's latest 300 trades),
-// at most 8 trade-feed calls a minute, spaced out: top 8 rows refresh each minute, others every 5. Busier tokens show "partial" (latest 300 trades).
+let MK_LIVE_AT = 0, MK_LIVE_OK = false;
+// "Now · last hour" cells ([data-nv]): the top pool's last-hour volume, trades and traders from that same multi-token
+// call, every row at once. Rows with no trade this hour get "last trade X ago" from the trade feed (at most 5 calls a minute).
 // GeckoTerminal's free API with an 8-second timeout: a hung request must not block the loaders behind it
-const gtFetch = (url, opt = {}) => fetch(url, { ...opt, signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
+// The free API refuses a browser after about 10 calls a minute (notes, 6 Dec; probed again 8 Dec), so every call is
+// logged and the background loaders only use spare room: gtSpare(keep) leaves `keep` calls for the market refresh
+// and the visitor's own lookups.
+const GT_LOG = [];
+const gtSpare = (keep) => { const t = Date.now(); while (GT_LOG.length && GT_LOG[0] < t - 60000) GT_LOG.shift(); return GT_LOG.length < 9 - keep; };
+const gtFetch = (url, opt = {}) => { GT_LOG.push(Date.now()); return fetch(url, { ...opt, signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined }); };
 const NV = {}; let NV_BUSY = false;
 // Top-10 holder share from GeckoTerminal's free token info (it reports holders.distribution_percentage.top_10 and when
 // it last updated them): top 8 rows refresh every 10 minutes, after net volume, within the same call budget.
@@ -77,39 +87,35 @@ function paintTop() {
   document.querySelectorAll("[data-th]").forEach((e) => { const v = TH[e.dataset.th]; if (!v) return;
     e.textContent = v.top10 == null ? "–" : pct(v.top10 / 100, 0);
     e.title = v.top10 == null ? "GeckoTerminal has no holder data for this token" : `Top 10 holders own ${v.top10.toFixed(1)}% of supply (${int(v.count)} holders). GeckoTerminal, updated ${v.upd ? utc(Date.parse(v.upd) / 1000) : "–"}.`; }); }
-const fmtNet = (x) => { if (x == null) return "–"; const r = Math.abs(x) < 0.5 ? 0 : x; return (r > 0 ? "+" : r < 0 ? "−" : "") + usd(Math.abs(r)); };
 function paintNet() {
   const sn = document.getElementById("surv-now");
   if (sn) { const vs = [...document.querySelectorAll("#surv [data-nv]")].map((e) => NV[e.dataset.nv]).filter((v) => v && !v.none);
     sn.textContent = vs.length ? `. Now: ${vs.filter((v) => v.n).length} of ${vs.length} listed traded in the last hour` : ""; }
   document.querySelectorAll("[data-nv]").forEach((e) => { const v = NV[e.dataset.nv]; if (!v) return;
     e.className = "nv" + (v.none || !v.n ? " muted" : "");
-    e.textContent = v.none ? "–" : !v.n ? "No trades" + (v.last ? ` · last ${ago(v.last)}` : "") : `${usd(v.buy + v.sell)}${v.partial ? "*" : ""} · ${int(v.n)} trade${v.n === 1 ? "" : "s"}`;
-    e.title = v.none ? "No pool price data from GeckoTerminal" : `Last hour, live from GeckoTerminal: ${v.n} trades, volume ${usd(v.buy + v.sell)} (buys ${usd(v.buy)}, sells ${usd(v.sell)}, net ${fmtNet(v.net)})${v.last ? `; last trade ${ago(v.last)}` : ""}${v.partial ? ". Partial: covers the latest 300 trades only" : ""}.`; }); }
+    e.textContent = v.none ? "–" : !v.n ? "No trades" + (v.last ? ` · last ${ago(v.last)}` : "") : `${usd(v.vol)} · ${int(v.n)} trade${v.n === 1 ? "" : "s"}`;
+    e.title = v.none ? "No pool data from GeckoTerminal" : `Last hour on the top pool, live from GeckoTerminal: ${v.n} trade${v.n === 1 ? "" : "s"} (${v.buys} buy${v.buys === 1 ? "" : "s"}, ${v.sells} sell${v.sells === 1 ? "" : "s"}) by ${v.traders} wallet${v.traders === 1 ? "" : "s"}, volume ${usd(v.vol)}${v.last ? `; last trade ${ago(v.last)}` : ""}. Refreshed ${ago(v.at)}.`; }); }
 async function liveNet() {
+  const now = Date.now() / 1000, all = [...new Set([...document.querySelectorAll("[data-nv]")].map((e) => e.dataset.nv))];
+  for (const m of all) { const mk = MKT[m];         // every row at once, from liveMarket's multi-token call
+    if (!mk || !mk.pool) { if (MK_LIVE_OK) NV[m] = { none: true, at: now }; continue; }
+    if (!mk.tx) continue;
+    const old = NV[m] || {}, n = mk.tx.buys + mk.tx.sells;
+    NV[m] = { vol: mk.vol_h1 || 0, n, ...mk.tx, last: n ? undefined : old.last, at: mk.at }; }   // undefined: look the last trade up
+  paintNet(); paintTop();
   if (NV_BUSY) return; NV_BUSY = true;
   try {
-    // the top 8 rows on the page refresh every minute, the rest every 5 minutes; top rows are fetched first
-    const now = Date.now() / 1000, all = [...new Set([...document.querySelectorAll("[data-nv]")].map((e) => e.dataset.nv))];
-    const todo = all.filter((m, i) => !NV[m] || now - NV[m].at > (i < 8 ? 50 : 300));
     let calls = 0;
-    paintNet(); paintTop();
-    for (const m of todo) {
-      const mk = MKT[m] || {}, pool = mk.pool;
-      if (mk.vol_h1 === 0 && now - (mk.at || 0) < 600) { NV[m] = { net: 0, buy: 0, sell: 0, n: 0, at: now }; continue; }   // no volume: net is $0
-      if (!pool) { NV[m] = { none: true, at: now }; paintNet(); continue; }
-      if (calls++ >= 5) break;                       // at most 5 trade-feed calls a minute (1 more goes to holder data)
+    const near = [...document.querySelectorAll("[data-nv]")].sort((x, y) => dist(x) - dist(y)).map((e) => e.dataset.nv);
+    for (const m of new Set(near)) { const v = NV[m], pool = (MKT[m] || {}).pool;
+      if (!v || v.none || v.n || v.last !== undefined || !pool) continue;
+      if (calls++ >= 5 || !gtSpare(3)) break;       // spare room only: the 30-s market refresh comes first
       let d; try { const r = await gtFetch(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${encodeURIComponent(pool)}/trades`, { headers: { Accept: "application/json" } });
-        if (!r.ok) break; d = await r.json(); } catch (e) { break; }          // rate limit or offline: try next minute
-      const t = Date.now() / 1000, rows = (d.data || []).map((x) => x.attributes), hour = rows.filter((a) => !a.is_anomalous && Date.parse(a.block_timestamp) / 1000 >= t - 3600);
-      const buy = hour.filter((a) => a.to_token_address === m).reduce((s, a) => s + (Number(a.volume_in_usd) || 0), 0);
-      const sell = hour.filter((a) => a.from_token_address === m).reduce((s, a) => s + (Number(a.volume_in_usd) || 0), 0);
-      const oldest = rows.length ? Math.min(...rows.map((a) => Date.parse(a.block_timestamp) / 1000)) : t;
-      const last = rows.length ? Math.max(...rows.map((a) => Date.parse(a.block_timestamp) / 1000)) : null;
-      NV[m] = { net: buy - sell, buy, sell, n: hour.length, last, partial: rows.length >= 300 && oldest > t - 3600, at: t };
+        if (!r.ok) break; d = await r.json(); } catch (e) { break; }          // rate limit or offline: try next round
+      const ts = (d.data || []).map((x) => x.attributes).filter((a) => !a.is_anomalous).map((a) => Date.parse(a.block_timestamp) / 1000);
+      const cur = NV[m]; if (cur && !cur.n) cur.last = ts.length ? Math.max(...ts) : null;
       paintNet(); await new Promise((r) => setTimeout(r, 6000));
     }
-    paintNet();                                      // (holder data has its own loader, liveTop)
   } finally { NV_BUSY = false; }
 }
 // Top-10 holder share: its own loader (1 lookup a minute), independent of net volume so neither blocks the other
@@ -121,7 +127,7 @@ async function liveTop() {
     const tt = [...new Set([...document.querySelectorAll("[data-th]")].map((e) => e.dataset.th))].slice(0, 8).filter((m) => !TH[m] || now - TH[m].at > 600);
     let hcalls = 0;
     for (const m of tt) {
-      if (hcalls++ >= 1) break;                      // at most 1 holder lookup a minute
+      if (hcalls++ >= 1 || !gtSpare(3)) break;       // at most 1 holder lookup a minute, spare room only
       let d; try { const r = await gtFetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${encodeURIComponent(m)}/info`, { headers: { Accept: "application/json" } });
         if (!r.ok) break; d = await r.json(); } catch (e) { break; }
       const h = ((d.data || {}).attributes || {}).holders || {}, t10 = h.distribution_percentage && h.distribution_percentage.top_10;
@@ -130,18 +136,25 @@ async function liveTop() {
     }
   } finally { TH_BUSY = false; }
 }
-async function liveMarket() {
-  if (Date.now() - MK_LIVE_AT < 60000) return; MK_LIVE_AT = Date.now();
-  const mints = [...new Set([...document.querySelectorAll("[data-mk],[data-nv]")].map((e) => e.dataset.mk || e.dataset.nv))].slice(0, 60), now = Date.now() / 1000;
+// distance of an element from the screen (0 = on screen; hidden = Infinity)
+const dist = (e) => { const r = e.getClientRects()[0]; return !r ? Infinity : r.bottom < 0 ? -r.bottom : Math.max(0, r.top - innerHeight); };
+async function liveMarket(gap = 25000) {
+  if (Date.now() - MK_LIVE_AT < gap) return; MK_LIVE_AT = Date.now();
+  // rows on screen first, then the nearest ones; hidden (filtered-out) rows last
+  const els = [...document.querySelectorAll("[data-mk],[data-nv]")].map((e) => [dist(e), e.dataset.mk || e.dataset.nv]).sort((a, b) => a[0] - b[0]);
+  const mints = [...new Set(els.map((x) => x[1]))].slice(0, 30), now = Date.now() / 1000;
   for (let i = 0; i < mints.length; i += 30) {
+    if (!gtSpare(0)) return;
     let d; try { const r = await gtFetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/multi/${mints.slice(i, i + 30).join(",")}?include=top_pools`, { headers: { Accept: "application/json" } });
       if (!r.ok) return; d = await r.json(); } catch (e) { return; }      // rate limit or offline: keep the server snapshot
+    MK_LIVE_OK = true;
     const pools = Object.fromEntries((d.included || []).filter((p) => p.type === "pool").map((p) => [p.id, p.attributes]));
     for (const t of d.data || []) { const a = t.attributes, top = (((t.relationships || {}).top_pools || {}).data || [])[0], p = top && pools[top.id];
       const age = p && p.pool_created_at ? now - Date.parse(p.pool_created_at) / 1000 : null, ch = (p && p.price_change_percentage) || {};
       const num = (x) => x == null || x === "" ? null : Number(x), old = MKT[a.address] || {};
       MKT[a.address] = { ...old, price: num(a.price_usd), fdv: num(a.fdv_usd), chg_h1: age != null && age >= 3600 ? num(ch.h1) : null, img: old.img || a.image_url,
-        vol_h1: p && p.volume_usd ? num(p.volume_usd.h1) : old.vol_h1, pool: (p && p.address) || old.pool, at: now }; }
+        vol_h1: p && p.volume_usd ? num(p.volume_usd.h1) : old.vol_h1, pool: (p && p.address) || old.pool, at: now,
+        tx: p && p.transactions && p.transactions.h1 ? { buys: p.transactions.h1.buys || 0, sells: p.transactions.h1.sells || 0, traders: p.transactions.h1.unique_traders || 0 } : old.tx }; }
   }
   document.querySelectorAll("[data-mk]").forEach((e) => { const m = MKT[e.dataset.mk]; if (m && m.at >= now - 5) { e.innerHTML = mkIn(m); e.title = "FDV (price × supply) and 1-hour price change of the top pool, live from GeckoTerminal"; } });
 }
