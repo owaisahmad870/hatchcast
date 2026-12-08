@@ -5,12 +5,12 @@
  "facts": {
   "alive_at_minute_15": {
    "ci95": [
-    0.14177,
-    0.14923
+    0.14178,
+    0.14924
    ],
-   "k": 4991,
-   "n": 34312,
-   "rate": 0.14546
+   "k": 4992,
+   "n": 34317,
+   "rate": 0.14547
   },
   "by_launchpad": [
    {
@@ -25,43 +25,43 @@
     },
     "alive_at_minute_15": {
      "ci95": [
-      0.12508,
-      0.13241
+      0.12509,
+      0.13242
      ],
-     "k": 4124,
-     "n": 32043,
-     "rate": 0.1287
+     "k": 4125,
+     "n": 32048,
+     "rate": 0.12871
     },
-    "launches_24h": 30760,
+    "launches_24h": 30720,
     "launchpad": "pump-fun",
     "r1_among_live": {
      "ci95": [
-      0.08671,
-      0.105
+      0.08669,
+      0.10498
      ],
      "k": 379,
-     "n": 3970,
-     "rate": 0.09547
+     "n": 3971,
+     "rate": 0.09544
     },
     "r2_among_live": {
      "ci95": [
-      0.03438,
-      0.04661
+      0.03437,
+      0.0466
      ],
      "k": 159,
-     "n": 3970,
-     "rate": 0.04005
+     "n": 3971,
+     "rate": 0.04004
     },
     "r3_among_live": {
      "ci95": [
-      0.01939,
-      0.02889
+      0.01938,
+      0.02888
      ],
      "k": 94,
-     "n": 3970,
-     "rate": 0.02368
+     "n": 3971,
+     "rate": 0.02367
     },
-    "sample_tokens": 32043
+    "sample_tokens": 32048
    },
    {
     "alive_2h_among_live": {
@@ -136,30 +136,30 @@
     "launchpad": "raydium-launchlab",
     "r1_among_live": {
      "ci95": [
-      0.00572,
-      0.16194
+      0.00554,
+      0.15745
      ],
      "k": 1,
-     "n": 31,
-     "rate": 0.03226
+     "n": 32,
+     "rate": 0.03125
     },
     "r2_among_live": {
      "ci95": [
-      0.01787,
-      0.20719
+      0.01731,
+      0.20147
      ],
      "k": 2,
-     "n": 31,
-     "rate": 0.06452
+     "n": 32,
+     "rate": 0.0625
     },
     "r3_among_live": {
      "ci95": [
-      0.00572,
-      0.16194
+      0.00554,
+      0.15745
      ],
      "k": 1,
-     "n": 31,
-     "rate": 0.03226
+     "n": 32,
+     "rate": 0.03125
     },
     "sample_tokens": 339
    },
@@ -232,7 +232,7 @@
      "n": 89,
      "rate": 0.37079
     },
-    "launches_24h": 73,
+    "launches_24h": 72,
     "launchpad": "bags-fm",
     "r1_among_live": {
      "ci95": [
@@ -403,12 +403,12 @@
    }
   ],
   "creator_flags": {
-   "funder_found_share": 0.0754,
+   "funder_found_share": 0.0753,
    "funder_status_live": {
     "busy_funder": 129,
     "busy_wallet": 950,
     "found": 376,
-    "none": 3534
+    "none": 3536
    },
    "stability": {
     "f1_launch_heavy": {
@@ -1107,7 +1107,7 @@
     }
    }
   },
-  "launches_24h": 33068,
+  "launches_24h": 33027,
   "launches_per_hour": {
    "counts": [
     1099,
@@ -1164,39 +1164,39 @@
   "outcomes_among_live": {
    "r1": {
     "ci95": [
-     0.17616,
-     0.19818
+     0.17608,
+     0.19809
     ],
     "k": 900,
-    "n": 4815,
-    "rate": 0.18692
+    "n": 4817,
+    "rate": 0.18684
    },
    "r1b": {
     "ci95": [
-     0.09614,
-     0.11342
+     0.0961,
+     0.11338
     ],
     "k": 503,
-    "n": 4815,
-    "rate": 0.10447
+    "n": 4817,
+    "rate": 0.10442
    },
    "r2": {
     "ci95": [
-     0.05346,
-     0.06687
+     0.05344,
+     0.06684
     ],
     "k": 288,
-    "n": 4815,
-    "rate": 0.05981
+    "n": 4817,
+    "rate": 0.05979
    },
    "r3": {
     "ci95": [
-     0.02891,
-     0.03912
+     0.0289,
+     0.03911
     ],
     "k": 162,
-    "n": 4815,
-    "rate": 0.03364
+    "n": 4817,
+    "rate": 0.03363
    },
    "y3": {
     "ci95": [
@@ -1218,18 +1218,18 @@
    },
    "y6": {
     "ci95": [
-     0.02085,
-     0.02968
+     0.02084,
+     0.02966
     ],
     "k": 120,
-    "n": 4822,
-    "rate": 0.02489
+    "n": 4824,
+    "rate": 0.02488
    }
   },
   "pairing": {
    "by_pairing": {
     "SOL": {
-     "launches": 300650,
+     "launches": 300654,
      "share": 0.8884
     },
     "USDC": {
@@ -1251,11 +1251,11 @@
    "graduated_24h_among_live_at_15min": {
     "SOL": {
      "ci95": [
-      0.09108,
-      0.11277
+      0.09105,
+      0.11273
      ],
      "k": 302,
-     "n": 2978,
+     "n": 2979,
      "rate": 0.1014
     },
     "USDC": {
@@ -1277,22 +1277,22 @@
      "rate": 0.027
     }
    },
-   "launches": 338418,
+   "launches": 338422,
    "since_utc": 1795926788
   },
   "sample_percent": 12,
-  "sample_tokens": 34312
+  "sample_tokens": 34317
  },
  "label_usd": 1000.0,
- "live_tokens_since_first_batch": 758,
+ "live_tokens_since_first_batch": 759,
  "live_tokens_without_counted_forecast": 128,
  "models": {
   "dfbe03d8": {
-   "batches": 313,
-   "counted": 630,
+   "batches": 314,
+   "counted": 631,
    "excluded_memo_after_deadline": 0,
    "first_batch_utc": 1796607459,
-   "forecasts": 630,
+   "forecasts": 631,
    "label_usd": 1000.0,
    "memo_lag_seconds_after_T": {
     "max": 1604.0,
@@ -1368,7 +1368,7 @@
       "roc_auc_b1r": 0.8974928876244667,
       "top_decile_lift": 6.315789473684211
      },
-     "awaiting_outcome": 110,
+     "awaiting_outcome": 111,
      "degraded": false,
      "last_24h": {
       "base_rate": 0.13149847094801223,
@@ -1622,7 +1622,7 @@
       "roc_auc_b1r": 0.9519769879576813,
       "top_decile_lift": 9.30232558139535
      },
-     "awaiting_outcome": 110,
+     "awaiting_outcome": 111,
      "degraded": false,
      "last_24h": {
       "base_rate": 0.0672782874617737,
@@ -1865,7 +1865,7 @@
       "roc_auc_b1r": 0.8399837840968319,
       "top_decile_lift": 6.429743028977582
      },
-     "awaiting_outcome": 42,
+     "awaiting_outcome": 43,
      "degraded": true,
      "last_24h": {
       "base_rate": 0.05063291139240506,
@@ -2086,7 +2086,7 @@
       "roc_auc_b1r": 0.8229107848673066,
       "top_decile_lift": 7.857142857142857
      },
-     "awaiting_outcome": 110,
+     "awaiting_outcome": 111,
      "degraded": true,
      "last_24h": {
       "base_rate": 0.027522935779816515,
@@ -2266,7 +2266,7 @@
     0.0005,
     0.00274
    ],
-   "n": 4261,
+   "n": 4262,
    "rate": 0.00117,
    "survived": 5
   },
@@ -2281,5 +2281,5 @@
   }
  },
  "typical_minutes_between_updates": 2.9,
- "updated": "2026-12-08T08:04:38Z"
+ "updated": "2026-12-08T08:07:27Z"
 }
