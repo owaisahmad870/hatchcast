@@ -51,11 +51,11 @@ def warn_share(mints, flags):
 
 def build(launches, feats, y5, now_s, min_24h=15, top=30, flags=None):
     """launches: rows with token, dex, pool_created_at, token_name, token_symbol. Returns the themes document."""
-    first = {}
+    first, dex = {}, {}                                         # dex: the launchpad of each token's first pool
     for r in launches:
         t = ts(r["pool_created_at"])
         if r["dex"] in LAUNCHPADS and now_s - 96 * H <= t <= now_s and (r["token"] not in first or t < first[r["token"]][0]):
-            first[r["token"]] = (t, r["token_name"] or "", r["token_symbol"] or "")
+            first[r["token"]] = (t, r["token_name"] or "", r["token_symbol"] or ""); dex[r["token"]] = r["dex"]
     members = collections.defaultdict(list)
     for mint, (t, name, sym) in first.items():
         for w in terms(name, sym):
@@ -78,10 +78,14 @@ def build(launches, feats, y5, now_s, min_24h=15, top=30, flags=None):
         lab = [m for m in sample if live[m] and y5.get(m) is not None]
         k = sum(y5[m] for m in lab)
         names = collections.Counter(n for t, _, n in ms if now_s - 24 * H <= t)
+        by = collections.defaultdict(lambda: [0, 0])          # per launchpad: [last 24 h, the 72 h before], same cut as above
+        for t, m, _ in ms:
+            by[dex[m]][now_s - 24 * H > t] += 1
         cand.append({"theme": w, "launches_1h": c1, "launches_6h": c6, "launches_24h": c24, "launches_prior_72h": base,
                      "lift_vs_own_history": round(lift, 2), "z": round((c24 - expected) / math.sqrt(expected + 1), 2),
                      "state": state, "share_of_launches_24h": round(c24 / n24, 5) if n24 else None,
                      "examples": [n for n, _ in names.most_common(5)],
+                     "by_launchpad": {k: {"launches_24h": v[0], "launches_prior_72h": v[1]} for k, v in sorted(by.items())},
                      "first_seen_utc": min(t for t, _, _ in ms),          # earliest launch with the word in the 96 h window
                      "sample_tokens": len(sample), "alive_at_minute_15": sum(live[m] for m in sample),
                      "alive_2h": {"survived": int(k), "of_live_labelled": len(lab), "ci95": wilson(k, len(lab))}, "_m": mints,

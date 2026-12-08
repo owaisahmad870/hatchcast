@@ -69,8 +69,9 @@ const mcell = (f) => { const m = MKT[f.mint];
 // market.json only needs a slow refresh: it saves our CoinGecko budget.
 // Same rules as lt/market.py: the top pool's 1 h change is withheld until that pool is an hour old.
 let MK_LIVE_AT = 0, MK_LIVE_OK = false;
-// A live cell whose value just changed glows briefly (not on its first fill).
-const bump = (e, was) => { if (was && was !== "…" && was !== e.textContent) { e.classList.remove("bump"); void e.offsetWidth; e.classList.add("bump"); } };
+// A live cell whose data just changed glows briefly (not on its first fill). sig: the values shown, without the
+// "N min ago" text, which changes every minute on its own.
+const bump = (e, sig) => { if (e.dataset.sig && e.dataset.sig !== sig) { e.classList.remove("bump"); void e.offsetWidth; e.classList.add("bump"); } e.dataset.sig = sig; };
 // Table rows new since the reader last looked (an earlier draw of this visit, or a visit in the last day) get a soft light.
 let SEEN_ROWS = null;
 function markFresh() {
@@ -110,9 +111,8 @@ function paintNet() {
     sn.textContent = vs.length ? `. Now: ${vs.filter((v) => v.n).length} of ${vs.length} listed traded in the last hour` : ""; }
   document.querySelectorAll("[data-nv]").forEach((e) => { const v = NV[e.dataset.nv]; if (!v) return;
     e.className = "nv" + (v.none || !v.n ? " muted" : "");
-    const was = e.textContent;
     e.textContent = v.none ? "–" : !v.n ? "No trades" + (v.last ? ` · last ${ago(v.last)}` : "") : `${usd(v.vol)} · ${int(v.n)} trade${v.n === 1 ? "" : "s"}`;
-    bump(e, was); e.title = v.none ? "No pool data from GeckoTerminal" : `Last hour on the top pool, live from GeckoTerminal: ${v.n} trade${v.n === 1 ? "" : "s"} (${v.buys} buy${v.buys === 1 ? "" : "s"}, ${v.sells} sell${v.sells === 1 ? "" : "s"}) by ${v.traders} wallet${v.traders === 1 ? "" : "s"}, volume ${usd(v.vol)}${v.last ? `; last trade ${ago(v.last)}` : ""}. Refreshed ${ago(v.at)}.`; }); }
+    bump(e, `${v.none}|${v.n}|${usd(v.vol)}`); e.title = v.none ? "No pool data from GeckoTerminal" : `Last hour on the top pool, live from GeckoTerminal: ${v.n} trade${v.n === 1 ? "" : "s"} (${v.buys} buy${v.buys === 1 ? "" : "s"}, ${v.sells} sell${v.sells === 1 ? "" : "s"}) by ${v.traders} wallet${v.traders === 1 ? "" : "s"}, volume ${usd(v.vol)}${v.last ? `; last trade ${ago(v.last)}` : ""}. Refreshed ${ago(v.at)}.`; }); }
 async function liveNet() {
   const now = Date.now() / 1000, all = [...new Set([...document.querySelectorAll("[data-nv]")].map((e) => e.dataset.nv))];
   for (const m of all) { const mk = MKT[m];         // every row at once, from liveMarket's multi-token call
@@ -176,7 +176,7 @@ async function liveMarket(gap = 55000) {
         vol_h1: p && p.volume_usd ? num(p.volume_usd.h1) : old.vol_h1, pool: (p && p.address) || old.pool, at: now,
         tx: p && p.transactions && p.transactions.h1 ? { buys: p.transactions.h1.buys || 0, sells: p.transactions.h1.sells || 0, traders: p.transactions.h1.unique_traders || 0 } : old.tx }; }
   }
-  document.querySelectorAll("[data-mk]").forEach((e) => { const m = MKT[e.dataset.mk]; if (m && m.at >= now - 5) { const was = e.textContent; e.innerHTML = mkIn(m); bump(e, was); e.title = "FDV (price × supply) and 1-hour price change of the top pool, live from GeckoTerminal"; } });
+  document.querySelectorAll("[data-mk]").forEach((e) => { const m = MKT[e.dataset.mk]; if (m && m.at >= now - 5) { e.innerHTML = mkIn(m); bump(e, mkIn(m)); e.title = "FDV (price × supply) and 1-hour price change of the top pool, live from GeckoTerminal"; } });
 }
 // Token avatar: the token's GeckoTerminal image when one is listed (allowlisted hosts only), else a hue from the mint
 // and the ticker's first letter. A broken image falls back to the letter.
@@ -793,10 +793,11 @@ const pages = {
     const [card, t] = await Promise.all([get("scorecard.json"), get("themes.json")]);
     shell("themes", false, t.updated, card);
     setThemes(t);
-    const surge = (list, total) => barlist(list.map((x) => ({ name: `<a href="search.html?q=${encodeURIComponent(x.theme)}" title="See every sampled launch with this word"><strong>${esc(x.theme)}</strong></a> <span class="tag state-${esc(x.state)}">${esc(x.state)}</span>`, sub: `<span class="small muted" title="Earliest launch with this word in the last 4 days of launch data">${x.first_seen_utc ? (Date.now() / 1000 - x.first_seen_utc > 95 * 3600 ? "first seen over 4 days ago" : "first seen " + ago(x.first_seen_utc)) : ""}</span>${x.first_seen_utc ? " · " : ""}` + esc(x.examples.slice(0, 5).join(", ")) + (themeWarnLine(x) ? `<br>${themeWarnLine(x)}` : ""),
-      extra: total ? `${int(x.launches_24h + x.launches_prior_72h)}<small>${x.first_seen_utc && Date.now() / 1000 - x.first_seen_utc > 95 * 3600 ? "last 4 days" : "since first seen"}</small>` : undefined,
-      v: x.launches_24h, tick: x.launches_prior_72h / 3, text: int(x.launches_24h), small: x.launches_prior_72h ? `usually ${int(x.launches_prior_72h / 3)} a day` : "new word",
-      tip: `${int(x.launches_24h)} launches in 24 h; ${int(x.launches_prior_72h / 3)} a day over the 3 days before; ${int(x.launches_1h)} in the last hour` })), Math.max(...list.map((x) => x.launches_24h), 1), true);
+    // c: the counts to show (all launchpads, or one launchpad's from by_launchpad); on: that launchpad's name
+    const surge = (list, total, c = (x) => x, on = "") => barlist(list.map((x) => ({ name: `<a href="search.html?q=${encodeURIComponent(x.theme)}" title="See every sampled launch with this word"><strong>${esc(x.theme)}</strong></a> <span class="tag state-${esc(x.state)}">${esc(x.state)}</span>`, sub: `<span class="small muted" title="Earliest launch with this word in the last 4 days of launch data">${x.first_seen_utc ? (Date.now() / 1000 - x.first_seen_utc > 95 * 3600 ? "first seen over 4 days ago" : "first seen " + ago(x.first_seen_utc)) : ""}</span>${x.first_seen_utc ? " · " : ""}` + esc(x.examples.slice(0, 5).join(", ")) + (themeWarnLine(x) ? `<br>${themeWarnLine(x)}` : ""),
+      extra: total ? `${int(c(x).launches_24h + c(x).launches_prior_72h)}<small>${x.first_seen_utc && Date.now() / 1000 - x.first_seen_utc > 95 * 3600 ? "last 4 days" : "since first seen"}</small>` : undefined,
+      v: c(x).launches_24h, tick: c(x).launches_prior_72h / 3, text: int(c(x).launches_24h), small: c(x).launches_prior_72h ? `usually ${int(c(x).launches_prior_72h / 3)} a day` : on ? "new on " + esc(on) : "new word",
+      tip: `${int(c(x).launches_24h)} launches in 24 h${on ? " on " + on : ""}; ${int(c(x).launches_prior_72h / 3)} a day over the 3 days before${on ? "" : `; ${int(x.launches_1h)} in the last hour`}` })), Math.max(...list.map((x) => c(x).launches_24h), 1), true);
     const tp = t.surging.concat(t.biggest).filter((x, i, arr) => x.alive_2h.of_live_labelled >= 20 && arr.findIndex((y) => y.theme === x.theme) === i).slice(0, 12);
     const liveRate = card.facts.outcomes_among_live.y5.rate;
     // log scale: 0.5x its usual rate (or less) = left edge, 1x = the dividing line, 10x or more = right edge
@@ -809,7 +810,7 @@ const pages = {
       <div class="grid split">
         <div class="stack">
           ${panel("Surging", `${int(t.surging.length)} words at twice their usual rate or more, grouped by trend`, `<div class="panel-b" id="surge"></div>`,
-            `<div class="tools" id="tfilters"></div>`, `<span>Born: almost never seen before. Rising, peaking, fading: the last 6 hours against the last 24.</span>`)}
+            `<div class="tools" id="tfilters"></div>`, `<span>Born: almost never seen before. Rising, peaking, fading: the last 6 hours against the last 24.<strong id="tpadnote"></strong></span>`)}
           ${themeQuad ? panel("Hype or staying power?", "narratives with at least 20 graded launches", `<div class="panel-b">${themeQuad}</div>`) : ""}
         </div>
         <div class="stack">
@@ -818,21 +819,31 @@ const pages = {
         </div>
       </div>`;
     // every surging word, one group per trend, filters as buttons, the list scrolls inside its panel
-    const STATES = [["born", "Born"], ["rising", "Rising"], ["peaking", "Peaking"], ["fading", "Fading"]], tv = { state: "", min: 0, sort: "d", desc: true };
+    // Launchpad filter (?pad=): only words launched on that launchpad in the last 24 h, counted there. The control is
+    // hidden when themes.json predates by_launchpad. Trend state stays computed over all launchpads.
+    const q = new URLSearchParams(location.search), PADS = [...new Set(t.surging.flatMap((x) => Object.keys(x.by_launchpad || {})))].sort();
+    const STATES = [["born", "Born"], ["rising", "Rising"], ["peaking", "Peaking"], ["fading", "Fading"]], tv = { state: "", min: 0, sort: "d", desc: true, pad: PADS.includes(q.get("pad")) ? q.get("pad") : "" };
+    const pc = (x) => !tv.pad ? x : (x.by_launchpad || {})[tv.pad] || { launches_24h: 0, launches_prior_72h: 0 };
+    const setPad = (d, dropW) => { tv.pad = d; const u = new URLSearchParams(location.search); d ? u.set("pad", d) : u.delete("pad"); if (dropW) u.delete("w");
+      history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : "")); };
+    const w0 = q.get("w"), hit = w0 && t.surging.find((x) => x.theme === w0);
+    if (hit && tv.pad && !pc(hit).launches_24h) setPad("");      // the linked word is not on this launchpad: show every launchpad
     const tdraw = () => {
-      const key = (x) => tv.sort === "all" ? x.launches_24h + x.launches_prior_72h : x.launches_24h;
+      const key = (x) => tv.sort === "all" ? pc(x).launches_24h + pc(x).launches_prior_72h : pc(x).launches_24h;
       const colBtn = (k, txt) => `<button type="button" data-tsort="${k}" aria-pressed="${tv.sort === k}" title="Sort by this column">${txt}${tv.sort === k ? (tv.desc ? " ▼" : " ▲") : ""}</button>`;
-      const keep = t.surging.filter((x) => x.launches_24h >= tv.min), n = (k) => keep.filter((x) => x.state === k).length;
-      $("#tfilters").innerHTML = segBtns([["", `All ${int(keep.length)}`], ...STATES.map(([k, l]) => [k, `${l} ${int(n(k))}`])], tv.state, "tstate")
+      const keep = t.surging.filter((x) => pc(x).launches_24h >= Math.max(tv.min, 1)), n = (k) => keep.filter((x) => x.state === k).length;
+      $("#tfilters").innerHTML = (PADS.length ? `<label class="pad-pick">Launchpad<select name="tpad"><option value="">All</option>${PADS.map((d) => `<option value="${esc(d)}"${d === tv.pad ? " selected" : ""}>${pad(d)}</option>`).join("")}</select></label>` : "") + segBtns([["", `All ${int(keep.length)}`], ...STATES.map(([k, l]) => [k, `${l} ${int(n(k))}`])], tv.state, "tstate")
         + segBtns([["0", "Any size"], ["100", "100+"], ["250", "250+"], ["500", "500+"]], String(tv.min), "tmin");
       const groups = STATES.filter(([k]) => !tv.state || tv.state === k).map(([k, l]) => [k, l, keep.filter((x) => x.state === k).sort((a, b) => (key(b) - key(a)) * (tv.desc ? 1 : -1))]).filter(([, , g]) => g.length);
-      $("#surge").innerHTML = groups.length ? `<div class="surge-scroll">${groups.map(([k, l, g]) => `<h3 class="bucket"><span class="tag state-${k}">${l}</span> ${int(g.length)} words<span class="cols">${colBtn("d", "Launched coins,<br>24 h")}${colBtn("all", "Launched coins,<br>since first seen")}</span></h3>${surge(g, true)}`).join("")}</div>` + legend(["k-tick", "its usual day"])
+      $("#surge").innerHTML = groups.length ? `<div class="surge-scroll">${groups.map(([k, l, g]) => `<h3 class="bucket"><span class="tag state-${k}">${l}</span> ${int(g.length)} words<span class="cols">${colBtn("d", "Launched coins,<br>24 h")}${colBtn("all", "Launched coins,<br>since first seen")}</span></h3>${surge(g, true, pc, PAD[tv.pad] || tv.pad)}`).join("")}</div>` + legend(["k-tick", "its usual day"])
         : `<p class="empty">No surging narrative matches.</p>`;
+      $("#tpadnote").textContent = tv.pad ? ` Showing ${PAD[tv.pad] || tv.pad} only: counts and bars are its launches; trend, first seen and warnings cover all launchpads.` : "";
+      const sel = $("#tfilters").querySelector("select[name=tpad]"); if (sel) sel.onchange = () => { setPad(sel.value, true); tdraw(); };
       $("#tfilters").querySelectorAll("[data-tstate]").forEach((b) => b.onclick = () => { tv.state = b.dataset.tstate; tdraw(); });
       $("#tfilters").querySelectorAll("[data-tmin]").forEach((b) => b.onclick = () => { tv.min = +b.dataset.tmin; tdraw(); });
       $("#surge").querySelectorAll("[data-tsort]").forEach((b) => b.onclick = () => { const k = b.dataset.tsort; tv.desc = tv.sort === k ? !tv.desc : true; tv.sort = k; tdraw(); }); };
     tdraw();
-    pointAt(new URLSearchParams(location.search).get("w"), () => { tv.state = ""; tv.min = 0; tdraw(); });
+    pointAt(w0, () => { tv.state = ""; tv.min = 0; if (tv.pad) setPad(""); tdraw(); });
   },
   async t() {
     const [card, live, clock] = await Promise.all([get("scorecard.json"), get("live.json"),

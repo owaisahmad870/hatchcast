@@ -49,3 +49,17 @@ def test_narrative_warning_shares_published_with_their_sample_size():
     assert m["warnings"]["n"] == 40 and m["warnings"]["f3_concentrated"]["k"] == 10
     assert (t.get("tiny") or t["frog"])["warnings"]["n"] == 10                  # small sample: published with its n, the site flags it
     assert doc["warnings_all_launches"]["n"] == 50 and "warnings" not in str(build(L, [], {}, NOW, min_24h=5)["biggest"])
+
+
+def test_per_launchpad_counts_add_up_to_the_totals():
+    L, i = [], 0
+    for k in range(30):                                                        # last 24 h: 20 on pump.fun, 10 on LetsBonk
+        L.append(launch(i, k / 2, "Moonpig", dex="pump-fun" if k < 20 else "letsbonk-fun")); i += 1
+    for k in range(6):                                                         # the 72 h before: pump.fun only
+        L.append(launch(i, 30 + k, "Moonpig")); i += 1
+    L.append(launch(i, 1, "Moonpig", dex="pumpswap"))                          # not a launchpad: no entry
+    m = next(t for t in build(L, [], {}, NOW)["biggest"] if t["theme"] == "moonpig")
+    assert m["by_launchpad"] == {"letsbonk-fun": {"launches_24h": 10, "launches_prior_72h": 0},
+                                 "pump-fun": {"launches_24h": 20, "launches_prior_72h": 6}}
+    assert sum(v["launches_24h"] for v in m["by_launchpad"].values()) == m["launches_24h"] == 30
+    assert sum(v["launches_prior_72h"] for v in m["by_launchpad"].values()) == m["launches_prior_72h"] == 6
