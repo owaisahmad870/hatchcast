@@ -75,6 +75,7 @@ def test_scorecard_counts_only_forecasts_memoed_before_the_deadline(tmp_path):
     feed = {x["mint"]: x for x in json.loads((tmp_path / "live.json").read_text())["forecasts"]}
     assert feed["a"]["counted"] and not feed["e"]["counted"] and feed["a"]["outcome"]["y5"] == 1 and feed["d"]["outcome"]["y5"] is None
     assert feed["a"]["batch_file"] == "predictions/2026-12-05/ontime.jsonl"
+    assert feed["a"]["life"]["h2"] == {"wallets": 12, "usd": 2500.0, "full": True, "px": None} and feed["a"]["life"]["d1"] is None  # life card from stored rows
     assert [x["mint"] for x in json.loads((tmp_path / "live.json").read_text())["survivors"]] == ["a"]   # counted, still trading at 6 h
     tk = json.loads((tmp_path / "track.json").read_text())
     assert tk["calls"] == 4 and tk["graded_2h"] == 3 and tk["still_trading_2h"] == 1          # sample-free models only, counted only

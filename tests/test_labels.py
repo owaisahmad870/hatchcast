@@ -161,3 +161,26 @@ def test_relabel_at_1000_from_stored_counts():
             {"wallets": 6, "usd": 800.0, "exhausted": False, "y": 1}]     # page limit hit below $1,000: undetermined
     assert [r["y"] for r in relabel(rows, 1000.0)] == [0, 1, 0, None]
     assert relabel(rows, 500.0) is rows and [r["y"] for r in rows] == [1, 1, 0, 1]
+
+
+def test_y7_is_off_until_switched_on_and_then_live_only(tmp_path, monkeypatch):
+    from lt.capture import in_sample
+    names = [f"tok{i}" for i in range(5000)]
+    live_m = next(m for m in names if in_sample(m, 12) and not in_sample(m, 1))
+    monitor = next(m for m in names if in_sample(m, 1))
+    now = dt.datetime(2026, 12, 4, 12, tzinfo=dt.timezone.utc)
+    t0 = int(now.timestamp()) - 17 * H                                 # the 12-16 h window has closed and settled
+    data, priv = tmp_path / "data", tmp_path / "private"
+    toks = {live_m: 10, monitor: 800}
+    for folder, rows in ((data / "trades_index" / "d", [{"mint": m, "t0": t0, "pool": "P" + m, "n_trades": 5} for m in toks]),
+                         (data / "features_T" / "d", [{"mint": m, "t0": t0, "price_T": 1.0, "secs_since_last_trade": s} for m, s in toks.items()]),
+                         (priv / "launch_w" / "d", [{"mint": m, "wallets": ["dev"]} for m in toks])):
+        folder.mkdir(parents=True)
+        pq.write_table(pa.Table.from_pylist(rows), folder / "a.parquet")
+    monkeypatch.setattr(labels.cg, "get", lambda path, params=None: ({"data": {"attributes": {"ohlcv_list": []}}} if "ohlcv" in path else {"data": [], "meta": {}}, {}))
+    assert labels.run(data, priv, now)["labels_y7"] == 0                              # off by default: no credits spent
+    monkeypatch.setattr(labels, "Y7_FROM", t0 + 1)
+    assert labels.run(data, priv, now)["labels_y7"] == 0                              # launched before the switch-on
+    monkeypatch.setattr(labels, "Y7_FROM", t0)
+    assert labels.run(data, priv, now)["labels_y7"] == 1                              # LIVE@T only, the monitor token is not measured
+    assert [r["mint"] for r in read_all(data / "labels_y7")] == [live_m]

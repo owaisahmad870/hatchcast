@@ -325,7 +325,7 @@ def main():
                 key1["current_total_monthly_calls"], key1["current_remaining_monthly_calls"]])
     print(f"new pools {len(new)} (new_pools {n_np}) | sampled tokens {n_tok} trades {n_trades} | snaps {n_snap} infos {n_info}"
           f" | ok calls {cg.ok_calls()} | remaining {key1['current_remaining_monthly_calls']}")
-    for root, tables in ((data, ("launches", "trades_index", "receipts", "features_T", "labels_y1", "labels_y2", "labels_y4", "labels_y5", "labels_y6", "labels_r")), (priv, ("trades_T", "snap_T", "info_T", "launch_w", "buyers", "buyers_done"))):
+    for root, tables in ((data, ("launches", "trades_index", "receipts", "features_T", "labels_y1", "labels_y2", "labels_y4", "labels_y5", "labels_y6", "labels_y7", "labels_r")), (priv, ("trades_T", "snap_T", "info_T", "launch_w", "buyers", "buyers_done"))):
         for table in tables:
             n = compact(root / table, now.strftime("%Y-%m-%d"))
             if n:

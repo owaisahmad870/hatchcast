@@ -226,13 +226,31 @@ def run(data, now):
         print("search index failed:", repr(e)[:200])
     # ---- feed of recent forecasts for the Live and token pages ----
     rk = {r["mint"]: r for r in risk}
+    # life card (display only, no new calls): what the token did in each measured window; "now" is filled live on the site
+    lf = {r["mint"]: r for r in read_all(data / "features_T")}      # all columns: older files may lack some
+    lp = {r["mint"]: r for r in read_all(data / "labels_r")}
+    lw = {t: {r["mint"]: r for r in raw[t]} for t in raw}
+    lw["y2"] = {r["mint"]: r for r in read_all(data / "labels_y2")}
+    r4 = lambda x: None if x is None else round(x, 4)
+    def life(m):
+        f, p = lf.get(m), lp.get(m) or {}
+        def win(t, close=None):
+            w = lw[t].get(m)
+            px = p[close] / p["price_ref"] - 1 if close and p.get(close) is not None and p.get("price_ref") else None
+            # full=False: the labeller stopped paging once 10 wallets and $2,000 were met, so these are lower bounds
+            return w and {"wallets": w.get("wallets"), "usd": r4(w.get("usd") or 0), "full": bool(w.get("exhausted", True)), "px": r4(px)}
+        g = (f or {}).get
+        m15 = f and {"trades": g("n_trades"), "wallets": g("uniq_traders"), "usd": r4((g("buy_usd") or 0) + (g("sell_usd") or 0)),
+                     "ret": r4(g("ret_t0_T")),
+                     "off_high": r4((1 + g("ret_t0_T")) / (1 + g("max_drawup")) - 1) if g("ret_t0_T") is not None and g("max_drawup") is not None else None}
+        return {"m15": m15, "h2": win("y5", "close_2h"), "h6": win("y6", "close_6h"), "d1": win("y2"), "d7": win("y3")}
     def entry(r):
         nm = firstp.get(r["mint"], (0, "", None, None))
         return {**{k: r.get(k) for k in ("mint", "t0", "dex", "p_y5", "p_y6", "b0_y5", "b0_y6", "sample", "model_sha", "batch_id",
                                          "batch_file", "batch_sha256", "memo_sig", "block_time", "label_usd")},
                 **{k: r.get(k) for t in RT for k in (f"p_{t}", f"b0_{t}") if r.get(k) is not None},
                 "flags": {k: v for k, v in (fl.get(r["mint"]) or {}).items() if k not in ("mint", "t0", "at")} or None,
-                "name": nm[2], "symbol": nm[3],
+                "name": nm[2], "symbol": nm[3], "life": life(r["mint"]),
                 "counted": bool(r.get("block_time") and r["block_time"] <= r["t0"] + D_SEC),
                 "outcome": {"y5": labels["y5"].get(r["mint"]), "y6": labels["y6"].get(r["mint"]), "y3": y3.get(r["mint"]),
                             **{k: (rk.get(r["mint"]) or {}).get(k) for k in ("r1", "r1b", "r2", "r3")}}}

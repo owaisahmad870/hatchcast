@@ -129,12 +129,13 @@ def reproduce_vault(out="build/vault_v1_check"):
     print("reproduce-vault OK: every target's metrics match the published result")
 
 
-def kaggle_train(data="build/dataset", out="build/kaggle_out"):
+def kaggle_train(data="build/dataset", out="build/kaggle_out", dataset=None, kernel=None, script="kaggle/train.py"):
     """Upload the training table as a private Kaggle dataset version, run the kernel (CPU, internet off), pull outputs."""
     import json, pathlib, shutil, time
     d, env = pathlib.Path(data), _env()
-    ref = f"{KAGGLE_USER}/{KAGGLE_DATASET}"
-    (d / "dataset-metadata.json").write_text(json.dumps({"title": KAGGLE_DATASET, "id": ref, "licenses": [{"name": "other"}]}))
+    dataset, kernel = dataset or KAGGLE_DATASET, kernel or KAGGLE_KERNEL
+    ref = f"{KAGGLE_USER}/{dataset}"
+    (d / "dataset-metadata.json").write_text(json.dumps({"title": dataset, "id": ref, "licenses": [{"name": "other"}]}))
     exists = subprocess.run(["kaggle", "datasets", "status", ref], env=env, capture_output=True).returncode == 0
     subprocess.run(["kaggle", "datasets", "version", "-p", str(d), "-m", "pipeline build", "-q"] if exists
                    else ["kaggle", "datasets", "create", "-p", str(d), "-q"], env=env, check=True)
@@ -144,21 +145,21 @@ def kaggle_train(data="build/dataset", out="build/kaggle_out"):
         time.sleep(10)
     k = pathlib.Path("build/kernel")
     shutil.rmtree(k, ignore_errors=True); k.mkdir(parents=True)
-    shutil.copy("kaggle/train.py", k / "train.py")
+    shutil.copy(script, k / "train.py")
     (k / "kernel-metadata.json").write_text(json.dumps({
-        "id": f"{KAGGLE_USER}/{KAGGLE_KERNEL}", "title": KAGGLE_KERNEL, "code_file": "train.py", "language": "python",
+        "id": f"{KAGGLE_USER}/{kernel}", "title": kernel, "code_file": "train.py", "language": "python",
         "kernel_type": "script", "is_private": True, "enable_gpu": False, "enable_internet": False,
         "dataset_sources": [ref], "competition_sources": [], "kernel_sources": []}))
     subprocess.run(["kaggle", "kernels", "push", "-p", str(k)], env=env, check=True)
     status = ""
     for _ in range(90):
-        status = subprocess.run(["kaggle", "kernels", "status", f"{KAGGLE_USER}/{KAGGLE_KERNEL}"], env=env, capture_output=True, text=True).stdout
+        status = subprocess.run(["kaggle", "kernels", "status", f"{KAGGLE_USER}/{kernel}"], env=env, capture_output=True, text=True).stdout
         if any(w in status.lower() for w in ("complete", "error", "cancel")):
             break
         time.sleep(20)
     print(status.strip())
     shutil.rmtree(out, ignore_errors=True)
-    subprocess.run(["kaggle", "kernels", "output", f"{KAGGLE_USER}/{KAGGLE_KERNEL}", "-p", out], env=env, check=True)
+    subprocess.run(["kaggle", "kernels", "output", f"{KAGGLE_USER}/{kernel}", "-p", out], env=env, check=True)
 
 
 def site_deploy():
