@@ -35,7 +35,7 @@ def test_surging_theme_is_found_and_steady_one_is_not():
     assert doc["biggest"][0]["theme"] in ("dog", "thing") and doc["copycats_last_hour"][0] == {"name": "moonpig mania", "launches": 11}
 
 
-def test_narrative_warning_shares_need_30_sampled_launches():
+def test_narrative_warning_shares_published_with_their_sample_size():
     L, i = [], 0
     for k in range(40):
         L.append(launch(i, k / 10, "Moonpig Mania")); i += 1
@@ -47,5 +47,5 @@ def test_narrative_warning_shares_need_30_sampled_launches():
     t = {x["theme"]: x for x in doc["biggest"]}
     m = t.get("moonpig") or t["mania"]
     assert m["warnings"]["n"] == 40 and m["warnings"]["f3_concentrated"]["k"] == 10
-    assert "warnings" not in (t.get("tiny") or t["frog"])                       # 10 sampled launches: too few to publish
+    assert (t.get("tiny") or t["frog"])["warnings"]["n"] == 10                  # small sample: published with its n, the site flags it
     assert doc["warnings_all_launches"]["n"] == 50 and "warnings" not in str(build(L, [], {}, NOW, min_24h=5)["biggest"])

@@ -36,7 +36,7 @@ def wilson(k, n, z=1.96):
 
 
 FLAGS = ("f1_launch_heavy", "f2_launch_sold_out", "f3_concentrated", "f4_repeat_launcher", "f5_shared_funder")
-MIN_WARN_N = 30            # a narrative's warning shares are published only with this many sampled launches in 24 h
+MIN_WARN_N = 30            # below this many sampled launches in 24 h a narrative's warning shares are published as a small sample (the site says so and never highlights them)
 
 
 def warn_share(mints, flags):
@@ -85,7 +85,7 @@ def build(launches, feats, y5, now_s, min_24h=15, top=30, flags=None):
                      "first_seen_utc": min(t for t, _, _ in ms),          # earliest launch with the word in the 96 h window
                      "sample_tokens": len(sample), "alive_at_minute_15": sum(live[m] for m in sample),
                      "alive_2h": {"survived": int(k), "of_live_labelled": len(lab), "ci95": wilson(k, len(lab))}, "_m": mints,
-                     **({"warnings": warn_share(mints, flags)} if flags and sum(m in flags for m in mints) >= MIN_WARN_N else {})})
+                     **({"warnings": warn_share(mints, flags)} if flags and any(m in flags for m in mints) else {})})
 
     def dedupe(rows, cap=None):                                # drop a theme whose launches mostly belong to a stronger one
         kept = []

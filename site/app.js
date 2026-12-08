@@ -185,7 +185,7 @@ const SHORT = { f1_launch_heavy: "launch wallet bought half or more early", f2_l
 let THEMES = {}, WARN_BASE = null;
 const setThemes = (t) => { THEMES = {}; WARN_BASE = (t && t.warnings_all_launches) || null;
   ((t && t.surging) || []).concat((t && t.biggest) || []).forEach((x) => { if (!THEMES[x.theme]) THEMES[x.theme] = x; }); };
-const themeWarn = (x) => { const w = x && x.warnings; if (!w || !WARN_BASE) return [];
+const themeWarn = (x) => { const w = x && x.warnings; if (!w || !WARN_BASE || w.n < 30) return [];
   return Object.keys(SHORT).filter((k) => telling(k) && w[k] && w[k].ci95 && WARN_BASE[k] && WARN_BASE[k].rate != null && w[k].ci95[0] > WARN_BASE[k].rate); };
 // Instant pattern check for an address outside the sample: the frozen launch-wallet rules (prereg/creator_flags_v1.md,
 // computed as lt/features.py and lt/creators.py do) applied in the reader's browser to GeckoTerminal's free trade feed.
@@ -263,6 +263,12 @@ async function shareCard(S) {
   }
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
+const themeWarnLine = (x) => { const w = x && x.warnings; if (!w || !w.n || !WARN_BASE) return "";
+  if (themeWarn(x).length) return themeTagsWarn(x);
+  const ks = Object.keys(SHORT).filter((k) => telling(k) && w[k] && WARN_BASE[k]);
+  if (!ks.length) return "";
+  return `<span class="muted" title="Share of this word's sampled launches (last 24 h) carrying each warning, against all sampled launches. Highlighted only with 30+ launches and a share clearly above all launches.">Warnings: ${ks.map((k) => `${TINY[k] || SHORT[k]} ${pct(w[k].rate, 0)} <span title="all sampled launches">(avg ${pct(WARN_BASE[k].rate, 0)})</span>`).join(" · ")} · of ${w.n} launches${w.n < 30 ? ", small sample" : ""}</span>`; };
+const TINY = { f1_launch_heavy: "launch wallet bought early", f3_concentrated: "top 5 did 80%+ of buying" };
 const themeTagsWarn = (x) => themeWarn(x).map((k) => `<span class="tag warn" title="All launches: ${pct(WARN_BASE[k].rate, 0)}. Based on ${x.warnings.n} sampled launches in 24 h.">${pct(x.warnings[k].rate, 0)} of launches: ${SHORT[k]}</span>`).join(" ");
 const warnTag = (f) => { const r = raised(f.flags).filter(telling); return r.length ? `<span class="tag warn" title="${esc(r.map((k) => FLAG[k](f.flags)).join("; "))}">${r.length} warning${r.length > 1 ? "s" : ""}</span>` : ""; };
 const tokCell = (f) => `<div class="tok">${avatar(f)}<div class="nm"><div><a href="t.html?mint=${encodeURIComponent(f.mint)}">${esc(f.name || short(f.mint))}</a>${f.symbol ? `<span class="sym">${esc(f.symbol)}</span>` : ""}</div>
@@ -540,18 +546,18 @@ function message(e) {
     fig = `${graded(e.hit ? 1 : 0, e.mint, "2 h", e.label_usd)}<small>we said ${pct(e.p)}</small>`;
   } else if (e.kind === "theme") {
     left = `<span class="mark" aria-hidden="true">${MARK.theme}</span>`;
-    head = `Narrative surging: <strong>${esc(e.theme)}</strong>`;
+    head = `Narrative surging: <a class="stretch" href="search.html?q=${encodeURIComponent(e.theme)}" title="See every sampled launch with “${esc(e.theme)}” in its name"><strong>${esc(e.theme)}</strong></a>`;
     body = `${e.usual < 1 ? "A word almost never used before." : "Usually " + int(e.usual) + " launches a day."} For example ${e.examples.map(esc).join(", ")}.`;
     fig = `<strong class="fig">${int(e.launches_24h)}</strong><small>launches, 24 h</small>`;
-    const tw = themeTagsWarn(THEMES[e.theme]); if (tw) body += `<div class="msg-warn">${tw}</div>`;
+    const tw = themeWarnLine(THEMES[e.theme]); if (tw) body += `<div class="msg-warn">${tw}</div>`;
   } else if (e.kind === "copycat") {
     left = `<span class="mark" aria-hidden="true">${MARK.copycat}</span>`;
-    head = `Copycat name: <strong>${esc(e.name)}</strong>`;
+    head = `Copycat name: <a class="stretch" href="search.html?q=${encodeURIComponent(e.name)}" title="See the launches with this name"><strong>${esc(e.name)}</strong></a>`;
     body = "The same name launched again and again in one hour.";
     fig = `<strong class="fig">×${int(e.launches)}</strong><small>in the last hour</small>`;
   } else if (e.kind === "launchpad") {
     left = `<span class="mark" aria-hidden="true">${padIcon(e.dex)}</span>`;
-    head = `${pad(e.dex)} share of launches moved`;
+    head = e.dex ? `<a class="stretch" href="live.html?pad=${encodeURIComponent(e.dex)}" title="Our recent calls on ${esc(PAD[e.dex] || e.dex)}">${pad(e.dex)}</a> share of launches moved` : `${pad(e.dex)} share of launches moved`;
     body = `${int(e.launches_1h)} launches in the last hour. Its share over the day before was ${pct(e.share_day, 0)}.`;
     fig = `<strong class="fig">${pct(e.share_1h, 0)}</strong><small>of launches, last hour</small>`;
   }
@@ -611,10 +617,11 @@ const pages = {
     const hiB = band(0.2, 1.01), loB = band(0, 0.05);
     const record = hiB.n >= 5 && loB.n >= 5 ? `Calls at 20% or more: <strong>${hiB.k} of ${hiB.n}</strong> active at 2 h. Under 5%: <strong>${loB.k} of ${loB.n}</strong>. Base rate ${pct(o.y5.rate, 1)}.` : "Late memos are shown but never graded.";
     // right column: narratives and launchpads
+    setThemes(themes);                    // before the list: its warning lines need the all-launch baseline
     const surging = themes ? themes.surging.slice(0, 6) : [];
     const nar = surging.length ? `<ul class="nar">${surging.map((t) => `<li><div class="w"><a class="stretch" href="search.html?q=${encodeURIComponent(t.theme)}" title="See every sampled launch with “${esc(t.theme)}” in its name, last 24 h"><span>${esc(t.theme)}</span></a><span class="tag state-${esc(t.state)}">${esc(t.state)}</span></div>
         <div class="x">${t.launches_prior_72h ? Math.round(t.lift_vs_own_history) + "×" : "new"}<div class="n">${int(t.launches_24h)} launches</div></div>
-        <div class="ex">${esc(t.examples.slice(0, 3).join(" · "))}</div>${themeWarn(t).length ? `<div class="ex">${themeTagsWarn(t)}</div>` : ""}</li>`).join("")}</ul>` : `<p class="empty">No word is running at twice its usual rate right now.</p>`;
+        <div class="ex">${esc(t.examples.slice(0, 3).join(" · "))}</div>${themeWarnLine(t) ? `<div class="ex wrap">${themeWarnLine(t)}</div>` : ""}</li>`).join("")}</ul>` : `<p class="empty">No word is running at twice its usual rate right now.</p>`;
     const pads = f.by_launchpad.slice(0, 6);
     const padTable = `<div class="scroll"><table class="tt"><thead><tr><th>Launchpad</th><th class="r">24 h</th><th class="r">At 15 min</th><th class="r">Then 2 h</th></tr></thead><tbody>${pads.map((p) =>
       `<tr><td><span class="tok">${padIcon(p.launchpad)}${pad(p.launchpad)}</span></td><td class="r">${int(p.launches_24h)}</td><td class="r">${pct(p.alive_at_minute_15.rate, 1)}</td>
@@ -624,8 +631,6 @@ const pages = {
     let sort = SORTS[q.get("sort")] ? q.get("sort") : "odds";
     $("#main").innerHTML = `
       <h1 class="vh">Hatchcast radar: hot Solana launches, ranked by our chance they are active at 2 hours</h1>
-      <form class="panel sform callbox" action="search.html" role="search"><label for="cq"><strong>Check a call</strong><span class="muted small">Paste a pump.fun link or token address before you follow a callout.</span></label>
-        <input id="cq" name="q" type="search" placeholder="pump.fun/coin/… or a token address" autocomplete="off"><button class="btn primary" type="submit">Check</button></form>
       <div class="grid home">
         <div class="stack">
           ${panel("Hot now", `${open.length} open calls, ranked by our chance they are active at 2 h. Each call is on Solana before its outcome.`, `<div id="hot"></div>`, `<div class="tools"><div id="sort"></div><a class="btn small sep" href="live.html">All launches${ICON.next}</a></div>`, `<span class="muted small">Chance = odds of 5+ wallets and $1,000 volume in the hour before the 2 h mark. Not financial advice.</span><a href="live.html">All ${all.length} recent calls${ICON.next}</a>`)}
@@ -731,7 +736,7 @@ const pages = {
     const [card, t] = await Promise.all([get("scorecard.json"), get("themes.json")]);
     shell("themes", false, t.updated, card);
     setThemes(t);
-    const surge = (list, total) => barlist(list.map((x) => ({ name: `<a href="search.html?q=${encodeURIComponent(x.theme)}" title="See every sampled launch with this word"><strong>${esc(x.theme)}</strong></a> <span class="tag state-${esc(x.state)}">${esc(x.state)}</span>`, sub: `<span class="small muted" title="Earliest launch with this word in the last 4 days of launch data">${x.first_seen_utc ? (Date.now() / 1000 - x.first_seen_utc > 95 * 3600 ? "first seen over 4 days ago" : "first seen " + ago(x.first_seen_utc)) : ""}</span>${x.first_seen_utc ? " · " : ""}` + esc(x.examples.slice(0, 5).join(", ")) + (themeWarn(x).length ? `<br>${themeTagsWarn(x)}` : ""),
+    const surge = (list, total) => barlist(list.map((x) => ({ name: `<a href="search.html?q=${encodeURIComponent(x.theme)}" title="See every sampled launch with this word"><strong>${esc(x.theme)}</strong></a> <span class="tag state-${esc(x.state)}">${esc(x.state)}</span>`, sub: `<span class="small muted" title="Earliest launch with this word in the last 4 days of launch data">${x.first_seen_utc ? (Date.now() / 1000 - x.first_seen_utc > 95 * 3600 ? "first seen over 4 days ago" : "first seen " + ago(x.first_seen_utc)) : ""}</span>${x.first_seen_utc ? " · " : ""}` + esc(x.examples.slice(0, 5).join(", ")) + (themeWarnLine(x) ? `<br>${themeWarnLine(x)}` : ""),
       extra: total ? `${int(x.launches_24h + x.launches_prior_72h)}<small>${x.first_seen_utc && Date.now() / 1000 - x.first_seen_utc > 95 * 3600 ? "last 4 days" : "since first seen"}</small>` : undefined,
       v: x.launches_24h, tick: x.launches_prior_72h / 3, text: int(x.launches_24h), small: x.launches_prior_72h ? `usually ${int(x.launches_prior_72h / 3)} a day` : "new word",
       tip: `${int(x.launches_24h)} launches in 24 h; ${int(x.launches_prior_72h / 3)} a day over the 3 days before; ${int(x.launches_1h)} in the last hour` })), Math.max(...list.map((x) => x.launches_24h), 1), true);
@@ -987,7 +992,7 @@ const pages = {
         <div><span>With a warning</span><strong class="${warned.length ? "down" : ""}">${live.length ? pct(warned.length / live.length, 0) : "–"}</strong><small>${int(warned.length)} of ${int(live.length)} active at 15 min</small></div></div>`;
       const wordList = words.length ? `<ul class="nar">${words.map((t) => `<li><div class="w"><a class="stretch" href="search.html?q=${encodeURIComponent(t.theme)}" title="See every sampled launch with “${esc(t.theme)}” in its name, last 24 h"><span>${esc(t.theme)}</span></a><span class="tag state-${esc(t.state)}">${esc(t.state)}</span></div>
           <div class="x">${int(t.launches_24h)}<div class="n">launches, 24 h${t.launches_prior_72h ? ` · ${Math.round(t.lift_vs_own_history)}× usual` : " · new word"}</div></div>
-          <div class="ex">${esc(t.examples.slice(0, 3).join(" · "))}</div>${themeWarn(t).length ? `<div class="ex">${themeTagsWarn(t)}</div>` : ""}</li>`).join("")}</ul>`
+          <div class="ex">${esc(t.examples.slice(0, 3).join(" · "))}</div>${themeWarnLine(t) ? `<div class="ex wrap">${themeWarnLine(t)}</div>` : ""}</li>`).join("")}</ul>`
         : `<p class="empty">No tracked narrative matches "${esc(q)}". Narratives are words used in 15+ launches a day.</p>`;
       const order = coins.slice().sort((a, b) => (b.live - a.live) || ((b.p_y5 ?? -1) - (a.p_y5 ?? -1)) || (b.t0 - a.t0)).slice(0, 100);
       const out = (c) => c.y5 === 1 || c.y5 === 0 ? graded(c.y5, c.mint, "2 h", card.label_usd) : c.live ? (c.t0 + 7200 > Date.now() / 1000 ? `<span class="tag open">Open</span>` : `<span class="tag open">Grading</span>`) : `<span class="tag">Quiet by 15 min</span>`;
