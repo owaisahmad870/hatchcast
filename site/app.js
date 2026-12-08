@@ -350,7 +350,11 @@ const state = (f) => { const y = (f.outcome || {}).y5;
 const leftText = (end) => { const left = Math.round((end - Date.now() / 1000) / 60);
   return left > 0 ? `in ${left < 60 ? left + "m" : Math.floor(left / 60) + "h " + (left % 60) + "m"}` : "due now"; };
 // Open call in a table: the countdown to its 2-hour grade sits under the token name (tickLeft keeps it current).
-const leftSub = (f) => (f.outcome || {}).y5 == null && f.counted ? ` · <span title="graded 2 hours after launch">2 h result <span data-left="${f.t0 + 7200}">${leftText(f.t0 + 7200)}</span></span>` : "";
+const hms = (end) => { const s = Math.round(end - Date.now() / 1000); if (s <= 0) return "grading now";
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, "0");
+  return h ? `${h}h ${String(m).padStart(2, "0")}m ${x}s` : `${m}m ${x}s`; };
+const leftSub = (f) => (f.outcome || {}).y5 == null && f.counted ? ` · <span class="cd" title="Time left until its 2-hour result" style="font-variant-numeric:tabular-nums;white-space:nowrap"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px;fill:none;stroke:currentColor;stroke-width:2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span data-cd="${f.t0 + 7200}">${hms(f.t0 + 7200)}</span></span>` : "";
+setInterval(() => document.querySelectorAll("[data-cd]").forEach((e) => { e.textContent = hms(+e.dataset.cd); }), 1000);
 const tickLeft = () => document.querySelectorAll("[data-left]").forEach((e) => { e.textContent = leftText(+e.dataset.left); });
 // What happened at the 2-hour mark, in plain words (the forecast is the "We said" column); open calls count down.
 const result = (f) => { const y = (f.outcome || {}).y5, u = f.label_usd;
