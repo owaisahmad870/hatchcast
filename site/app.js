@@ -131,7 +131,8 @@ function paintTop() {
 function paintNet() {
   const sn = document.getElementById("surv-now");
   if (sn) { const vs = [...document.querySelectorAll("#surv [data-nv]")].map((e) => NV[e.dataset.nv]).filter((v) => v && !v.none);
-    sn.textContent = vs.length ? `. Now: ${vs.filter((v) => v.n).length} of ${vs.length} listed traded in the last hour` : ""; }
+    if (vs.length) { const on = vs.filter((v) => v.n), at = Math.max(...vs.map((v) => v.at || 0));
+      sn.innerHTML = `Live now: <strong>${on.length} of ${vs.length}</strong> listed traded in the last hour · <strong>${usd(on.reduce((a, v) => a + (v.vol || 0), 0))}</strong> volume · <strong>${int(on.reduce((a, v) => a + v.n, 0))}</strong> trades${at ? ` · refreshed ${ago(at)}` : ""}`; } }
   document.querySelectorAll("[data-nv]").forEach((e) => { const v = NV[e.dataset.nv]; if (!v) return;
     e.className = "nv" + (v.none || !v.n ? " muted" : "");
     e.innerHTML = v.none ? "–" : !v.n ? "No trades" + (v.last ? `<small> · last ${ago(v.last)}</small>` : "") : `${usd(v.vol)}<small> · ${int(v.n)} trade${v.n === 1 ? "" : "s"}</small>`;   // the small part drops to its own line in narrow tables
@@ -707,8 +708,8 @@ const pages = {
         <div class="stack">
           ${panel("Hot now", `${open.length} open calls, ranked by our chance they are active at 2 h. Each call is on Solana before its outcome.`, `<div id="hot"></div>`, `<div class="tools"><div id="sort"></div><a class="btn small sep" href="live.html">All launches${ICON.next}</a></div>`, `<span class="muted small">Chance = odds of 5+ wallets and $1,000 volume in the hour before the 2 h mark. Not financial advice.</span><a href="live.html">All ${all.length} recent calls${ICON.next}</a>`)}
           ${panel("Just resolved", "what happened 2 hours after launch", tokenTable(resolved.slice(0, 8), { mult: false, six: false, empty: "No call has reached its 2-hour mark yet." }), "", `<span>${record}</span><a href="scorecard.html">Full scorecard${ICON.next}</a>`)}
-          ${panel("Active at 6 h", `calls that passed the rule between hours 4 and 6. That was then; “Now” is the last hour. In history, 44.6% of such launches still had $1,000+ of volume at hours 12–16<span id="surv-now"></span>`, (live.survivors || []).length ? `<div id="surv"${SURV_ALL ? ' class="tall"' : ""}>${survivorTable((SURV_ALL ? live.survivors : live.survivors.slice(0, 10)).slice().sort((a, b) => ((MKT[b.mint] || {}).vol_h1 || 0) - ((MKT[a.mint] || {}).vol_h1 || 0)))}</div>${!SURV_ALL && live.survivors.length > 10 ? `<button class="more btn-more" type="button" id="surv-all">Show all ${live.survivors.length}${ICON.next}</button>` : ""}` : `<p class="empty">No call has reached 6 hours active yet. Survivors appear here as they are measured.</p>`, "",
-            `<span>${o.y3 && o.y3.n ? `7 days on: <strong>${o.y3.k} of ${o.y3.n}</strong> live launches active (2% sample).` : "7-day survival is measured for a 2% sample once launches are a week old."} ${DEF}</span>`)}
+          ${panel("Active at 6 h", `calls that passed the rule between hours 4 and 6. That was then; “Now” is the last hour. In history, 44.6% of such launches still had $1,000+ of volume at hours 12–16`, (live.survivors || []).length ? `<div id="surv"${SURV_ALL ? ' class="tall"' : ""}>${survivorTable((SURV_ALL ? live.survivors : live.survivors.slice(0, 10)).slice().sort((a, b) => ((MKT[b.mint] || {}).vol_h1 || 0) - ((MKT[a.mint] || {}).vol_h1 || 0)))}</div>${!SURV_ALL && live.survivors.length > 10 ? `<button class="more btn-more" type="button" id="surv-all">Show all ${live.survivors.length}${ICON.next}</button>` : ""}` : `<p class="empty">No call has reached 6 hours active yet. Survivors appear here as they are measured.</p>`, "",
+            `<span id="surv-now">Live numbers loading from GeckoTerminal…</span>`)}
         </div>
         <section class="panel tabbox">
           <div class="tabbar" role="tablist" aria-label="Pulse, narratives and launchpads">${SIDE_TABS.map(([k, l]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="tp-${k}" data-tab="${k}">${l}</button>`).join("")}</div>

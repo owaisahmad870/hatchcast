@@ -18,6 +18,17 @@ About 33,000 tokens launch on Solana launchpads every day. Most stop trading wit
 
 It also shows what surrounds each call: launch-wallet warnings, surging name "narratives", copycat names, each launchpad's base rate, and each token's life so far.
 
+## What each page does, and when to use it
+
+| Page | What it shows | Best for |
+|---|---|---|
+| **Radar** (home) | Open calls ranked by our chance; live market cells (FDV, top-10 hold, last-hour trades and volume) from GeckoTerminal; just-resolved calls; calls still active at 6 h with a live "traded in the last hour" count; Pulse, Narratives and Launchpads in one side box | Scanning every launchpad in seconds |
+| **Launches** | Every recent call: our chance at 2 h and 6 h, how it compares with the launchpad's typical rate, the graded result; filters by launchpad, chance and outcome | Tracking calls over time |
+| **Token page** | The frozen call, what happened at 2 h, 6 h and 7 days, the token's life in each window, "will it last?" base rates from 18 months of history, live market, launch-wallet check, and its proof batch with a verify button | Checking one coin in depth |
+| **Narratives** | Words in new token names that run at twice their usual rate or more, by launchpad, grouped as born, rising, peaking or fading; which narratives have staying power; copycat storms (5+ launches of one name in an hour) | Spotting copycat waves early |
+| **Proof** | Calibration (what we said vs what happened, with 95% ranges), daily skill against each launchpad's typical rate, the survival funnel, best calls and misses, warning tests, and "Verify a batch yourself" (the browser downloads a batch, hashes it and reads its memo from Solana) | Trusting the numbers without trusting us |
+| **Pulse · Search · Method** | The full live event stream; search for any coin, word or token link; every rule in plain words | Following along; finding one coin; checking the rules |
+
 ## Screenshots
 
 | Radar: hot launches, live market, Pulse | A token: our call, what happened, its life so far |
