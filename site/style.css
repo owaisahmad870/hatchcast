@@ -241,8 +241,10 @@ input::placeholder { color: var(--muted); }
 .msg:has(.stretch):hover { background: var(--hover); }
 .msg .stretch::after { content: ""; position: absolute; inset: 0; }
 .msg .acts, .msg .msg-warn [title], .msg-meta a { position: relative; z-index: 1; }   /* buttons and tooltips stay on top of the row link */
-.msg.fresh { background: var(--yolk-soft); }
-@media (prefers-reduced-motion: no-preference) { .msg.fresh { animation: settle 3s ease-out forwards; } @keyframes settle { to { background: transparent; } } }
+/* new or just-updated Pulse items: a soft amber wash and edge that fade out over about 30 s */
+.msg.fresh { position: relative; }
+.msg.fresh::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(242, 179, 61, .16), rgba(242, 179, 61, .04) 55%, transparent); box-shadow: inset 3px 0 0 var(--yolk); }
+@media (prefers-reduced-motion: no-preference) { .msg.fresh::before { animation: fresh 30s ease-out forwards; } @keyframes fresh { 0%, 50% { opacity: 1; } 100% { opacity: 0; } } }
 .mark { width: 22px; height: 22px; border-radius: 5px; display: grid; place-items: center; background: var(--panel-2); color: var(--ink-2); margin-top: 1px; }
 .mark svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .k-forecast .mark { background: var(--yolk-soft); color: var(--yolk); }

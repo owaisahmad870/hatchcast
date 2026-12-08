@@ -602,7 +602,8 @@ function pulse(feed, el, opts) {
   const render = () => {
     const inWin = feed.events.filter((e) => e.ts >= now - st.w * 3600 && (!st.pad || e.dex === st.pad));
     const list = inWin.filter((e) => match(e, st.kind)).slice(0, opts.limit || 400);
-    const fresh = SEEN ? new Set(list.map((e) => e.id).filter((id) => !SEEN.has(id))) : new Set();
+    // fresh = arrived since the last draw; on the first draw, anything from the last 5 minutes
+    const fresh = new Set(list.filter((e) => SEEN ? !SEEN.has(e.id) : now - e.ts < 300).map((e) => e.id));
     SEEN = new Set(feed.events.map((e) => e.id));
     const groups = opts.compact ? [["", list]] : BUCKETS.map(([s, t], i) => [t, list.filter((e) => now - e.ts < s && (i === 0 || now - e.ts >= BUCKETS[i - 1][0]))]).filter(([, l]) => l.length);
     el.innerHTML = `<div class="pulse-head"><div class="pulse-title">Pulse<span class="muted small"> ${int(inWin.length)} events in the last ${st.w} h</span></div>
@@ -683,7 +684,7 @@ const pages = {
     document.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => setTab(b.dataset.tab));
     all.concat(live.survivors || []).forEach((f) => { if (f.flags) FLAGS[f.mint] = f.flags; });
     setThemes(themes);
-    if (feed) pulse(feed, $("#pulse-mini"), { w: 2, compact: true, limit: 6 });
+    if (feed) pulse(feed, $("#pulse-mini"), { w: 2, compact: true, limit: 10 });
     const sb = $("#surv-all");          // every survivor, in a scrolling table, sortable like the rest; 7-day results appear as they mature
     if (sb) sb.onclick = () => { SURV_ALL = true; $("#surv").innerHTML = survivorTable(live.survivors); $("#surv").classList.add("tall"); sb.remove(); };
     if (!feed) { $("#tab-pulse").remove(); $("#tp-pulse").remove(); }
