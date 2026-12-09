@@ -510,6 +510,7 @@ html:not([data-theme="light"]) .theme-btn svg { fill: currentColor; }
 .col-rs::after { content: ""; position: absolute; top: 20%; bottom: 20%; right: 0; width: 2px; border-radius: 1px; background: transparent; transition: background-color .1s; }
 th:hover > .col-rs::after { background: var(--line-2); }
 .col-rs:hover::after, .col-rs.on::after { background: var(--yolk); top: 0; bottom: 0; }
+table.rs { min-width: 100%; }   /* resized columns never leave a gap: extra width is shared out, and the table follows its box as it grows */
 table.rs th, table.rs td { overflow: hidden; text-overflow: ellipsis; }
 @media (pointer: coarse) { .col-rs { width: 14px; } }
 /* column moving: drag a header sideways (the first column stays) */
