@@ -574,4 +574,7 @@ html.rail .rail-btn .rp-chev { transform: scaleX(-1); }
 .lc-tip { position: absolute; top: 0; pointer-events: none; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 6px; padding: 5px 8px; font-size: var(--t-2xs); color: var(--ink-2); white-space: nowrap; display: flex; flex-direction: column; gap: 1px; font-variant-numeric: tabular-nums; }
 .lc-tip strong { color: var(--ink); font-weight: 600; }
 .lc-tip[hidden] { display: none; }
-@media (max-width: 30rem) { .lc-stats { gap: 4px 16px; } .lc-s b { font-size: var(--t-m); } .lc-s + .lc-s em { display: none; } }   /* phone: three figures on one line */
+@media (max-width: 30rem) { .lc-stats { gap: 4px 16px; } .lc-s b { font-size: var(--t-m); } .lc-s em { display: none; } }   /* phone: three figures on one line */
+.lc-title { fill: var(--ink-2); font-size: 11.5px; font-weight: 600; }
+.lc-tip span { color: var(--ink-2); }
+.lc-tip small { color: var(--muted); }
