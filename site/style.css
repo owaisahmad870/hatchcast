@@ -509,3 +509,9 @@ th:hover > .col-rs::after { background: var(--line-2); }
 .col-rs:hover::after, .col-rs.on::after { background: var(--yolk); top: 0; bottom: 0; }
 table.rs th, table.rs td { overflow: hidden; text-overflow: ellipsis; }
 @media (pointer: coarse) { .col-rs { width: 14px; } }
+/* column moving: drag a header sideways (the first column stays) */
+#main thead th:not(:first-child) { touch-action: pan-y; }
+#main thead th.drag { opacity: .45; }
+#main thead th.drop-l { box-shadow: inset 3px 0 0 var(--yolk); }
+#main thead th.drop-r { box-shadow: inset -3px 0 0 var(--yolk); }
+body.moving, body.moving * { cursor: grabbing !important; }

@@ -438,7 +438,7 @@ function fixCols(t, saved) {   // freeze every visible column at its saved or cu
 }
 const prepResize = () => document.querySelectorAll("#main table").forEach((t) => {
   if (!t.tHead) return;
-  t.querySelectorAll("thead th").forEach((th) => { if (!th.querySelector(".col-rs")) th.insertAdjacentHTML("beforeend", '<span class="col-rs" aria-hidden="true" title="Drag to resize. Double-click to reset"></span>'); });
+  t.querySelectorAll("thead th").forEach((th) => { if (!th.querySelector(".col-rs")) th.insertAdjacentHTML("beforeend", '<span class="col-rs" aria-hidden="true" title="Drag to resize. Double-click to reset this table"></span>'); });
   const saved = loadW(t); if (saved && !t.classList.contains("rs")) fixCols(t, saved); });
 document.addEventListener("pointerdown", (e) => {
   const h = e.target.closest(".col-rs"); if (!h) return;
@@ -453,8 +453,51 @@ document.addEventListener("pointerdown", (e) => {
 });
 document.addEventListener("dblclick", (e) => { const h = e.target.closest(".col-rs"); if (!h) return;
   const t = h.closest("table"); try { localStorage.removeItem(colKey(t)); } catch {}
-  t.classList.remove("rs"); t.style.tableLayout = t.style.width = ""; t.querySelectorAll("thead th").forEach((th) => { th.style.width = ""; }); });
-new MutationObserver(() => { prepSort(); prepResize(); }).observe(document.getElementById("main"), { childList: true, subtree: true });
+  t.classList.remove("rs"); t.style.tableLayout = t.style.width = ""; t.querySelectorAll("thead th").forEach((th) => { th.style.width = ""; });
+  let moved = null; try { moved = localStorage.getItem(ordKey(t)); localStorage.removeItem(ordKey(t)); } catch {}
+  if (moved) location.reload(); });   // the original column order comes back with a fresh draw
+// Column moving, like a spreadsheet: drag a header sideways to move its column. The first column (the token) stays put.
+// The order is kept per table by header name, so it survives live redraws and reloads.
+const ordKey = (t) => "colo:" + tableKey(t);
+const heads = (t) => t.tHead && t.tHead.rows.length === 1 ? [...t.tHead.rows[0].cells] : null;
+const movable = (t) => { const h = heads(t); return h && h.length > 2 && h.every((th) => th.colSpan === 1) && new Set(h.map(colName)).size === h.length; };
+function moveCol(t, i, j) {   // move column i to position j in every full row
+  const n = heads(t).length;
+  [...t.rows].forEach((r) => { if (r.cells.length !== n) return; const c = r.cells[i]; r.insertBefore(c, r.cells[j > i ? j + 1 : j] || null); });
+}
+const prepMove = () => document.querySelectorAll("#main table").forEach((t) => {
+  if (!movable(t)) return; let want; try { want = JSON.parse(localStorage.getItem(ordKey(t))); } catch {} if (!want) return;
+  const rank = (th) => { const r = want.indexOf(colName(th)); return r < 0 ? 1e3 : r; };
+  for (let j = 1; j < heads(t).length; j++) {   // selection sort by saved rank; only moves what is out of place
+    const h = heads(t); let m = j; for (let i = j + 1; i < h.length; i++) if (rank(h[i]) < rank(h[m])) m = i;
+    if (m !== j) moveCol(t, m, j);
+  } });
+document.addEventListener("pointerdown", (e) => {
+  const th = e.target.closest("#main thead th"); if (!th || e.button > 0 || e.target.closest(".col-rs")) return;
+  const t = th.closest("table"); if (!movable(t) || th.cellIndex === 0) return;
+  const x0 = e.clientX; let on = false, to = -1;
+  const mark = () => heads(t).forEach((x, i) => { x.classList.toggle("drop-l", i === to && to < th.cellIndex); x.classList.toggle("drop-r", i === to && to > th.cellIndex); });
+  const move = (ev) => {
+    if (!on && Math.abs(ev.clientX - x0) < 8) return;
+    if (!on) { on = true; th.classList.add("drag"); document.body.classList.add("moving"); }
+    ev.preventDefault();
+    const vis = heads(t).filter((x, i) => i > 0 && x.offsetParent !== null);   // never drop onto the token column
+    const hit = vis.find((x) => { const b = x.getBoundingClientRect(); return ev.clientX >= b.left && ev.clientX < b.right; })
+      || (ev.clientX < vis[0].getBoundingClientRect().left ? vis[0] : vis[vis.length - 1]);
+    to = hit.cellIndex; mark();
+  };
+  const up = () => { document.removeEventListener("pointermove", move); th.classList.remove("drag"); document.body.classList.remove("moving");
+    heads(t).forEach((x) => x.classList.remove("drop-l", "drop-r"));
+    if (!on) return; NOSORT = Date.now() + 300;
+    if (to > 0 && to !== th.cellIndex) {
+      const k = tableKey(t), sorted = SORTED[k] && heads(t)[SORTED[k][0]];
+      moveCol(t, th.cellIndex, to);
+      if (sorted) SORTED[k][0] = sorted.cellIndex;   // the sort follows its column
+      try { localStorage.setItem(ordKey(t), JSON.stringify(heads(t).map(colName))); } catch {}
+    } };
+  document.addEventListener("pointermove", move); document.addEventListener("pointerup", up, { once: true }); document.addEventListener("pointercancel", up, { once: true });
+});
+new MutationObserver(() => { prepMove(); prepSort(); prepResize(); }).observe(document.getElementById("main"), { childList: true, subtree: true });
 let SURV_ALL = false;   // the reader opened the full survivors list: keep it open across live redraws
 const panel = (title, sub, body, tools, foot, id) => `<section class="panel"${id ? ` id="${id}"` : ""}><div class="panel-h"><h2>${title}${sub ? ` <small>${sub}</small>` : ""}</h2>${tools || ""}</div>${body}${foot ? `<div class="panel-f">${foot}</div>` : ""}</section>`;
 
