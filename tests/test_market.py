@@ -15,7 +15,16 @@ def test_parse_reads_fields_and_never_reserves():
     now = 1_800_000_000
     r = market.parse(doc(30 * 3600, now, "https://assets.geckoterminal.com/abc"), now)["M1"]
     assert (r["price"], r["fdv"], r["mcap"], r["chg_h1"], r["chg_h24"], r["vol_h24"], r["pool"]) == (2e-06, 2675.1, None, -3.7, -66.9, 30614.7, "P1")
-    assert r["img"] == "https://assets.geckoterminal.com/abc" and "reserve" not in str(r)
+    assert r["img"] == "https://assets.geckoterminal.com/abc" and "reserve" not in str(r) and "2111" not in str(r)
+    assert r["thin"] is False                                  # $2,111 in the top pool: not thin
+
+
+def test_thin_pool_flag():
+    now, d = 1_800_000_000, doc(3600, 1_800_000_000, "x")
+    d["included"][0]["attributes"]["reserve_in_usd"] = "0.0121"
+    assert market.parse(d, now)["M1"]["thin"] is True
+    d["included"][0]["attributes"]["reserve_in_usd"] = None
+    assert market.parse(d, now)["M1"]["thin"] is None
 
 
 def test_young_pool_and_foreign_image():

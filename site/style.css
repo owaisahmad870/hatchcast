@@ -545,3 +545,4 @@ body.moving, body.moving * { cursor: grabbing !important; }
 .padlink:hover .pad-ic { box-shadow: 0 0 0 1px var(--muted); }
 .tt .acts .lbl { display: none; }   /* Go to: icons only in tables; names are in each button's tooltip */
 html.rail .rail-btn .rp-chev { transform: scaleX(-1); }
+.mk strong.thin { color: var(--muted); font-weight: 500; }   /* FDV over a thin pool: shown, but not as a real price */

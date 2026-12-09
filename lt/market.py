@@ -4,12 +4,13 @@ its GeckoTerminal image. Display only: no model, label or score reads this file.
 Cost: one tokens/multi call per 30 tokens. Tokens with no record yet are fetched every NEW_EVERY seconds (for their
 image and first FDV), the whole list every FULL_EVERY seconds. Visitors' browsers refresh the prices on screen from
 GeckoTerminal's free API (site/app.js liveMarket), so this file only needs a slow refresh (budget, 7 Dec 2026). Reserves are never published (dead bonding curves report phantom
-reserves). A change is withheld when the pool is younger than its window, so "1 h change" never means "since birth".
+reserves); only a yes/no 'thin pool' flag is (see thin). A change is withheld when the pool is younger than its window, so "1 h change" never means "since birth".
 """
 import json, pathlib
 from urllib.parse import urlparse
 from . import cg
 from .capture import NET, ts
+THIN_USD = 1000
 
 FULL_EVERY = 7200
 NEW_EVERY = 900
@@ -32,6 +33,13 @@ def image(url):
     return url if u.scheme == "https" and u.hostname in IMG_HOSTS else None
 
 
+def thin(p):
+    """True when the top pool reports under THIN_USD of reserves: its price cannot be traded at size, so the site greys
+    the FDV. Only this flag is published, never the reserve figure (a dead curve can over-report, never under-report)."""
+    r = num((p or {}).get("reserve_in_usd"))
+    return None if r is None else r < THIN_USD
+
+
 def parse(doc, now_s):
     """{mint: record} from one tokens/multi?include=top_pools response."""
     pools = {p["id"]: p["attributes"] for p in doc.get("included", []) if p.get("type") == "pool"}
@@ -46,7 +54,8 @@ def parse(doc, now_s):
                              "chg_h1": num(chg.get("h1")) if age is not None and age >= H else None,
                              "chg_h24": num(chg.get("h24")) if age is not None and age >= 24 * H else None,
                              "vol_h1": num(vol.get("h1")), "vol_h24": num(vol.get("h24")),
-                             "img": image(a.get("image_url")), "pool": p and p.get("address"), "at": now_s}
+                             "img": image(a.get("image_url")), "pool": p and p.get("address"), "at": now_s,
+                             "thin": thin(p)}
     return out
 
 

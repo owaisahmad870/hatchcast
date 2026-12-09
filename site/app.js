@@ -61,7 +61,8 @@ const loadMarket = () => get("market.json").then((d) => { MKT = d.tokens || {}; 
 const IMG_OK = (u) => { try { const h = new URL(u).hostname; return /^https:/.test(u) && (h === "assets.geckoterminal.com" || h === "coin-images.coingecko.com"); } catch (e) { return false; } };
 const usd = (x) => x == null ? "–" : x >= 1e9 ? "$" + (x / 1e9).toFixed(2) + "B" : x >= 1e6 ? "$" + (x / 1e6).toFixed(2) + "M" : x >= 1e3 ? "$" + (x / 1e3).toFixed(1) + "K" : "$" + x.toFixed(0);
 const chg = (x) => x == null ? `<span class="muted">–</span>` : `<span class="${x >= 0 ? "up" : "down"}">${x >= 0 ? "+" : ""}${Math.abs(x) >= 100 ? x.toFixed(0) : x.toFixed(1)}%</span>`;
-const mkIn = (m) => m ? `<strong>${usd(m.fdv)}</strong><small>${chg(m.chg_h1)}</small>` : `<span class="muted">–</span>`;
+// a top pool under $1,000 (m.thin) cannot be traded at size, so its FDV is greyed: price x supply means little there
+const mkIn = (m) => m ? `<strong${m.thin ? ' class="thin" title="Under $1,000 in the top pool: this price cannot be traded at size"' : ""}>${usd(m.fdv)}</strong><small>${m.thin ? "thin pool" : chg(m.chg_h1)}</small>` : `<span class="muted">–</span>`;
 const mcell = (f) => { const m = MKT[f.mint];
   return `<div class="mk" data-mk="${esc(f.mint)}" title="FDV (price × supply) and 1-hour price change of the top pool${m ? ", " + ago(m.at) : ""}">${mkIn(m)}</div>`; };
 // The visitor's browser refreshes the market cells on screen from GeckoTerminal's free API (1 call: the 30 tokens
@@ -198,6 +199,7 @@ async function liveMarket(gap = 55000) {
       const num = (x) => x == null || x === "" ? null : Number(x), old = MKT[a.address] || {};
       MKT[a.address] = { ...old, price: num(a.price_usd), fdv: num(a.fdv_usd), chg_h1: age != null && age >= 3600 ? num(ch.h1) : null, img: old.img || a.image_url,
         vol_h1: p && p.volume_usd ? num(p.volume_usd.h1) : old.vol_h1, pool: (p && p.address) || old.pool, at: now,
+        thin: p && p.reserve_in_usd != null ? Number(p.reserve_in_usd) < 1000 : old.thin,
         tx: p && p.transactions && p.transactions.h1 ? { buys: p.transactions.h1.buys || 0, sells: p.transactions.h1.sells || 0, traders: p.transactions.h1.unique_traders || 0 } : old.tx }; }
   }
   setTimeout(scrollCues, 50);
@@ -376,7 +378,7 @@ setInterval(() => document.querySelectorAll("[data-cd]").forEach((e) => { e.text
 const tickLeft = () => document.querySelectorAll("[data-left]").forEach((e) => { e.textContent = leftText(+e.dataset.left); });
 // What happened at the 2-hour mark, in plain words (the forecast is the "We said" column); open calls count down.
 const result = (f) => { const y = (f.outcome || {}).y5, u = f.label_usd;
-  if (y === 1 || y === 0) return `<span class="tag ${y ? "hit" : "miss"}" title="${y ? "Active" : "Gone"} at 2 h: ${y ? "had" : "did not have"} 5+ wallets and ${u ? money(u) : "$1,000"} of volume in the hour before the mark">${y ? "Active" : "Gone"}</span> ${ruleTag(u)}`;
+  if (y === 1 || y === 0) return `<span class="tag ${y ? "hit" : "miss"}" title="${y ? "Active" : "Gone"} at 2 h: ${y ? "had" : "did not have"} 5+ wallets and ${u ? money(u) : "$1,000"} of volume in the hour before the mark. Not a live status: see Now">${y ? "Active" : "Gone"} at 2 h</span> ${ruleTag(u)}`;
   return `<span class="muted" title="Not graded yet: its 2-hour result is due at the time shown under the token name">–</span>`; };
 // The forecast table used on Radar and Launches. cols: rank, mult, six, links.
 function tokenTable(fs, o = {}) {
