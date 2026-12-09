@@ -531,7 +531,7 @@ function launchClock(card, P) {
       LC.t = { past: tpast, fc: fc.map(([t, v]) => [t, v * tp.per_launch_trimmed / 60]), e: 0.23, unit: "trades a minute", per: "trades/min", name: "Trades per minute on new tokens (busiest 2% capped)" };
   }
   if (!LC.t) LCM = "l";
-  return panel("Launch clock", "all times UTC", `<div class="panel-b"><div id="lc-k"></div><div id="lc-legend" class="lc-legend"></div>
+  return panel("Launch clock", "all times UTC", `<div class="panel-b"><div id="lc-k"></div>
     <div id="lc-chart" class="lc-chart"></div></div>`,
     LC.t ? `<div class="seg" role="group" aria-label="What to show">${[["l", "New tokens"], ["t", "Trades/min"]].map(([k, l]) => `<button type="button" data-lc="${k}" aria-pressed="${LCM === k}">${l}</button>`).join("")}</div>` : "",
     `<span id="lc-foot"></span>`);
@@ -546,10 +546,9 @@ let LC_P = null;
 function paintClock(force) {
   const c = LC && LC[LCM]; if (!c || !document.getElementById("lc-k")) return;
   const hi = c.fc.reduce((a, b) => b[1] > a[1] ? b : a), lo = c.fc.reduce((a, b) => b[1] < a[1] ? b : a), e = Math.round(100 * c.e);
-  document.getElementById("lc-k").innerHTML = `<div class="kpis lc-k"><div><span>This hour</span><strong>~${int(c.fc[0][1])}</strong><small>${c.per} · ±${e}% typical error</small></div>
-    <div><span>Busiest ahead</span><strong>${hhU(hi[0])}</strong><small>~${int(hi[1])} ${c.per}</small></div>
-    <div><span>Quietest ahead</span><strong>${hhU(lo[0])}</strong><small>~${int(lo[1])} ${c.per}</small></div></div>`;
-  document.getElementById("lc-legend").innerHTML = `<span><i class="ln"></i>${LCM === "l" ? "Counted" : "Measured"}, last 24 h</span><span><i class="ln fc"></i>Forecast, next 24 h</span><span><i class="band"></i>±${e}% typical error</span>`;
+  const u = LCM === "l" ? "/h" : "/min", st = (label, val, sub) => `<div class="lc-s"><span>${label}</span><b>${val}</b><em>${sub}</em></div>`;
+  document.getElementById("lc-k").innerHTML = `<div class="lc-head"><div class="lc-stats">${st("This hour", `~${int(c.fc[0][1])}<i>${u}</i>`, `±${e}%`)}${st("Busiest ahead", hhU(hi[0]), `~${int(hi[1])}${u}`)}${st("Quietest ahead", hhU(lo[0]), `~${int(lo[1])}${u}`)}</div>
+    <div class="lc-legend"><span><i class="ln"></i>${LCM === "l" ? "Counted" : "Measured"}, last 24 h</span><span><i class="ln fc"></i>Forecast</span><span><i class="band"></i>±${e}% error</span></div></div>`;
   document.getElementById("lc-foot").textContent = LC_P ? LC_FOOT[LCM](LC_P) : "";
   const ch = document.getElementById("lc-chart"); ch.setAttribute("role", "img");
   ch.setAttribute("aria-label", `${c.name}: last 24 hours and a forecast for the next 24, busiest ahead ${hhU(hi[0])} UTC, quietest ${hhU(lo[0])} UTC`);
@@ -561,7 +560,7 @@ document.addEventListener("click", (e) => { const b = e.target.closest("[data-lc
 // drawn after the panel is in the page, at its real width, so text keeps its size on a phone
 function drawClock() {
   const el = document.getElementById("lc-chart"), c = LC && LC[LCM]; if (!el || !c) return;
-  if (!document.querySelector("#lc-k .lc-k")) { paintClock(); return; }
+  if (!document.querySelector("#lc-k .lc-head")) { paintClock(); return; }
   const W = Math.round(el.clientWidth); if (!W || el.dataset.w === `${W}${LCM}` && el.firstChild) return; el.dataset.w = `${W}${LCM}`;
   const H = 210, L = 44, R = 12, T = 22, B = 26, now = Date.now() / 1000, t0 = c.past[0][0], t1 = c.fc[c.fc.length - 1][0] + 3600;
   const x = (t) => L + (t - t0) / (t1 - t0) * (W - L - R);
