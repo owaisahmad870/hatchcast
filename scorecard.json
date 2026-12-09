@@ -5,12 +5,12 @@
  "facts": {
   "alive_at_minute_15": {
    "ci95": [
-    0.14136,
-    0.14819
+    0.14133,
+    0.14816
    ],
    "k": 5901,
-   "n": 40770,
-   "rate": 0.14474
+   "n": 40777,
+   "rate": 0.14471
   },
   "by_launchpad": [
    {
@@ -25,14 +25,14 @@
     },
     "alive_at_minute_15": {
      "ci95": [
-      0.12472,
-      0.13142
+      0.1247,
+      0.1314
      ],
      "k": 4889,
-     "n": 38185,
-     "rate": 0.12803
+     "n": 38192,
+     "rate": 0.12801
     },
-    "launches_24h": 44840,
+    "launches_24h": 44852,
     "launchpad": "pump-fun",
     "r1_among_live": {
      "ci95": [
@@ -61,7 +61,7 @@
      "n": 4768,
      "rate": 0.02349
     },
-    "sample_tokens": 38185
+    "sample_tokens": 38192
    },
    {
     "alive_2h_among_live": {
@@ -82,7 +82,7 @@
      "n": 1292,
      "rate": 0.62152
     },
-    "launches_24h": 1832,
+    "launches_24h": 1835,
     "launchpad": "meteora-dbc",
     "r1_among_live": {
      "ci95": [
@@ -132,7 +132,7 @@
      "n": 401,
      "rate": 0.11222
     },
-    "launches_24h": 416,
+    "launches_24h": 415,
     "launchpad": "raydium-launchlab",
     "r1_among_live": {
      "ci95": [
@@ -182,7 +182,7 @@
      "n": 583,
      "rate": 0.16295
     },
-    "launches_24h": 230,
+    "launches_24h": 229,
     "launchpad": "stonkfun",
     "r1_among_live": {
      "ci95": [
@@ -403,11 +403,11 @@
    }
   ],
   "creator_flags": {
-   "funder_found_share": 0.0958,
+   "funder_found_share": 0.0959,
    "funder_status_live": {
-    "busy_funder": 185,
+    "busy_funder": 186,
     "busy_wallet": 1142,
-    "found": 565,
+    "found": 566,
     "none": 4007
    },
    "stability": {
@@ -1107,7 +1107,7 @@
     }
    }
   },
-  "launches_24h": 47522,
+  "launches_24h": 47535,
   "launches_per_hour": {
    "counts": [
     1445,
@@ -1229,34 +1229,34 @@
   "pairing": {
    "by_pairing": {
     "SOL": {
-     "launches": 346587,
+     "launches": 346643,
      "share": 0.8893
     },
     "USDC": {
-     "launches": 4132,
+     "launches": 4134,
      "share": 0.0106
     },
     "token": {
-     "launches": 39023,
+     "launches": 39027,
      "share": 0.1001
     }
    },
    "examples_token_paired": [
-    "AAQ3HhdUua2a6XSpWQmtvbnm7PYz3kN1b4TacsKGpump",
-    "8xKgKESzTfnoHCq45WgfyU59Tfhpo8uGd7WJ6HoCGJte",
-    "8ti1UbLqHT7NZnu5GywuVFC7iHMNin8B291ZWYyFpump",
-    "D3vPdfWwPmm585fQTwmoZxD11kc8mk5E1EAndaVobP7D",
-    "BJRLmfP2w9EzEaH2DdCsqyfjd6zft4SmqpkUBeHUTUfR"
+    "5Xj6mbahDa2cBVs37GZ1EchDfSqALBwcTdXDW8vSpump",
+    "9pLkfgXFWVpMWb9LZF8DS5teQs3F5eYnzFHJMSfiwML5",
+    "5kBjCkioutCqHy8K5vMFgUbkndnyEcjJrdj14dUMpump",
+    "2MJo7evKqZCGoKUriyMspVXbE2Fu1s9wFJAcS15ZUDqv",
+    "AAQ3HhdUua2a6XSpWQmtvbnm7PYz3kN1b4TacsKGpump"
    ],
    "graduated_24h_among_live_at_15min": {
     "SOL": {
      "ci95": [
-      0.09063,
-      0.11067
+      0.09055,
+      0.11057
      ],
      "k": 346,
-     "n": 3453,
-     "rate": 0.1002
+     "n": 3456,
+     "rate": 0.1001
     },
     "USDC": {
      "ci95": [
@@ -1277,11 +1277,11 @@
      "rate": 0.0251
     }
    },
-   "launches": 389742,
+   "launches": 389804,
    "since_utc": 1795926788
   },
   "sample_percent": 12,
-  "sample_tokens": 40770,
+  "sample_tokens": 40777,
   "trades_per_min_by_hour": {
    "capped_at": 874,
    "first_hour_start": 1796648400,
@@ -2321,7 +2321,7 @@
     0.00058,
     0.00277
    ],
-   "n": 4716,
+   "n": 4717,
    "rate": 0.00127,
    "survived": 6
   },
@@ -2330,11 +2330,11 @@
     0.00035,
     0.00231
    ],
-   "n": 4442,
+   "n": 4443,
    "rate": 0.0009,
    "survived": 4
   }
  },
  "typical_minutes_between_updates": 3.1,
- "updated": "2026-12-09T13:44:39Z"
+ "updated": "2026-12-09T13:47:49Z"
 }
