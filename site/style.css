@@ -539,3 +539,9 @@ body.moving, body.moving * { cursor: grabbing !important; }
   html.rp-min .rp-chev { transform: scaleX(-1); }
 }
 @media (prefers-reduced-motion: reduce) { .grid.home, .rp-chev { transition: none; } }
+/* the launchpad mark in a token cell opens the token on its launchpad */
+.tok a.padlink { display: inline-flex; align-items: center; gap: 6px; color: inherit; font-weight: inherit; border-radius: 4px; overflow: visible; }
+.tok a.padlink:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.padlink:hover .pad-ic { box-shadow: 0 0 0 1px var(--muted); }
+.tt .acts .lbl { display: none; }   /* Go to: icons only in tables; names are in each button's tooltip */
+html.rail .rail-btn .rp-chev { transform: scaleX(-1); }
