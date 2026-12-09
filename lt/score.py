@@ -39,6 +39,27 @@ def reliability(o):
     return out
 
 
+
+def trades_by_hour(sample, hour0, share=0.12, min_tokens=20):
+    """Trades per minute on new tokens, by launch hour, for the Launch clock (display only; no model reads it).
+    sample: features_T rows of the sample's tokens. Each of the last 48 complete hours: first-15-minute trades of the
+    tokens launched in it, each token capped at the 98th percentile of the window (one busy token can double an
+    hour; capped, the series is a steadier gauge of typical activity), scaled to the market (/share) and per minute.
+    None when the hour has under min_tokens sample tokens (a capture gap). per_launch_trimmed: the same capped trades
+    per sample launch over the last 24 hours, which the site multiplies by its launch forecast
+    (research/hours_v1/trades_fc2.py: unbiased, 23% average error a day ahead vs 36% uncapped)."""
+    start = hour0 - 48 * H
+    rows = [((f["t0"] - start) // H, f.get("n_trades") or 0) for f in sample if 0 <= (f["t0"] - start) // H < 48]
+    vals = sorted(v for _, v in rows)
+    cap = vals[int(0.98 * (len(vals) - 1))] if vals else 0
+    n, c = [0] * 48, [0] * 48
+    for k, v in rows:
+        n[k] += min(v, cap); c[k] += 1
+    last = [min(v, cap) for k, v in rows if k >= 24]
+    return {"first_hour_start": start, "capped_at": cap,
+            "values": [round(a / share / 60, 1) if b >= min_tokens else None for a, b in zip(n, c)],
+            "per_launch_trimmed": round(sum(last) / len(last), 3) if len(last) >= 24 * min_tokens else None}
+
 def run(data, now):
     data, tr = pathlib.Path(data), harness()
     now_s = int(now.timestamp())
@@ -112,7 +133,7 @@ def run(data, now):
                 m["targets"][t] = res
             card["models"][sha] = m
     # tokens that were LIVE@T but got no counted forecast, since the first batch of any model
-    feats = read_all(data / "features_T", ["mint", "t0", "secs_since_last_trade"])
+    feats = read_all(data / "features_T", ["mint", "t0", "secs_since_last_trade", "n_trades"])
     counted = set(pd.DataFrame(rows).loc[lambda d: d["block_time"].notna() & (d["block_time"] <= d["t0"] + D_SEC), "mint"]) if rows else set()
     card["batch_hash_mismatches"] = tampered
     # the active model is the one that made the newest batch; the feed and the eligibility counts follow it alone
@@ -193,8 +214,10 @@ def run(data, now):
         k = (t - (hour0 - 48 * H)) // H
         if 0 <= k < 48:
             per_hour[k] += 1
+    tpm = trades_by_hour([f for f in feats if in_sample(f["mint"], 12)], hour0)
     card["facts"] = {"launches_24h": sum(1 for t, _, _, _ in firstp.values() if t >= now_s - 24 * H),
                      "launches_per_hour": {"first_hour_start": hour0 - 48 * H, "counts": per_hour},
+                     "trades_per_min_by_hour": tpm,
                      "sample_percent": 12, "sample_tokens": len(feats), "alive_at_minute_15": rate(len(livem), len(feats)),
                      "outcomes_among_live": outcomes, "by_launchpad": sorted(pads, key=lambda p: -p["launches_24h"]),
                      "creator_flags": creator_facts}

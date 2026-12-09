@@ -59,7 +59,7 @@ def test_scorecard_counts_only_forecasts_memoed_before_the_deadline(tmp_path):
         d = tmp_path / f"labels_{t}" / "x"; d.mkdir(parents=True)
         pq.write_table(pa.Table.from_pylist([{"mint": m, "y": y, "wallets": 12 * y, "usd": 2500.0 * y, "exhausted": True} for m, y in ys.items()]), d / "a.parquet")
     f = tmp_path / "features_T" / "x"; f.mkdir(parents=True)
-    pq.write_table(pa.Table.from_pylist([{"mint": m, "t0": t0, "secs_since_last_trade": 10, "net_usd": 2100.5 if m == "a" else None, "trades_per_min_0_5": 4.0 if m == "a" else None, "trades_per_min_5_15": 6.5 if m == "a" else None} for m in "abcdef"]), f / "a.parquet")
+    pq.write_table(pa.Table.from_pylist([{"mint": m, "t0": t0, "secs_since_last_trade": 10, "n_trades": 7, "net_usd": 2100.5 if m == "a" else None, "trades_per_min_0_5": 4.0 if m == "a" else None, "trades_per_min_5_15": 6.5 if m == "a" else None} for m in "abcdef"]), f / "a.parquet")
     card = score.run(tmp_path, now)
     m = card["models"]["abcdef12"]
     assert (m["forecasts"], m["counted"], m["excluded_memo_after_deadline"], m["memo_pending"], m["sample"]) == (6, 4, 1, 1, False)   # the edited batch is not counted as a forecast at all
@@ -107,7 +107,7 @@ def test_record_restarts_with_the_newest_rule_and_grades_it_at_that_rule(tmp_pat
         d = tmp_path / f"labels_{t}" / "x"; d.mkdir(parents=True)
         pq.write_table(pa.Table.from_pylist([{"mint": "x", "y": 1, "wallets": 6, "usd": 700.0, "exhausted": True}]), d / "a.parquet")
     f = tmp_path / "features_T" / "x"; f.mkdir(parents=True)
-    pq.write_table(pa.Table.from_pylist([{"mint": "x", "t0": t0, "secs_since_last_trade": 10}]), f / "a.parquet")
+    pq.write_table(pa.Table.from_pylist([{"mint": "x", "t0": t0, "secs_since_last_trade": 10, "n_trades": 7}]), f / "a.parquet")
     card = score.run(tmp_path, now)
     # the public record restarted with the newest rule (owner, 7 Dec): the $500 model leaves the scorecard and the record
     assert set(card["models"]) == {"bbbbbbbb"}
@@ -115,3 +115,16 @@ def test_record_restarts_with_the_newest_rule_and_grades_it_at_that_rule(tmp_pat
     assert (new["label_usd"], new["targets"]["y5"]["scored"], new["targets"]["y5"]["positives"]) == (1000.0, 1, 0)   # $700 fails at $1,000
     tk = json.loads((tmp_path / "track.json").read_text())
     assert (tk["rule_usd"], tk["calls"], tk["graded_2h"], tk["still_trading_2h"]) == (1000.0, 1, 1, 0) and "v2" not in tk
+
+
+def test_trades_by_hour_scales_flags_gaps_and_trims():
+    H, hour0 = 3600, 1_800_000_000 // 3600 * 3600
+    rows = [{"t0": hour0 - 1 * H + 5, "n_trades": 6} for _ in range(30)]            # last complete hour: 30 tokens x 6 trades
+    rows += [{"t0": hour0 - 2 * H + 5, "n_trades": 6} for _ in range(10)]           # under 20 tokens: a gap
+    rows += [{"t0": hour0 + 10, "n_trades": 99}]                                     # current hour: not complete, left out
+    r = score.trades_by_hour(rows, hour0, min_tokens=20)
+    assert r["first_hour_start"] == hour0 - 48 * H and len(r["values"]) == 48
+    assert r["values"][-1] == round(30 * 6 / 0.12 / 60, 1) and r["values"][-2] is None and r["values"][0] is None
+    assert r["per_launch_trimmed"] is None                                          # too few tokens for a rate
+    rows = [{"t0": hour0 - (1 + i % 24) * H, "n_trades": 5} for i in range(500)] + [{"t0": hour0 - H, "n_trades": 100000}] * 2
+    assert score.trades_by_hour(rows, hour0, min_tokens=20)["per_launch_trimmed"] == 5.0   # 2 giants of 502 trimmed to the p98 value
