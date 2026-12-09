@@ -24,6 +24,7 @@ SETTLE = 120      # fetch trades no earlier than T + 2 min (indexing lag)
 MAX_LATE = 6 * 3600   # a token whose T passed longer ago is not an "as-live" fetch: skipped here, left to backfill
 SNAP_AGE = (600, 1500)  # snapshot a token once, when it is 10-25 min old (T is at 15 min)
 INFO_P = 0            # token-info snapshots are off since 4 Dec (credit budget); set to 2 to resume
+SNAP_ON = False      # snap_T pool snapshots are off since 9 Dec (~1,080 credits/day; no model, label or page reads them); True to resume
 MAX_PAGES_ENUM = 400
 MAX_PAGES_TRADES = 40
 
@@ -241,7 +242,7 @@ def main():
             first[r["token"]] = r
     cohort = [r for r in first.values() if r["dex"] in LAUNCHPADS and in_sample(r["token"])]
     n_snap = n_info = 0
-    if not a.no_trades and not low:
+    if SNAP_ON and not a.no_trades and not low:
         # Before the slow trade fetches, so the snapshot lands as close to T as the run allows.
         n_snap, n_info = snapshots(cohort, priv, now, info=not capped)
     n_tok = n_trades = 0
