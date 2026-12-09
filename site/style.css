@@ -83,7 +83,7 @@ a:hover { text-decoration: underline; }
 .notice { margin: 12px 20px 0; padding: 9px 12px; border: 1px solid rgba(242, 179, 61, .35); background: var(--notice); color: var(--yolk-2); border-radius: var(--r); font-size: var(--t-s); }
 
 /* ---- page ---- */
-.wrap { padding: 18px 20px 40px; max-width: 1480px; width: 100%; }
+.wrap { padding: 18px 20px 40px; width: 100%; }   /* full width: zoomed out, tables get room for every column */
 .page-h { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
 h1 { font-size: var(--t-xl); font-weight: 650; letter-spacing: -.015em; line-height: 1.25; margin: 0; text-wrap: balance; }
 h2 { font-size: var(--t-m); font-weight: 600; margin: 0; letter-spacing: -.005em; }
@@ -99,7 +99,9 @@ p { margin: 8px 0; }
 
 /* panels */
 .grid { display: grid; gap: 14px; align-items: start; }
-.grid.home { grid-template-columns: minmax(0, 2.4fr) minmax(300px, 1fr); }
+.grid.home { grid-template-columns: minmax(0, 1fr) clamp(300px, 24vw, 400px); }
+/* Radar's side panel is a right rail: fixed width, and it stays in view while the tables scroll */
+@media (min-width: 1181px) { .grid.home > .tabbox { position: sticky; top: 14px; max-height: calc(100vh - 28px); overflow-y: auto; overscroll-behavior: contain; } }
 .grid.halves { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .stack { display: grid; gap: 14px; min-width: 0; }
 .tabbar { display: flex; gap: 2px; padding: 6px 6px 0; border-bottom: 1px solid var(--line); }
@@ -151,6 +153,7 @@ th.r, td.r { text-align: right; }
 .tok .nm > div:first-child { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 22ch; }
 .tok .sym { color: var(--muted); font-size: var(--t-xs); font-weight: 400; }
 .tok .sub { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--t-2xs); margin-top: 1px; white-space: nowrap; }
+.tt .tok .sub { flex-wrap: wrap; row-gap: 2px; }   /* chips drop to a second line only when the table would otherwise scroll */
 .av { width: 30px; height: 30px; border-radius: 7px; flex: none; display: grid; place-items: center; font-weight: 650; font-size: 13px; color: #0b0d10; }
 .av.big { width: 48px; height: 48px; font-size: 20px; border-radius: 10px; }
 .pad-ic { width: 14px; height: 14px; border-radius: 50%; flex: none; object-fit: cover; background: var(--panel-2); }
