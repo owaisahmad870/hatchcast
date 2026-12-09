@@ -378,7 +378,7 @@ setInterval(() => document.querySelectorAll("[data-cd]").forEach((e) => { e.text
 const tickLeft = () => document.querySelectorAll("[data-left]").forEach((e) => { e.textContent = leftText(+e.dataset.left); });
 // What happened at the 2-hour mark, in plain words (the forecast is the "We said" column); open calls count down.
 const result = (f) => { const y = (f.outcome || {}).y5, u = f.label_usd;
-  if (y === 1 || y === 0) return `<span class="tag ${y ? "hit" : "miss"}" title="${y ? "Active" : "Gone"} at 2 h: ${y ? "had" : "did not have"} 5+ wallets and ${u ? money(u) : "$1,000"} of volume in the hour before the mark. Not a live status: see Now">${y ? "Active" : "Gone"} at 2 h</span> ${ruleTag(u)}`;
+  if (y === 1 || y === 0) return `<span class="tag ${y ? "hit" : "miss"}" title="${y ? "Active" : "Gone"} at 2 h: ${y ? "had" : "did not have"} 5+ wallets and ${u ? money(u) : "$1,000"} of volume in the hour before the mark. Not a live status: see Now">${y ? "Active" : "Gone"} at 2 h</span>`;
   return `<span class="muted" title="Not graded yet: its 2-hour result is due at the time shown under the token name">–</span>`; };
 // The forecast table used on Radar and Launches. cols: rank, mult, six, links.
 function tokenTable(fs, o = {}) {
