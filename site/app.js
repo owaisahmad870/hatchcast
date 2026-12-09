@@ -502,7 +502,7 @@ document.addEventListener("pointerdown", (e) => {
     } };
   document.addEventListener("pointermove", move); document.addEventListener("pointerup", up, { once: true }); document.addEventListener("pointercancel", up, { once: true });
 });
-new MutationObserver(() => { prepMove(); prepSort(); prepResize(); }).observe(document.getElementById("main"), { childList: true, subtree: true });
+new MutationObserver(() => { prepMove(); prepSort(); prepResize(); drawClock(); }).observe(document.getElementById("main"), { childList: true, subtree: true });
 let SURV_ALL = false;   // the reader opened the full survivors list: keep it open across live redraws
 const panel = (title, sub, body, tools, foot, id) => `<section class="panel"${id ? ` id="${id}"` : ""}><div class="panel-h"><h2>${title}${sub ? ` <small>${sub}</small>` : ""}</h2>${tools || ""}</div>${body}${foot ? `<div class="panel-f">${foot}</div>` : ""}</section>`;
 
@@ -517,21 +517,67 @@ function launchClock(card, P) {
   if (!P || !lp || !lp.counts || lp.counts.length < 24) return "";
   const shape = (t) => { const d = new Date(t * 1000); return ([0, 6].includes(d.getUTCDay()) ? P.weekend : P.weekday)[d.getUTCHours()]; };
   const n = lp.counts.length, med = lp.counts.slice().sort((a, b) => a - b)[n >> 1];
-  const last = lp.counts.map((v, i) => [v, lp.first_hour_start + i * 3600]).slice(-24).filter(([v]) => v >= 0.2 * med);
-  if (last.length < 12) return "";
-  const level = last.reduce((a, [v]) => a + v, 0) / last.reduce((a, [, t]) => a + shape(t), 0);
+  const past = lp.counts.map((v, i) => [lp.first_hour_start + i * 3600, v >= 0.2 * med ? v : null]).slice(-24);   // null: capture gap
+  const ok = past.filter(([, v]) => v != null);
+  if (ok.length < 12) return "";
+  const level = ok.reduce((a, [, v]) => a + v, 0) / ok.reduce((a, [t]) => a + shape(t), 0);
   const h0 = Math.floor(Date.now() / 3.6e6) * 3600, fc = [...Array(24).keys()].map((k) => [h0 + k * 3600, level * shape(h0 + k * 3600)]);
-  const max = Math.max(...fc.map(([, v]) => v)), hi = fc.reduce((a, b) => b[1] > a[1] ? b : a), lo = fc.reduce((a, b) => b[1] < a[1] ? b : a);
-  const hh = (t) => String(new Date(t * 1000).getHours()).padStart(2, "0") + ":00", e = Math.round(100 * P.test.mape_24h_profile_x_level);
-  const bars = fc.map(([t, v], k) => `<i class="${k === 0 ? "now" : t === hi[0] ? "hi" : t === lo[0] ? "lo" : ""}" style="height:${(100 * v / max).toFixed(1)}%" title="${hh(t)} your time: about ${int(v)} new tokens"></i>`).join("");
-  const axis = fc.map(([t], k) => `<span>${k % 3 ? "" : hh(t).slice(0, 2)}</span>`).join("");
-  return panel("Launch clock", "new tokens per hour, next 24 hours, your local time", `<div class="panel-b">
-    <div class="kpis lc-k"><div><span>This hour</span><strong>~${int(fc[0][1])}</strong><small>±${e}% typical error</small></div>
-      <div><span>Busiest ahead</span><strong>${hh(hi[0])}</strong><small>~${int(hi[1])} an hour</small></div>
-      <div><span>Quietest ahead</span><strong>${hh(lo[0])}</strong><small>~${int(lo[1])} an hour</small></div></div>
-    <div class="lc-bars" role="img" aria-label="Forecast of new tokens per hour for the next 24 hours, busiest ${hh(hi[0])}, quietest ${hh(lo[0])}">${bars}</div><div class="lc-x" aria-hidden="true">${axis}</div></div>`, "",
-    `<span>Typical daily pattern from ${int(P.launches)} pump.fun launches counted on Solana (${P.days} random days, May 2025 to Nov 2026), times the last 24 hours. Tested on 22–28 Nov: off by ${e}% on average a day ahead. Weekends follow the same pattern.</span>`);
+  const hi = fc.reduce((a, b) => b[1] > a[1] ? b : a), lo = fc.reduce((a, b) => b[1] < a[1] ? b : a);
+  const e = P.test.mape_24h_profile_x_level;
+  LC = { past, fc, e };
+  return panel("Launch clock", "new tokens per hour, all times UTC", `<div class="panel-b">
+    <div class="kpis lc-k"><div><span>This hour</span><strong>~${int(fc[0][1])}</strong><small>±${Math.round(100 * e)}% typical error</small></div>
+      <div><span>Busiest ahead</span><strong>${hhU(hi[0])}</strong><small>~${int(hi[1])} an hour</small></div>
+      <div><span>Quietest ahead</span><strong>${hhU(lo[0])}</strong><small>~${int(lo[1])} an hour</small></div></div>
+    <div class="lc-legend"><span><i class="ln"></i>Counted, last 24 h</span><span><i class="ln fc"></i>Forecast, next 24 h</span><span><i class="band"></i>±${Math.round(100 * e)}% typical error</span></div>
+    <div id="lc-chart" class="lc-chart" role="img" aria-label="New tokens per hour: counted for the last 24 hours, forecast for the next 24, busiest ahead ${hhU(hi[0])} UTC, quietest ${hhU(lo[0])} UTC"></div></div>`, "",
+    `<span>Forecast: the typical daily pattern from ${int(P.launches)} pump.fun launches counted on Solana (${P.days} random days, May 2025 to Nov 2026), scaled to the last 24 hours. Tested on 22–28 Nov: off by ${Math.round(100 * e)}% on average a day ahead. Weekends follow the same pattern.</span>`);
 }
+let LC = null;
+const hhU = (t) => new Date(t * 1000).toISOString().slice(11, 16);
+// drawn after the panel is in the page, at its real width, so text keeps its size on a phone
+function drawClock() {
+  const el = document.getElementById("lc-chart"); if (!el || !LC) return;
+  const W = Math.round(el.clientWidth); if (!W || el.dataset.w === String(W) && el.firstChild) return; el.dataset.w = W;
+  const H = 210, L = 40, R = 12, T = 22, B = 26, now = Date.now() / 1000, t0 = LC.past[0][0], t1 = LC.fc[LC.fc.length - 1][0] + 3600;
+  const x = (t) => L + (t - t0) / (t1 - t0) * (W - L - R);
+  const vmax = Math.max(...LC.past.map(([, v]) => v || 0), ...LC.fc.map(([, v]) => v * (1 + LC.e)));
+  const step = [250, 500, 1000, 2000, 5000].find((s) => vmax / s <= 4) || 10000, top = Math.ceil(vmax / step) * step;
+  const y = (v) => T + (1 - v / top) * (H - T - B), mid = (t) => x(t + 1800);
+  const seg = (pts) => pts.map(([t, v], i) => `${i ? "L" : "M"}${mid(t).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  let pastPath = "", run = [];
+  for (const p of LC.past) { if (p[1] == null) { if (run.length) pastPath += seg(run); run = []; } else run.push(p); }
+  if (run.length) pastPath += seg(run);
+  const lastOk = LC.past.filter(([, v]) => v != null).pop(), fcPts = (lastOk ? [lastOk] : []).concat(LC.fc);
+  const band = LC.fc.map(([t, v]) => `${mid(t).toFixed(1)},${y(v * (1 + LC.e)).toFixed(1)}`).join(" ") + " " +
+               LC.fc.slice().reverse().map(([t, v]) => `${mid(t).toFixed(1)},${y(v * (1 - LC.e)).toFixed(1)}`).join(" ");
+  let g = "";
+  for (let v = 0; v <= top; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="lc-grid"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="lc-t">${v >= 1000 ? v / 1000 + "k" : v}</text>`;
+  const xs = (W < 520 ? 6 : 3) * 3600;   // fewer time labels on a phone
+  for (let t = Math.ceil(t0 / xs) * xs; t <= t1; t += xs) g += `<text x="${x(t)}" y="${H - 8}" text-anchor="middle" class="lc-t">${hhU(t)}</text><line x1="${x(t)}" x2="${x(t)}" y1="${H - B}" y2="${H - B + 4}" class="lc-axis"/>`;
+  const xn = x(now), nowLbl = `Now ${hhU(now)} UTC`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${g}
+    <line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" class="lc-axis"/>
+    <polygon points="${band}" class="lc-band"/>
+    <path d="${pastPath}" class="lc-past"/><path d="${seg(fcPts)}" class="lc-fc"/>
+    <line x1="${xn}" x2="${xn}" y1="${T - 6}" y2="${H - B}" class="lc-now"/>
+    <text x="${xn}" y="${T - 10}" text-anchor="${xn > W - 90 ? "end" : xn < L + 50 ? "start" : "middle"}" class="lc-nowt">${nowLbl}</text>
+    ${lastOk ? `<circle cx="${mid(lastOk[0])}" cy="${y(lastOk[1])}" r="4" class="lc-dot"/>` : ""}
+    <g class="lc-hover" style="display:none"><line y1="${T}" y2="${H - B}" class="lc-cross"/><circle r="4" class="lc-hdot"/></g></svg><div class="lc-tip" hidden></div>`;
+  const svg = el.querySelector("svg"), hv = el.querySelector(".lc-hover"), tip = el.querySelector(".lc-tip");
+  const all = LC.past.map(([t, v]) => [t, v, false]).concat(LC.fc.map(([t, v]) => [t, v, true]));
+  const show = (ev) => {
+    const px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - svg.getBoundingClientRect().left;
+    const p = all.reduce((a, b) => Math.abs(mid(b[0]) - px) < Math.abs(mid(a[0]) - px) ? b : a);
+    if (p[1] == null) { hv.style.display = "none"; tip.hidden = true; return; }
+    hv.style.display = ""; hv.querySelector("line").setAttribute("x1", mid(p[0])); hv.querySelector("line").setAttribute("x2", mid(p[0]));
+    const c = hv.querySelector("circle"); c.setAttribute("cx", mid(p[0])); c.setAttribute("cy", y(p[1]));
+    tip.hidden = false; tip.innerHTML = `<strong>${hhU(p[0])}–${hhU(p[0] + 3600)} UTC</strong>${p[2] ? `forecast ~${int(p[1])} <small>(${int(p[1] * (1 - LC.e))}–${int(p[1] * (1 + LC.e))})</small>` : `${int(p[1])} counted`}`;
+    tip.style.left = Math.min(Math.max(mid(p[0]) - tip.offsetWidth / 2, 0), W - tip.offsetWidth) + "px"; };
+  svg.addEventListener("mousemove", show); svg.addEventListener("touchstart", show, { passive: true }); svg.addEventListener("touchmove", show, { passive: true });
+  svg.addEventListener("mouseleave", () => { hv.style.display = "none"; tip.hidden = true; });
+}
+window.addEventListener("resize", () => { clearTimeout(drawClock.t); drawClock.t = setTimeout(drawClock, 120); });
 function strip(card) {
   TRACK = ((card && card.facts && card.facts.creator_flags) || {}).track || {};
   const el = $("#strip"); if (!el || !card || !card.facts) return;
