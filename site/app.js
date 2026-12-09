@@ -509,6 +509,29 @@ const panel = (title, sub, body, tools, foot, id) => `<section class="panel"${id
 // Top strip: the market in one line, on every page.
 // hours far below the median are capture gaps (our pipeline was down), not quiet markets: left out of "quietest"
 const phOk = (ph) => { const m = ph.slice().sort((a, b) => a - b)[ph.length >> 1]; const ok = ph.filter((v) => v >= 0.2 * m); return ok.length ? ok : ph; };
+// Launch clock (research/hours_v1): the next 24 hours of new tokens, forecast as the typical daily pattern (exact
+// pump.fun creates on 64 random days over 18 months, read from Solana) times the level of the last 24 complete hours.
+// Capture gaps are left out of the level. Shown in the visitor's own time.
+function launchClock(card, P) {
+  const lp = card && card.facts && card.facts.launches_per_hour;
+  if (!P || !lp || !lp.counts || lp.counts.length < 24) return "";
+  const shape = (t) => { const d = new Date(t * 1000); return ([0, 6].includes(d.getUTCDay()) ? P.weekend : P.weekday)[d.getUTCHours()]; };
+  const n = lp.counts.length, med = lp.counts.slice().sort((a, b) => a - b)[n >> 1];
+  const last = lp.counts.map((v, i) => [v, lp.first_hour_start + i * 3600]).slice(-24).filter(([v]) => v >= 0.2 * med);
+  if (last.length < 12) return "";
+  const level = last.reduce((a, [v]) => a + v, 0) / last.reduce((a, [, t]) => a + shape(t), 0);
+  const h0 = Math.floor(Date.now() / 3.6e6) * 3600, fc = [...Array(24).keys()].map((k) => [h0 + k * 3600, level * shape(h0 + k * 3600)]);
+  const max = Math.max(...fc.map(([, v]) => v)), hi = fc.reduce((a, b) => b[1] > a[1] ? b : a), lo = fc.reduce((a, b) => b[1] < a[1] ? b : a);
+  const hh = (t) => String(new Date(t * 1000).getHours()).padStart(2, "0") + ":00", e = Math.round(100 * P.test.mape_24h_profile_x_level);
+  const bars = fc.map(([t, v], k) => `<i class="${k === 0 ? "now" : t === hi[0] ? "hi" : t === lo[0] ? "lo" : ""}" style="height:${(100 * v / max).toFixed(1)}%" title="${hh(t)} your time: about ${int(v)} new tokens"></i>`).join("");
+  const axis = fc.map(([t], k) => `<span>${k % 3 ? "" : hh(t).slice(0, 2)}</span>`).join("");
+  return panel("Launch clock", "new tokens per hour, next 24 hours, your local time", `<div class="panel-b">
+    <div class="kpis lc-k"><div><span>This hour</span><strong>~${int(fc[0][1])}</strong><small>±${e}% typical error</small></div>
+      <div><span>Busiest ahead</span><strong>${hh(hi[0])}</strong><small>~${int(hi[1])} an hour</small></div>
+      <div><span>Quietest ahead</span><strong>${hh(lo[0])}</strong><small>~${int(lo[1])} an hour</small></div></div>
+    <div class="lc-bars" role="img" aria-label="Forecast of new tokens per hour for the next 24 hours, busiest ${hh(hi[0])}, quietest ${hh(lo[0])}">${bars}</div><div class="lc-x" aria-hidden="true">${axis}</div></div>`, "",
+    `<span>Typical daily pattern from ${int(P.launches)} pump.fun launches counted on Solana (${P.days} random days, May 2025 to Nov 2026), times the last 24 hours. Tested on 22–28 Nov: off by ${e}% on average a day ahead. Weekends follow the same pattern.</span>`);
+}
 function strip(card) {
   TRACK = ((card && card.facts && card.facts.creator_flags) || {}).track || {};
   const el = $("#strip"); if (!el || !card || !card.facts) return;
@@ -784,7 +807,8 @@ const segBtns = (opts, cur, key) => `<div class="seg" role="group">${opts.map(([
 
 const pages = {
   async index() {
-    const [card, themes, live, feed] = await Promise.all([get("scorecard.json"), get("themes.json").catch(() => null), get("live.json").catch(() => ({ forecasts: [] })), get("feed.json").catch(() => null), loadMarket()]);
+    const [card, themes, live, feed, , hours] = await Promise.all([get("scorecard.json"), get("themes.json").catch(() => null), get("live.json").catch(() => ({ forecasts: [] })), get("feed.json").catch(() => null), loadMarket(),
+      fetch("hours_v1.json").then((r) => r.ok ? r.json() : null).catch(() => null)]);
     shell("index", isSample(card), card.updated, card);
     const f = card.facts, o = f.outcomes_among_live, a = f.alive_at_minute_15, s5 = card.silent_tokens.y5, s6 = card.silent_tokens.y6;
     const now = Date.now() / 1000, all = live.forecasts;
@@ -815,6 +839,7 @@ const pages = {
           ${panel("Just resolved", "what happened 2 hours after launch", tokenTable(resolved.slice(0, 8), { mult: false, six: false, empty: "No call has reached its 2-hour mark yet." }), "", `<span>${record}</span><a href="scorecard.html">Full scorecard${ICON.next}</a>`)}
           ${panel("Active at 6 h", `calls that passed the rule between hours 4 and 6. That was then; “Now” is the last hour. In history, 44.6% of such launches still had $1,000+ of volume at hours 12–16`, (live.survivors || []).length ? `<div id="surv"${SURV_ALL ? ' class="tall"' : ""}>${survivorTable((SURV_ALL ? live.survivors : live.survivors.slice(0, 10)).slice().sort((a, b) => ((MKT[b.mint] || {}).vol_h1 || 0) - ((MKT[a.mint] || {}).vol_h1 || 0)))}</div>${!SURV_ALL && live.survivors.length > 10 ? `<button class="more btn-more" type="button" id="surv-all">Show all ${live.survivors.length}${ICON.next}</button>` : ""}` : `<p class="empty">No call has reached 6 hours active yet. Survivors appear here as they are measured.</p>`, "",
             `<span id="surv-now">Live numbers loading from GeckoTerminal…</span>`)}
+          ${launchClock(card, hours)}
         </div>
         <section class="panel tabbox">
           <div class="tabtop"><div class="tabbar" role="tablist" aria-label="Pulse, narratives and launchpads">${SIDE_TABS.map(([k, l]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="tp-${k}" data-tab="${k}">${l}</button>`).join("")}</div>${rpBtn()}</div>
