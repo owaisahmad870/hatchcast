@@ -766,6 +766,13 @@ function pulse(feed, el, opts) {
 const DEF = `"Active" means at least 5 different wallets and $1,000 of volume in the hour before the mark (model v2, from 7 Dec 2026, <a href="https://solscan.io/tx/J7aQhj61CqbCdmT1L7ix3MXR8MC1qSsQkhi1XY8wkXphSVdyTx9jxK4XdeRW8mQCoZZrMgBLcTfG1fFgeGgtbfV" target="_blank" rel="noopener">rule memo</a>; calls by v0 and v1 were graded at $500 and keep that grade). It does not mean the price went up. Not financial advice.`;
 const SORTS = { odds: [(a, b) => b.p_y5 - a.p_y5, "Highest chance"], edge: [(a, b) => b.p_y5 / (b.b0_y5 || 1) - a.p_y5 / (a.b0_y5 || 1), "Most above typical"], new: [(a, b) => b.t0 - a.t0, "Newest"] };
 const SIDE_TABS = [["pulse", "Pulse"], ["nar", "Narratives"], ["pads", "Launchpads"]];
+// Radar's right panel can be folded to a slim strip (wide screens only); the choice is kept for the next visit
+const rpMin = () => document.documentElement.classList.contains("rp-min");
+try { if (localStorage.getItem("hc_rp") === "1") document.documentElement.classList.add("rp-min"); } catch (e) { /* private mode */ }
+const rpBtn = () => `<button type="button" class="rp-btn" aria-expanded="${!rpMin()}" aria-label="${rpMin() ? "Show" : "Hide"} the side panel" title="${rpMin() ? "Show" : "Hide"} panel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15"/><path class="rp-chev" d="M8 9.5l2.5 2.5L8 14.5"/></svg><span class="rp-lbl">Pulse · Narratives · Launchpads</span></button>`;
+document.addEventListener("click", (e) => { const b = e.target.closest(".rp-btn"); if (!b) return;
+  const min = document.documentElement.classList.toggle("rp-min"); try { localStorage.setItem("hc_rp", min ? "1" : "0"); } catch (e2) { /* private mode */ }
+  b.setAttribute("aria-expanded", !min); b.setAttribute("aria-label", `${min ? "Show" : "Hide"} the side panel`); b.title = `${min ? "Show" : "Hide"} panel`; });
 const segBtns = (opts, cur, key) => `<div class="seg" role="group">${opts.map(([v, t]) => `<button type="button" data-${key}="${v}" aria-pressed="${v === cur}">${t}</button>`).join("")}</div>`;
 
 const pages = {
@@ -803,7 +810,7 @@ const pages = {
             `<span id="surv-now">Live numbers loading from GeckoTerminal…</span>`)}
         </div>
         <section class="panel tabbox">
-          <div class="tabbar" role="tablist" aria-label="Pulse, narratives and launchpads">${SIDE_TABS.map(([k, l]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="tp-${k}" data-tab="${k}">${l}</button>`).join("")}</div>
+          <div class="tabtop"><div class="tabbar" role="tablist" aria-label="Pulse, narratives and launchpads">${SIDE_TABS.map(([k, l]) => `<button type="button" role="tab" id="tab-${k}" aria-controls="tp-${k}" data-tab="${k}">${l}</button>`).join("")}</div>${rpBtn()}</div>
           <div role="tabpanel" id="tp-pulse" aria-labelledby="tab-pulse"><section class="panel pulse" id="pulse-mini"></section></div>
           <div role="tabpanel" id="tp-nar" aria-labelledby="tab-nar">${panel("", "words in new token names, heating up", nar, "", `<span>×: last 24 h against its usual day</span><a href="themes.html">All narratives${ICON.next}</a>`)}</div>
           <div role="tabpanel" id="tp-pads" aria-labelledby="tab-pads">${panel("", "who lasts", padTable, "", `<span>Then 2 h: of those trading at 15 min</span>`)}</div>

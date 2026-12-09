@@ -518,3 +518,24 @@ table.rs th, table.rs td { overflow: hidden; text-overflow: ellipsis; }
 #main thead th.drop-l { box-shadow: inset 3px 0 0 var(--yolk); }
 #main thead th.drop-r { box-shadow: inset -3px 0 0 var(--yolk); }
 body.moving, body.moving * { cursor: grabbing !important; }
+/* Radar side panel: fold to a slim strip and back */
+.tabtop { display: flex; align-items: flex-end; border-bottom: 1px solid var(--line); }
+.tabtop .tabbar { flex: 1; border-bottom: 0; min-width: 0; }
+.rp-btn { display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; width: 30px; height: 30px; margin: 0 6px 4px 0; padding: 0; border: 0; border-radius: var(--r); background: transparent; color: var(--muted); cursor: pointer; transition: background-color .12s, color .12s; }
+.rp-btn:hover { background: var(--hover); color: var(--ink); }
+.rp-btn:focus-visible { outline: 2px solid var(--yolk); outline-offset: 1px; }
+.rp-btn svg { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rp-chev { transition: transform .18s ease; transform-box: fill-box; transform-origin: center; }
+.rp-lbl { display: none; writing-mode: vertical-rl; font: 600 var(--t-2xs) var(--font); letter-spacing: .04em; white-space: nowrap; }
+@media (min-width: 1181px) {
+  .rp-btn { display: inline-flex; }
+  .grid.home { transition: grid-template-columns .2s ease; }
+  html.rp-min .grid.home { grid-template-columns: minmax(0, 1fr) 44px; }
+  html.rp-min .grid.home > .tabbox { overflow: hidden; }
+  html.rp-min .grid.home > .tabbox .tabbar, html.rp-min .grid.home > .tabbox [role="tabpanel"] { display: none; }
+  html.rp-min .tabtop { border-bottom: 0; justify-content: center; }
+  html.rp-min .rp-btn { width: 100%; height: auto; margin: 0; padding: 12px 0 14px; border-radius: 0; }
+  html.rp-min .rp-lbl { display: block; }
+  html.rp-min .rp-chev { transform: scaleX(-1); }
+}
+@media (prefers-reduced-motion: reduce) { .grid.home, .rp-chev { transition: none; } }
