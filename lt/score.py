@@ -240,7 +240,7 @@ def run(data, now):
             # full=False: the labeller stopped paging once 10 wallets and $2,000 were met, so these are lower bounds
             return w and {"wallets": w.get("wallets"), "usd": r4(w.get("usd") or 0), "full": bool(w.get("exhausted", True)), "px": r4(px)}
         g = (f or {}).get
-        m15 = f and {"trades": g("n_trades"), "wallets": g("uniq_traders"), "usd": r4((g("buy_usd") or 0) + (g("sell_usd") or 0)), "net": r4(g("net_usd")),
+        m15 = f and {"trades": g("n_trades"), "wallets": g("uniq_traders"), "usd": r4((g("buy_usd") or 0) + (g("sell_usd") or 0)), "net": r4(g("net_usd")), "tpm0": r4(g("trades_per_min_0_5")), "tpm": r4(g("trades_per_min_5_15")),
                      "ret": r4(g("ret_t0_T")),
                      "off_high": r4((1 + g("ret_t0_T")) / (1 + g("max_drawup")) - 1) if g("ret_t0_T") is not None and g("max_drawup") is not None else None}
         return {"m15": m15, "h2": win("y5", "close_2h"), "h6": win("y6", "close_6h"), "d1": win("y2"), "d7": win("y3")}
