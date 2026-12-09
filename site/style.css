@@ -501,3 +501,11 @@ html:not([data-theme="light"]) .theme-btn svg { fill: currentColor; }
 .chart-fig svg { display: block; min-width: 680px; }
 @media (max-width: 860px) { .chart-fig { width: 100%; } }
 .tt td.net-hi { color: var(--yolk); font-weight: 600; }
+
+/* spreadsheet-style column resizing (app.js prepResize) */
+.col-rs { position: absolute; top: 0; right: 0; width: 8px; height: 100%; cursor: col-resize; z-index: 2; touch-action: none; }
+.col-rs::after { content: ""; position: absolute; top: 20%; bottom: 20%; right: 0; width: 2px; border-radius: 1px; background: transparent; transition: background-color .1s; }
+th:hover > .col-rs::after { background: var(--line-2); }
+.col-rs:hover::after, .col-rs.on::after { background: var(--yolk); top: 0; bottom: 0; }
+table.rs th, table.rs td { overflow: hidden; text-overflow: ellipsis; }
+@media (pointer: coarse) { .col-rs { width: 14px; } }

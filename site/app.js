@@ -418,13 +418,43 @@ function sortBy(t, col, dir) {
 }
 const sortClick = (th) => { const t = th.closest("table"), col = [...th.parentNode.children].indexOf(th), k = tableKey(t);
   const dir = SORTED[k] && SORTED[k][0] === col ? -SORTED[k][1] : -1; SORTED[k] = [col, dir]; sortBy(t, col, dir); };
-document.addEventListener("click", (e) => { const th = e.target.closest("#main thead th:not(.nosort)"); if (th) sortClick(th); });
+document.addEventListener("click", (e) => { if (e.target.closest(".col-rs") || Date.now() < NOSORT) return; const th = e.target.closest("#main thead th:not(.nosort)"); if (th) sortClick(th); });
 document.addEventListener("keydown", (e) => { const th = e.target.closest && e.target.closest("#main thead th:not(.nosort)"); if (th && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); sortClick(th); } });
 // headers become focusable sort controls, and a redrawn table gets its chosen order back
 const prepSort = () => document.querySelectorAll("#main table").forEach((t) => { const k = tableKey(t);
   t.querySelectorAll("thead th:not(.nosort)").forEach((th) => { th.tabIndex = 0; if (!th.hasAttribute("aria-sort")) th.setAttribute("aria-sort", "none"); });
   if (SORTED[k]) sortBy(t, ...SORTED[k]); });
-new MutationObserver(() => prepSort()).observe(document.getElementById("main"), { childList: true, subtree: true });
+// Column resizing, like a spreadsheet: drag a header's right edge; double-click it to reset that table.
+// Widths are kept per table in localStorage, so they survive live redraws and reloads.
+let NOSORT = 0;
+const colKey = (t) => "colw:" + tableKey(t);
+const visTh = (t) => [...(t.tHead ? t.tHead.rows[0].cells : [])].filter((th) => th.offsetParent !== null);
+const colName = (th) => th.textContent.trim();
+const loadW = (t) => { try { return JSON.parse(localStorage.getItem(colKey(t))) || null; } catch { return null; } };
+function fixCols(t, saved) {   // freeze every visible column at its saved or current width, then switch to fixed layout
+  const ths = visTh(t), w = ths.map((th) => (saved && saved[colName(th)]) || th.getBoundingClientRect().width);
+  ths.forEach((th, i) => { th.style.width = w[i] + "px"; });
+  t.style.tableLayout = "fixed"; t.style.width = w.reduce((a, b) => a + b, 0) + "px"; t.classList.add("rs");
+}
+const prepResize = () => document.querySelectorAll("#main table").forEach((t) => {
+  if (!t.tHead) return;
+  t.querySelectorAll("thead th").forEach((th) => { if (!th.querySelector(".col-rs")) th.insertAdjacentHTML("beforeend", '<span class="col-rs" aria-hidden="true" title="Drag to resize. Double-click to reset"></span>'); });
+  const saved = loadW(t); if (saved && !t.classList.contains("rs")) fixCols(t, saved); });
+document.addEventListener("pointerdown", (e) => {
+  const h = e.target.closest(".col-rs"); if (!h) return;
+  e.preventDefault(); e.stopPropagation();
+  const th = h.parentNode, t = th.closest("table"); if (!t.classList.contains("rs")) fixCols(t, loadW(t));
+  const x0 = e.clientX, w0 = th.getBoundingClientRect().width, tw0 = t.getBoundingClientRect().width; h.classList.add("on"); h.setPointerCapture(e.pointerId);
+  const move = (ev) => { const w = Math.max(40, w0 + ev.clientX - x0); th.style.width = w + "px"; t.style.width = tw0 + w - w0 + "px"; };
+  const up = () => { h.removeEventListener("pointermove", move); h.classList.remove("on"); NOSORT = Date.now() + 300;
+    const ws = {}; visTh(t).forEach((x) => { ws[colName(x)] = Math.round(x.getBoundingClientRect().width); });
+    try { localStorage.setItem(colKey(t), JSON.stringify(ws)); } catch {} };
+  h.addEventListener("pointermove", move); h.addEventListener("pointerup", up, { once: true }); h.addEventListener("pointercancel", up, { once: true });
+});
+document.addEventListener("dblclick", (e) => { const h = e.target.closest(".col-rs"); if (!h) return;
+  const t = h.closest("table"); try { localStorage.removeItem(colKey(t)); } catch {}
+  t.classList.remove("rs"); t.style.tableLayout = t.style.width = ""; t.querySelectorAll("thead th").forEach((th) => { th.style.width = ""; }); });
+new MutationObserver(() => { prepSort(); prepResize(); }).observe(document.getElementById("main"), { childList: true, subtree: true });
 let SURV_ALL = false;   // the reader opened the full survivors list: keep it open across live redraws
 const panel = (title, sub, body, tools, foot, id) => `<section class="panel"${id ? ` id="${id}"` : ""}><div class="panel-h"><h2>${title}${sub ? ` <small>${sub}</small>` : ""}</h2>${tools || ""}</div>${body}${foot ? `<div class="panel-f">${foot}</div>` : ""}</section>`;
 
