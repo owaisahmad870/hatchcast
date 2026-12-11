@@ -872,7 +872,7 @@ function pulse(feed, el, opts) {
 }
 
 const DEF = `"Active" means at least 5 different wallets and $1,000 of volume in the hour before the mark (model v2, from 7 Dec 2026, <a href="https://solscan.io/tx/J7aQhj61CqbCdmT1L7ix3MXR8MC1qSsQkhi1XY8wkXphSVdyTx9jxK4XdeRW8mQCoZZrMgBLcTfG1fFgeGgtbfV" target="_blank" rel="noopener">rule memo</a>; calls by v0 and v1 were graded at $500 and keep that grade). It does not mean the price went up. Not financial advice.`;
-const SORTS = { odds: [(a, b) => b.p_y5 - a.p_y5, "Highest chance"], edge: [(a, b) => b.p_y5 / (b.b0_y5 || 1) - a.p_y5 / (a.b0_y5 || 1), "Most above typical"], new: [(a, b) => b.t0 - a.t0, "Newest"] };
+const SORTS = { odds: [(a, b) => b.p_y5 - a.p_y5, "Highest chance"], new: [(a, b) => b.t0 - a.t0, "Newest"] };
 const SIDE_TABS = [["pulse", "Pulse"], ["nar", "Narratives"], ["pads", "Launchpads"]];
 // Radar's right panel can be folded to a slim strip (wide screens only); the choice is kept for the next visit
 const rpMin = () => document.documentElement.classList.contains("rp-min");
