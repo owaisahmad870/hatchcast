@@ -579,3 +579,9 @@ html.rail .rail-btn .rp-chev { transform: scaleX(-1); }
   .tt .tok .nm > div:first-child { max-width: 15ch; flex-wrap: wrap; white-space: normal; row-gap: 0; }   /* full name, symbol wraps under it */
   .tt .tok .nm a { white-space: normal; overflow-wrap: anywhere; }
 }
+/* Outcomes panel: on narrow screens the three section buttons take a full row of their own */
+@media (max-width: 60rem) {
+  .panel-h:has(#out-seg) { flex-wrap: wrap; }
+  .panel-h:has(#out-seg) .tools, #out-seg, #out-seg .seg { width: 100%; }
+  #out-seg .seg button { flex: 1; padding: 0 6px; }
+}

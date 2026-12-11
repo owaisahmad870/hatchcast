@@ -503,6 +503,8 @@ document.addEventListener("pointerdown", (e) => {
   document.addEventListener("pointermove", move); document.addEventListener("pointerup", up, { once: true }); document.addEventListener("pointercancel", up, { once: true });
 });
 new MutationObserver(() => { prepMove(); prepSort(); prepResize(); drawClock(); }).observe(document.getElementById("main"), { childList: true, subtree: true });
+let OUT_SEC = "resolved";   // Outcomes panel: the section the reader picked, kept across live redraws
+const OUT_SUB = { resolved: "what happened 2 hours after launch", six: "calls that passed the rule between hours 4 and 6. That was then; “Now” is the last hour. In history, 44.6% of such launches still had $1,000+ of volume at hours 12–16", grading: "past their 2-hour mark, grade on its way" };
 let SURV_ALL = false;   // the reader opened the full survivors list: keep it open across live redraws
 const panel = (title, sub, body, tools, foot, id) => `<section class="panel"${id ? ` id="${id}"` : ""}><div class="panel-h"><h2>${title}${sub ? ` <small>${sub}</small>` : ""}</h2>${tools || ""}</div>${body}${foot ? `<div class="panel-f">${foot}</div>` : ""}</section>`;
 
@@ -881,6 +883,7 @@ const pages = {
     const now = Date.now() / 1000, all = live.forecasts;
     const open = all.filter((x) => x.outcome.y5 == null && x.t0 + 7200 > now);   // still before its 2-hour mark
     const resolved = all.filter((x) => x.outcome.y5 != null).sort((x, y) => y.t0 - x.t0);
+    const grading = all.filter((x) => x.counted && x.outcome.y5 == null && x.t0 + 7200 <= now).sort((x, y) => y.t0 - x.t0);   // past 2 h, grade not in yet
     // the record in plain words, from the published calls themselves (counts shown, nothing estimated)
     const band = (lo, hi) => { const g = resolved.filter((x) => x.counted && x.p_y5 >= lo && x.p_y5 < hi); return { n: g.length, k: g.filter((x) => x.outcome.y5 === 1).length }; };
     const hiB = band(0.2, 1.01), loB = band(0, 0.05);
@@ -903,9 +906,12 @@ const pages = {
       <div class="grid home">
         <div class="stack">
           ${panel("Hot now", `${open.length} open calls, ranked by our chance they are active at 2 h. Each call is on Solana before its outcome.`, `<div id="hot"></div>`, `<div class="tools"><div id="sort"></div><a class="btn small sep" href="live.html">All launches${ICON.next}</a></div>`, `<span class="muted small">Chance = odds of 5+ wallets and $1,000 volume in the hour before the 2 h mark. Not financial advice.</span><a href="live.html">All ${all.length} recent calls${ICON.next}</a>`)}
-          ${panel("Just resolved", "what happened 2 hours after launch", tokenTable(resolved.slice(0, 8), { mult: false, six: false, empty: "No call has reached its 2-hour mark yet." }), "", `<span>${record}</span><a href="scorecard.html">Full scorecard${ICON.next}</a>`)}
-          ${panel("Active at 6 h", `calls that passed the rule between hours 4 and 6. That was then; “Now” is the last hour. In history, 44.6% of such launches still had $1,000+ of volume at hours 12–16`, (live.survivors || []).length ? `<div id="surv"${SURV_ALL ? ' class="tall"' : ""}>${survivorTable((SURV_ALL ? live.survivors : live.survivors.slice(0, 10)).slice().sort((a, b) => ((MKT[b.mint] || {}).vol_h1 || 0) - ((MKT[a.mint] || {}).vol_h1 || 0)))}</div>${!SURV_ALL && live.survivors.length > 10 ? `<button class="more btn-more" type="button" id="surv-all">Show all ${live.survivors.length}${ICON.next}</button>` : ""}` : `<p class="empty">No call has reached 6 hours active yet. Survivors appear here as they are measured.</p>`, "",
-            `<span id="surv-now">Live numbers loading from GeckoTerminal…</span>`)}
+          ${panel("Outcomes", `<span id="out-sub">${OUT_SUB[OUT_SEC]}</span>`,
+            `<div data-sec="resolved"${OUT_SEC === "resolved" ? "" : " hidden"}>${tokenTable(resolved.slice(0, 8), { mult: false, six: false, empty: "No call has reached its 2-hour mark yet." })}</div>
+            <div data-sec="six"${OUT_SEC === "six" ? "" : " hidden"}>${(live.survivors || []).length ? `<div id="surv"${SURV_ALL ? ' class="tall"' : ""}>${survivorTable((SURV_ALL ? live.survivors : live.survivors.slice(0, 10)).slice().sort((a, b) => ((MKT[b.mint] || {}).vol_h1 || 0) - ((MKT[a.mint] || {}).vol_h1 || 0)))}</div>${!SURV_ALL && live.survivors.length > 10 ? `<button class="more btn-more" type="button" id="surv-all">Show all ${live.survivors.length}${ICON.next}</button>` : ""}` : `<p class="empty">No call has reached 6 hours active yet. Survivors appear here as they are measured.</p>`}</div>
+            <div data-sec="grading"${OUT_SEC === "grading" ? "" : " hidden"}>${tokenTable(grading.slice(0, 12), { mult: false, six: false, empty: "No call is waiting for its grade right now." })}</div>`,
+            `<div class="tools"><div id="out-seg">${segBtns([["resolved", "Just resolved"], ["six", `Active at 6 h <span class="muted">${(live.survivors || []).length}</span>`], ["grading", `Grading now <span class="muted">${grading.length}</span>`]], OUT_SEC, "out")}</div></div>`,
+            `<span data-secf="resolved"${OUT_SEC === "resolved" ? "" : " hidden"}>${record}</span><span data-secf="six"${OUT_SEC === "six" ? "" : " hidden"} id="surv-now">Live numbers loading from GeckoTerminal…</span><span data-secf="grading"${OUT_SEC === "grading" ? "" : " hidden"}>Past the 2-hour mark. Each is graded about 30 minutes later, once late trades have settled.</span><a href="scorecard.html">Full scorecard${ICON.next}</a>`)}
           ${(LC_P = hours, launchClock(card, hours))}
         </div>
         <section class="panel tabbox">
@@ -934,6 +940,11 @@ const pages = {
     if (feed) pulse(feed, $("#pulse-mini"), { w: 2, compact: true, limit: 10 });
     const sb = $("#surv-all");          // every survivor, in a scrolling table, sortable like the rest; 7-day results appear as they mature
     if (sb) sb.onclick = () => { SURV_ALL = true; $("#surv").innerHTML = survivorTable(live.survivors); $("#surv").classList.add("tall"); sb.remove(); };
+    document.querySelectorAll("[data-out]").forEach((b) => b.onclick = () => { OUT_SEC = b.dataset.out;
+      document.querySelectorAll("[data-out]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      document.querySelectorAll("[data-sec]").forEach((x) => x.hidden = x.dataset.sec !== OUT_SEC);
+      document.querySelectorAll("[data-secf]").forEach((x) => x.hidden = x.dataset.secf !== OUT_SEC);
+      $("#out-sub").textContent = OUT_SUB[OUT_SEC]; });
     if (!feed) { $("#tab-pulse").remove(); $("#tp-pulse").remove(); }
   },
   async pulse() {
