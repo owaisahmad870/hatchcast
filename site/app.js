@@ -442,7 +442,7 @@ function fixCols(t, saved) {   // freeze every visible column at its saved or cu
   t.style.tableLayout = "fixed"; t.style.width = w.reduce((a, b) => a + b, 0) + "px"; t.classList.add("rs");
 }
 const prepResize = () => document.querySelectorAll("#main table").forEach((t) => {
-  if (!t.tHead) return;
+  if (!t.tHead || t.offsetParent === null) return;   // hidden (another section is showing): measured when it is shown
   t.querySelectorAll("thead th").forEach((th) => { if (!th.querySelector(".col-rs")) th.insertAdjacentHTML("beforeend", '<span class="col-rs" aria-hidden="true" title="Drag to resize. Double-click to reset this table"></span>'); });
   const saved = loadW(t); if (saved && !t.classList.contains("rs")) fixCols(t, saved); });
 document.addEventListener("pointerdown", (e) => {
@@ -905,13 +905,13 @@ const pages = {
       <h1 class="vh">Hatchcast radar: hot Solana launches, ranked by our chance they are active at 2 hours</h1>
       <div class="grid home">
         <div class="stack">
-          ${panel("Hot now", `${open.length} open calls, ranked by our chance they are active at 2 h. Each call is on Solana before its outcome.`, `<div id="hot"></div>`, `<div class="tools"><div id="sort"></div><a class="btn small sep" href="live.html">All launches${ICON.next}</a></div>`, `<span class="muted small">Chance = odds of 5+ wallets and $1,000 volume in the hour before the 2 h mark. Not financial advice.</span><a href="live.html">All ${all.length} recent calls${ICON.next}</a>`)}
+          ${panel("Hot now", `${open.length} open calls, ranked by our chance they are active at 2 h. Each call is on Solana before its outcome.`, `<div id="hot"></div>`, `<div class="tools"><div id="sort"></div><a class="btn small sep" href="live.html">All launches${ICON.next}</a></div>`, `<span class="muted small">Chance = odds of 5+ wallets and $1,000 volume in the hour before the 2 h mark. Not financial advice.</span><a href="live.html">All ${all.length} recent calls${ICON.next}</a>`, "p-hot")}
           ${panel("Outcomes", `<span id="out-sub">${OUT_SUB[OUT_SEC]}</span>`,
             `<div data-sec="resolved"${OUT_SEC === "resolved" ? "" : " hidden"}>${tokenTable(resolved.slice(0, 8), { mult: false, six: false, empty: "No call has reached its 2-hour mark yet." })}</div>
             <div data-sec="six"${OUT_SEC === "six" ? "" : " hidden"}>${(live.survivors || []).length ? `<div id="surv"${SURV_ALL ? ' class="tall"' : ""}>${survivorTable((SURV_ALL ? live.survivors : live.survivors.slice(0, 10)).slice().sort((a, b) => ((MKT[b.mint] || {}).vol_h1 || 0) - ((MKT[a.mint] || {}).vol_h1 || 0)))}</div>${!SURV_ALL && live.survivors.length > 10 ? `<button class="more btn-more" type="button" id="surv-all">Show all ${live.survivors.length}${ICON.next}</button>` : ""}` : `<p class="empty">No call has reached 6 hours active yet. Survivors appear here as they are measured.</p>`}</div>
             <div data-sec="grading"${OUT_SEC === "grading" ? "" : " hidden"}>${tokenTable(grading.slice(0, 12), { mult: false, six: false, empty: "No call is waiting for its grade right now." })}</div>`,
             `<div class="tools"><div id="out-seg">${segBtns([["resolved", "Just resolved"], ["six", `Active at 6 h <span class="muted">${(live.survivors || []).length}</span>`], ["grading", `Grading now <span class="muted">${grading.length}</span>`]], OUT_SEC, "out")}</div></div>`,
-            `<span data-secf="resolved"${OUT_SEC === "resolved" ? "" : " hidden"}>${record}</span><span data-secf="six"${OUT_SEC === "six" ? "" : " hidden"} id="surv-now">Live numbers loading from GeckoTerminal…</span><span data-secf="grading"${OUT_SEC === "grading" ? "" : " hidden"}>Past the 2-hour mark. Each is graded about 30 minutes later, once late trades have settled.</span><a href="scorecard.html">Full scorecard${ICON.next}</a>`)}
+            `<span data-secf="resolved"${OUT_SEC === "resolved" ? "" : " hidden"}>${record}</span><span data-secf="six"${OUT_SEC === "six" ? "" : " hidden"} id="surv-now">Live numbers loading from GeckoTerminal…</span><span data-secf="grading"${OUT_SEC === "grading" ? "" : " hidden"}>Past the 2-hour mark. Each is graded about 30 minutes later, once late trades have settled.</span><a href="scorecard.html">Full scorecard${ICON.next}</a>`, "p-out")}
           ${(LC_P = hours, launchClock(card, hours))}
         </div>
         <section class="panel tabbox">
@@ -930,7 +930,7 @@ const pages = {
     drawHot();
     // one box, three tabs (Pulse first); the reader's last tab is kept for the next visit
     const setTab = (k) => { SIDE_TABS.forEach(([t]) => { $("#tab-" + t).setAttribute("aria-selected", t === k); $("#tp-" + t).hidden = t !== k; });
-      try { localStorage.setItem("hc_tab", k); } catch (e) { /* private mode */ } };
+      try { localStorage.setItem("hc_tab", k); } catch (e) { /* private mode */ } prepResize(); };
     let tab = "pulse"; try { tab = localStorage.getItem("hc_tab") || "pulse"; } catch (e) { /* private mode */ }
     if (!feed && tab === "pulse") tab = "nar";
     setTab(SIDE_TABS.some(([k]) => k === tab) ? tab : "pulse");
@@ -944,7 +944,7 @@ const pages = {
       document.querySelectorAll("[data-out]").forEach((x) => x.setAttribute("aria-pressed", x === b));
       document.querySelectorAll("[data-sec]").forEach((x) => x.hidden = x.dataset.sec !== OUT_SEC);
       document.querySelectorAll("[data-secf]").forEach((x) => x.hidden = x.dataset.secf !== OUT_SEC);
-      $("#out-sub").textContent = OUT_SUB[OUT_SEC]; });
+      $("#out-sub").textContent = OUT_SUB[OUT_SEC]; prepResize(); });
     if (!feed) { $("#tab-pulse").remove(); $("#tp-pulse").remove(); }
   },
   async pulse() {

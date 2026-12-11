@@ -585,3 +585,18 @@ html.rail .rail-btn .rp-chev { transform: scaleX(-1); }
   .panel-h:has(#out-seg) .tools, #out-seg, #out-seg .seg { width: 100%; }
   #out-seg .seg button { flex: 1; padding: 0 6px; }
 }
+/* Hot now and Outcomes: section tabs sit right after the title (left), the description drops to its own line */
+:is(#p-hot, #p-out) .panel-h { justify-content: flex-start; gap: 6px 14px; }
+:is(#p-hot, #p-out) .panel-h h2 { display: contents; }
+:is(#p-hot, #p-out) .panel-h h2 small { order: 9; flex-basis: 100%; margin: 0; }
+:is(#p-hot, #p-out) .tools { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+:is(#p-hot, #p-out) .tools > a:last-child { margin-left: auto; }
+:is(#p-hot, #p-out) .seg { border: 0; gap: 2px; overflow: visible; }
+:is(#p-hot, #p-out) .seg button { border: 1px solid transparent; border-radius: var(--r); color: var(--muted); }
+:is(#p-hot, #p-out) .seg button:hover { background: transparent; color: var(--ink); }
+:is(#p-hot, #p-out) .seg button[aria-pressed="true"] { border-color: var(--line-2); background: var(--panel-2); color: var(--ink); }
+@media (max-width: 60rem) {
+  :is(#p-hot, #p-out) .tools { flex-basis: 100%; flex-wrap: wrap; }
+  :is(#p-hot, #p-out) .tools > div:first-child, :is(#p-hot, #p-out) .seg { width: 100%; }
+  :is(#p-hot, #p-out) .seg button { flex: 1; white-space: nowrap; padding: 0 4px; }
+}
