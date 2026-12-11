@@ -134,12 +134,16 @@ function paintNet() {
   if (sn) { const vs = [...document.querySelectorAll("#surv [data-nv]")].map((e) => NV[e.dataset.nv]).filter((v) => v && !v.none);
     if (vs.length) { const on = vs.filter((v) => v.n), at = Math.max(...vs.map((v) => v.at || 0));
       sn.innerHTML = `Live now: <strong>${on.length} of ${vs.length}</strong> listed traded in the last hour · <strong>${usd(on.reduce((a, v) => a + (v.vol || 0), 0))}</strong> volume · <strong>${int(on.reduce((a, v) => a + v.n, 0))}</strong> trades${at ? ` · refreshed ${ago(at)}` : ""}`; } }
+  // trades/min now = trades in the last hour / 60, from the same GeckoTerminal call (no extra request), under the minute-15 figure
+  document.querySelectorAll("[data-tpm]").forEach((e) => { const v = NV[e.dataset.tpm]; if (!v || v.none) return; const r = (v.n || 0) / 60;
+    e.textContent = `now ${r === 0 ? "0" : r < 0.1 ? "<0.1" : r < 10 ? r.toFixed(1) : Math.round(r)}/min`;
+    e.title = `Live: ${v.n || 0} trades in the last hour on the top pool (GeckoTerminal), refreshed ${ago(v.at)}. The figure above is the first 15 minutes, fixed at the call.`; });
   document.querySelectorAll("[data-nv]").forEach((e) => { const v = NV[e.dataset.nv]; if (!v) return;
     e.className = "nv" + (v.none || !v.n ? " muted" : "");
     e.innerHTML = v.none ? "–" : !v.n ? "No trades" + (v.last ? `<small> · last ${ago(v.last)}</small>` : "") : `${usd(v.vol)}<small> · ${int(v.n)} trade${v.n === 1 ? "" : "s"}</small>`;   // the small part drops to its own line in narrow tables
     bump(e, `${v.none}|${v.n}|${usd(v.vol)}`); e.title = v.none ? "No pool data from GeckoTerminal" : `Last hour on the top pool, live from GeckoTerminal: ${v.n} trade${v.n === 1 ? "" : "s"} (${v.buys} buy${v.buys === 1 ? "" : "s"}, ${v.sells} sell${v.sells === 1 ? "" : "s"}) by ${v.traders} wallet${v.traders === 1 ? "" : "s"}, volume ${usd(v.vol)}${v.last ? `; last trade ${ago(v.last)}` : ""}. Refreshed ${ago(v.at)}.`; }); }
 async function liveNet() {
-  const now = Date.now() / 1000, all = [...new Set([...document.querySelectorAll("[data-nv]")].map((e) => e.dataset.nv))];
+  const now = Date.now() / 1000, all = [...new Set([...document.querySelectorAll("[data-nv],[data-tpm]")].map((e) => e.dataset.nv || e.dataset.tpm))];
   for (const m of all) { const mk = MKT[m];         // every row at once, from liveMarket's multi-token call
     if (!mk || !mk.pool) { if (MK_LIVE_OK) NV[m] = { none: true, at: now }; continue; }
     if (!mk.tx) continue;
@@ -187,7 +191,7 @@ const dist = (e) => { const r = e.getClientRects()[0]; return !r ? Infinity : r.
 async function liveMarket(gap = 55000) {
   if (Date.now() - MK_LIVE_AT < gap) return; MK_LIVE_AT = Date.now();
   // rows on screen first, then the nearest ones; hidden (filtered-out) rows last
-  const els = [...document.querySelectorAll("[data-mk],[data-nv]")].map((e) => [dist(e), e.dataset.mk || e.dataset.nv]).sort((a, b) => a[0] - b[0]);
+  const els = [...document.querySelectorAll("[data-mk],[data-nv],[data-tpm]")].map((e) => [dist(e), e.dataset.mk || e.dataset.nv || e.dataset.tpm]).sort((a, b) => a[0] - b[0]);
   const mints = [...new Set(els.map((x) => x[1]))].slice(0, 30), now = Date.now() / 1000;
   for (let i = 0; i < mints.length; i += 30) {
     let d; try { const r = await gtFetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/multi/${mints.slice(i, i + 30).join(",")}?include=top_pools`, { headers: { Accept: "application/json" } });
@@ -373,7 +377,7 @@ const MOM_TIP = "Trades per minute in minutes 5 to 15, frozen at the call. Arrow
 const mom15 = (f, cls = "") => { const m = (f.life || {}).m15 || {}, b = m.tpm, a = m.tpm0;
   if (b == null) return `<td class="r num ${cls}" data-v="-1"><span class="muted">–</span></td>`;
   const r = a ? b / a : null, arr = r == null ? "" : r >= 1.25 ? ' <span class="up">▲</span>' : r <= 0.8 ? ' <span class="down">▼</span>' : "";
-  return `<td class="r num nw ${cls}" data-v="${b}">${b < 10 ? b.toFixed(1) : Math.round(b)}/min${arr}</td>`; };
+  return `<td class="r num nw ${cls}" data-v="${b}">${b < 10 ? b.toFixed(1) : Math.round(b)}/min${arr}<small class="tpm-now" data-tpm="${esc(f.mint)}"></small></td>`; };
 setInterval(() => document.querySelectorAll("[data-cd]").forEach((e) => { e.textContent = hms(+e.dataset.cd); }), 1000);
 const tickLeft = () => document.querySelectorAll("[data-left]").forEach((e) => { e.textContent = leftText(+e.dataset.left); });
 // What happened at the 2-hour mark, in plain words (the forecast is the "We said" column); open calls count down.
