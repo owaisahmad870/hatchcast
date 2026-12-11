@@ -600,3 +600,6 @@ html.rail .rail-btn .rp-chev { transform: scaleX(-1); }
   :is(#p-hot, #p-out) .tools > div:first-child, :is(#p-hot, #p-out) .seg { width: 100%; }
   :is(#p-hot, #p-out) .seg button { flex: 1; white-space: nowrap; padding: 0 4px; }
 }
+/* headers of columns fixed at minute 15 (the call): a small yolk dot; the footer key explains it */
+th.t15::before, .t15-key::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: var(--yolk); vertical-align: 1px; }
+.t15-key { white-space: nowrap; }
