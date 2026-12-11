@@ -337,7 +337,7 @@ const tokCell = (f, extra = "") => `<div class="tok">${avatar(f)}<div class="nm"
   <div class="sub">${lpLink(f)}<span class="hide-s">·</span> ${ago(f.t0)}${extra} ${warnTag(f)}</div></div></div>`;
 // the launchpad mark and name open the token on its launchpad (Jupiter where we have no launchpad link)
 const lpLink = (f) => { const m = encodeURIComponent(f.mint), lp = LP_LINK[f.dex];
-  return `<a class="padlink" href="${lp ? lp[0](m) : "https://jup.ag/tokens/" + m}" target="_blank" rel="noopener" title="Open ${esc(f.symbol || "this token")} on ${lp ? lp[1] : "Jupiter"}">${padIcon(f.dex)}<span class="hide-s">${pad(f.dex)}</span></a>`; };
+  return `<a class="padlink" href="${lp ? lp[0](m) : "https://jup.ag/tokens/" + m}" target="_blank" rel="noopener" title="Open ${esc(f.symbol || "this token")} on ${lp ? lp[1] : "Jupiter"}">${padIcon(f.dex)}<span>${pad(f.dex)}</span></a>`; };
 const odds = (p, typical) => `<div class="odds"><div class="track" role="img" aria-label="chance ${pct(p)}, typical ${pct(typical)}" title="our forecast ${pct(p)}; typical for this launchpad ${pct(typical)}"><div class="fill" style="width:${w(p || 0)}%"></div>${typical != null ? `<div class="tick" style="left:calc(${w(typical)}% - 1px)"></div>` : ""}</div><strong${typical && p / typical >= 3 ? ' class="hi"' : ""}>${pct(p)}</strong></div>`;
 const mult = (p, b) => { if (!b || p == null) return `<span class="mult">–</span>`; const m = p / b; return `<span class="mult${m >= 3 ? " hi" : ""}" title="our forecast divided by the launchpad's typical rate">${m >= 10 ? Math.round(m) : m.toFixed(1)}×</span>`; };
 // Live net volume (buy $ minus sell $, last hour) from GeckoTerminal's free trade feed, filled in by liveNet().
