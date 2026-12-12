@@ -52,12 +52,16 @@ def test_handoff_finds_a_split_oldest_first_and_reports_too_busy():
     assert launchers.handoff("W", "M", T0, get=busy)[0] == "too_busy"
 
 
-def test_factories_page_is_anonymous_and_uses_aged_launches():
+def test_factories_page_lists_wallet_and_coins_and_uses_aged_launches():
     now = T0 + 10 * 24 * H
     cs = [c(i, "SECRETWALLET", T0 + i * H) for i in range(6)] + [c(10 + i, f"X{i}", T0) for i in range(20)]
     grad = {f"m{i}": T0 + i * H + 60 for i in range(6)}
-    doc = launchers.factories(cs, grad, {}, {}, 1000.0, now, lambda k, n: None)
-    assert len(doc["factories"]) == 1 and doc["factories"][0]["graduated"]["k"] == 6
+    nm = {"m5": ("Five", "FIVE", "pump-fun")}
+    doc = launchers.factories(cs, grad, {}, {}, 1000.0, now, lambda k, n: None, nm)
+    f = doc["factories"][0]
+    assert len(doc["factories"]) == 1 and f["graduated"]["k"] == 6 and f["wallet"] == "SECRETWALLET"
+    assert [c["mint"] for c in f["coins"]][:2] == ["m5", "m4"] and f["coins"][0]["name"] == "Five" and f["coins"][0]["graduated"]
     assert doc["totals"]["share_of_graduates_from_factories"] == 1.0
-    s = json.dumps(doc)
-    assert "SECRETWALLET" not in s and "m0" not in s and str(T0) not in s
+    cs2 = cs + [c(6, "SECRETWALLET", now - 3600)]                                         # a new launch joins its factory
+    f2 = launchers.factories(cs2, grad, {}, {}, 1000.0, now, lambda k, n: None, nm)["factories"][0]
+    assert f2["launches"] == 7 and f2["coins"][0]["mint"] == "m6" and f2["graduated"]["n"] == 6

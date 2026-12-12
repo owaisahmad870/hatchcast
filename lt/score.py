@@ -183,7 +183,7 @@ def run(data, now):
     fl = latest(data)
     try:                                           # launch-wallet history (lt/launchers.py, prereg/launch_history_v1.md): display only
         from .launchers import latest as lh_latest
-        LH = ("h_prior", "h_grad", "h_r_n", "h_fell90", "h_y5_n", "h_y5", "f6_factory", "unbought_share", "f7_sold_unbought",
+        LH = ("wallet", "h_prior", "h_grad", "h_r_n", "h_fell90", "h_y5_n", "h_y5", "f6_factory", "unbought_share", "f7_sold_unbought",
               "handoff_status", "f8_handoff", "handoff_n", "handoff_sold")
         lh = {m: {k: r.get(k) for k in LH} for m, r in lh_latest(data).items()}
     except Exception as e:

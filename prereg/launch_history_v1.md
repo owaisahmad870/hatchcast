@@ -40,9 +40,10 @@ person's intent.
 ## Factories page
 - A factory on the page is a launch wallet with at least 5 sampled launches that are at least 24 hours old, at least
   half of which had graduated when the page was built. Only those launches count in its graduated share.
-- Shown per factory, anonymous and numbered by first sampled launch: sampled launches, graduated (k of n), fell 90%+
-  (k of n), still trading at 2 h (k of n), days with a launch, and whether it launched in the last 24 hours. No coin
-  names, mints, launch times or wallet addresses per factory; no hash or short form of an address.
+- Shown per factory, numbered by first sampled launch: its launch wallet address, sampled launches, graduated (k of n),
+  fell 90%+ (k of n), still trading at 2 h (k of n), days with a launch, whether it launched in the last 24 hours, and
+  every sampled coin it launched (name, mint, launch time, graduated, fell 90%+, active at 2 h). New launches join their
+  factory as they are sampled; the page is rebuilt every pipeline run.
 - Shown overall: the sample's graduation rate, the factories' rate, and the share of all sample graduates that came
   from factory wallets.
 
@@ -51,8 +52,11 @@ Among LIVE@T sample tokens with a Y5 label: share still trading at 2 hours with 
 k of n with a 95% Wilson interval; shown when n with the flag is at least 30. Graded only on tokens with t0 after this
 file's memo time. Earlier tokens are shown separately, labelled "seen while designing".
 
-## What is never published
-No wallet address, and no hash or short form of one, for launch wallets, sellers, receivers or funders.
+## Addresses
+Owner's decision, 12 Dec 2026, before this file was memo'd: the launch wallet address is published, on the factories
+page and on each token page (`data/launch_history`, `data/factories.json`). This departs from `creator_flags_v1.md`,
+which said no wallet address would be published; F1-F5 themselves are unchanged. Sellers, receivers and funders stay
+private, as does any wallet the launch wallet sent supply to.
 
 ## What had been seen before this was frozen (12 Dec 2026)
 - A public X thread (11 Dec) describing 5 pump.fun dev accounts whose coins graduated 71% of the time and then fell

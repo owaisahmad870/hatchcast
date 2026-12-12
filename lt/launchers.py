@@ -2,10 +2,10 @@
 never a model input.
 
 Private: private/handoff : launch wallets' supply splits found by RPC (receiving wallets)
-Public (no address, no hash of one):
-  data/launch_history : one row per sample token: history line as of T, F6 factory, F7 sold_unbought, F8 handoff;
-                        a later row for the same mint supersedes an earlier one (only F8 changes)
-  data/factories.json : anonymous factory table, totals and track record
+Public (owner's decision, 12 Dec 2026: launch wallets are shown; sellers, receivers and funders never are):
+  data/launch_history : one row per sample token: launch wallet, history line as of T, F6 factory, F7 sold_unbought,
+                        F8 handoff; a later row for the same mint supersedes an earlier one
+  data/factories.json : factory table with each launch wallet and its sampled coins, totals and track record
 """
 import bisect, collections, json, pathlib, time
 from .capture import LAUNCHPADS, T_SEC, read_all, ts, write_rows
@@ -126,8 +126,19 @@ def memo_time(root):
     return None
 
 
-def factories(creators, grad, rl, y5, usd, now_s, wilson):
-    """Anonymous factory table and totals (prereg: launches at least 24 h old)."""
+def names(launches):
+    """{token: (name, symbol, launchpad)} from its first launchpad pool."""
+    out, first = {}, {}
+    for r in launches:
+        if r["dex"] in LAUNCHPADS:
+            t = ts(r["pool_created_at"]) if r.get("pool_created_at") else INF
+            if t < first.get(r["token"], INF) or r["token"] not in out:
+                first[r["token"]], out[r["token"]] = t, (r.get("token_name"), r.get("token_symbol"), r["dex"])
+    return out
+
+
+def factories(creators, grad, rl, y5, usd, now_s, wilson, nm=None):
+    """Factory table (launch wallets with 5+ launches at least 24 h old, half or more graduated), each with its coins."""
     aged = [c for c in creators if c["t0"] <= now_s - DAY]
     byw = collections.defaultdict(list)
     for c in creators:
@@ -143,14 +154,22 @@ def factories(creators, grad, rl, y5, usd, now_s, wilson):
         fac_grads += g
         r = [rl[c["mint"]] for c in cs if c["mint"] in rl and rl[c["mint"]]["max_6h"] and rl[c["mint"]]["close_6h"] is not None]
         y = [y5[c["mint"]] for c in cs if c["mint"] in y5]
-        rows.append({"first": min(c["t0"] for c in cs), "launches": len(cs), "graduated": rate(g, len(old)),
+        nm = nm or {}
+        coins = []
+        for c in sorted(cs, key=lambda c: -c["t0"]):
+            x, yy, n = rl.get(c["mint"]), y5.get(c["mint"]), nm.get(c["mint"], (None, None, None))
+            coins.append({"mint": c["mint"], "t0": c["t0"], "name": n[0], "symbol": n[1], "dex": n[2],
+                          "graduated": grad.get(c["mint"], INF) <= now_s,
+                          "fell90": (x["close_6h"] <= 0.1 * x["max_6h"]) if x and x["max_6h"] and x["close_6h"] is not None else None,
+                          "alive_2h": bool(derive_alive(yy, usd=usd)) if yy else None})
+        rows.append({"wallet": cs[0]["wallet"], "first": min(c["t0"] for c in cs), "last": max(c["t0"] for c in cs), "coins": coins,
+                     "launches": len(cs), "graduated": rate(g, len(old)),
                      "fell90": rate(sum(x["close_6h"] <= 0.1 * x["max_6h"] for x in r), len(r)),
                      "alive_2h": rate(sum(bool(derive_alive(x, usd=usd)) for x in y), len(y)),
                      "days": len({c["t0"] // DAY for c in cs}), "last_24h": any(c["t0"] > now_s - DAY for c in cs)})
     rows.sort(key=lambda r: r["first"])
     for i, r in enumerate(rows, 1):
-        r["name"] = f"Factory {i}"
-        del r["first"]                                   # no launch times per factory
+        r["name"] = f"Factory {i}"                       # numbered by first sampled launch
     all_g = sum(c["mint"] in grad and grad[c["mint"]] <= now_s for c in aged)
     fac_n = sum(r["graduated"]["n"] for r in rows)
     allr = [x for x in rl.values() if x["max_6h"] and x["close_6h"] is not None]
@@ -188,7 +207,9 @@ def run(data, priv, now, live_first=(), root=None):
     root = pathlib.Path(root or pathlib.Path(__file__).resolve().parent.parent)
     now_s, usd = int(now.timestamp()), live_usd(root)
     creators = read_all(priv / "creators")
-    grad = graduations(read_all(data / "launches", ["token", "dex", "first_seen_utc"]))
+    launches = read_all(data / "launches", ["token", "dex", "first_seen_utc", "pool_created_at", "token_name", "token_symbol"])
+    grad, nm = graduations(launches), names(launches)
+    del launches
     rl = {r["mint"]: r for r in read_all(data / "labels_r", ["mint", "t0", "max_6h", "close_6h", "fetched_utc"])}
     y5 = {r["mint"]: r for r in read_all(data / "labels_y5")}
     have = latest(data)
@@ -201,14 +222,17 @@ def run(data, priv, now, live_first=(), root=None):
         for c in todo:
             u = unbought(tr[c["mint"]], c["t0"]) if c["mint"] in tr else None
             look = c["mint"] in live and c["wallet"] and now_s < c["t0"] + 2 * H
-            out[c["mint"]] = {"mint": c["mint"], "t0": c["t0"], **hist[c["mint"]], "label_usd": usd,
+            out[c["mint"]] = {"mint": c["mint"], "t0": c["t0"], "wallet": c["wallet"], **hist[c["mint"]], "label_usd": usd,
                               "unbought_share": u, "f7_sold_unbought": bool(u is not None and u >= 0.30),
                               "handoff_status": "pending" if look else "not_looked",
                               "f8_handoff": False, "handoff_n": 0, "handoff_sold": False, "at": now_s}
         have.update(out)
     n_new = len(out)
-    # F8: forward only, live forecasts first, while the public RPC still holds their first 15 minutes
     wallet = {c["mint"]: c["wallet"] for c in creators}
+    for m, r in list(have.items()):                      # rows written before launch wallets were published
+        if "wallet" not in r or (r.get("wallet") is None and wallet.get(m)):
+            out[m] = have[m] = {**r, "wallet": wallet.get(m), "at": now_s}
+    # F8: forward only, live forecasts first, while the public RPC still holds their first 15 minutes
     pend = [m for m in dict.fromkeys(list(live_first) + sorted(have, key=lambda m: -have[m]["t0"]))
             if m in have and have[m]["handoff_status"] == "pending" and wallet.get(m) and now_s < have[m]["t0"] + 2 * H]
     start, n_look, hand, sells = time.monotonic(), 0, [], None
@@ -235,7 +259,7 @@ def run(data, priv, now, live_first=(), root=None):
     write_rows(list(out.values()), data / "launch_history", now)
     write_rows(hand, priv / "handoff", now)
     feats = read_all(data / "features_T", ["mint", "secs_since_last_trade"])
-    doc = factories(creators, grad, rl, y5, usd, now_s, wilson)
+    doc = factories(creators, grad, rl, y5, usd, now_s, wilson, nm)
     looked = [r for r in have.values() if r["handoff_status"] in ("found", "none", "too_busy", "unavailable")]
     doc.update({"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "label_usd": usd, "memo_utc": memo_time(root),
                 "track": track(have, feats, y5, usd, memo_time(root), wilson),

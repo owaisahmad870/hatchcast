@@ -636,3 +636,25 @@ th.t15::before, .t15-key::before { content: ""; display: inline-block; width: 6p
 .fac-note { margin: 14px 2px 0; }
 a.tag.fac { text-decoration: none; }
 a.tag.fac:hover { filter: brightness(1.15); }
+
+.addr { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.addr .mono { font-family: "Geist Mono", monospace; font-size: var(--t-xs); color: var(--ink-2); }
+.addr a { font-size: var(--t-xs); color: var(--muted); }
+.addr a:hover { color: var(--yolk); }
+.copy { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid var(--line-2); border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer; }
+.copy:hover { color: var(--yolk); border-color: var(--yolk); }
+.copy svg, .fac-x .chev svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.copy.done { color: var(--up); border-color: var(--up); }
+.lw-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 16px; border-top: 1px solid var(--line); }
+.lw-line .btn { margin-left: auto; }
+.fac-x { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 500; cursor: pointer; }
+.fac-x:hover { color: var(--yolk); }
+.fac-x .chev { display: inline-grid; transition: transform .15s ease; color: var(--muted); }
+.fac-row.open .chev { transform: rotate(90deg); color: var(--yolk); }
+.fac-row.open td { background: var(--yolk-soft); }
+.fac-row { scroll-margin-top: 70px; }
+.fac-coins > td { padding: 0 !important; white-space: normal !important; }
+.fac-in { position: sticky; left: 0; box-sizing: border-box; max-width: 100%; padding: 8px 14px 14px; border-left: 2px solid var(--yolk); }
+.fac-in > p { margin: 4px 0 8px; }
+.fac-in .scroll.tall { max-height: 420px; overflow: auto; }
+@media (prefers-reduced-motion: reduce) { .fac-x .chev { transition: none; } }
