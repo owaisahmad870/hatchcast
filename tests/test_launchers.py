@@ -62,6 +62,8 @@ def test_factories_page_lists_wallet_and_coins_and_uses_aged_launches():
     assert len(doc["factories"]) == 1 and f["graduated"]["k"] == 6 and f["wallet"] == "SECRETWALLET"
     assert [c["mint"] for c in f["coins"]][:2] == ["m5", "m4"] and f["coins"][0]["name"] == "Five" and f["coins"][0]["graduated"]
     assert doc["totals"]["share_of_graduates_from_factories"] == 1.0
+    named = launchers.factories(cs, grad, {}, {}, 1000.0, now, lambda k, n: None, nm, {"SECRETWALLET": "LuckSeriousFrog"})["factories"][0]
+    assert named["pump_name"] == "LuckSeriousFrog" and named["launchpad"] == "pump-fun"
     cs2 = cs + [c(6, "SECRETWALLET", now - 3600)]                                         # a new launch joins its factory
     f2 = launchers.factories(cs2, grad, {}, {}, 1000.0, now, lambda k, n: None, nm)["factories"][0]
     assert f2["launches"] == 7 and f2["coins"][0]["mint"] == "m6" and f2["graduated"]["n"] == 6

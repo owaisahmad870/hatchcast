@@ -344,7 +344,7 @@ const histLine = (g) => !g || g.h_prior == null ? "" : !g.h_prior ? "First launc
 const facHref = (w) => w ? `factories.html#w-${encodeURIComponent(w)}` : "factories.html";
 const facTag = (f) => f.flags && f.flags.f6_factory ? `<a class="tag warn fac" href="${facHref(f.flags.wallet)}" title="${esc(histLine(f.flags))}. Factory pattern: 5+ earlier launches, half or more graduated. Open its factory.">Factory</a>` : "";
 // A wallet address: short form, full on hover, a copy button and a Solscan link.
-const addr = (a, label) => a ? `<span class="addr"><span class="mono" title="${esc(a)}">${esc(short(a))}</span><button type="button" class="copy" data-copy="${esc(a)}" aria-label="Copy ${esc(label || "address")}" title="Copy full address">${ICON.copy}</button><a href="https://solscan.io/account/${encodeURIComponent(a)}" target="_blank" rel="noopener" title="Open on Solscan">Solscan</a></span>` : "";
+const addr = (a, label) => a ? `<span class="addr"><span class="mono" title="${esc(a)}">${esc(short(a))}</span><button type="button" class="copy" data-copy="${esc(a)}" aria-label="Copy ${esc(label || "address")}" title="Copy full address">${ICON.copy}</button><a href="https://solscan.io/account/${encodeURIComponent(a)}" target="_blank" rel="noopener" title="Open on Solscan">Solscan</a><a href="https://pump.fun/profile/${encodeURIComponent(a)}" target="_blank" rel="noopener" title="Open its pump.fun profile">pump.fun</a></span>` : "";
 document.addEventListener("click", async (e) => { const b = e.target.closest("[data-copy]"); if (!b) return;
   e.preventDefault(); e.stopPropagation();
   try { await navigator.clipboard.writeText(b.dataset.copy); b.classList.add("done"); b.title = "Copied"; setTimeout(() => { b.classList.remove("done"); b.title = "Copy full address"; }, 1400); }
@@ -984,6 +984,8 @@ const pages = {
     const T = F.totals, fac = F.factories, kn = (r) => r && r.n ? `${int(r.k)} of ${int(r.n)}` : "–";
     const want = decodeURIComponent((location.hash.match(/^#w-(.+)$/) || [])[1] || "");
     if (want && fac.findIndex((x) => x.wallet === want) >= 12) FAC_ALL = true;
+    const GBL = T.graduated_by_launchpad || {}, padRate = (d) => GBL[d] && GBL[d].n ? pct(GBL[d].rate, 0) : "";
+    const dbc = GBL["meteora-dbc"], pf = GBL["pump-fun"], nDbc = fac.filter((x) => x.launchpad === "meteora-dbc").length;
     const yn = (v, yes, no) => v == null ? `<span class="muted">–</span>` : v ? yes : no;
     const coinRows = (x) => (x.coins || []).map((c) => `<tr><td><div class="tok">${avatar({ mint: c.mint, name: c.name, symbol: c.symbol })}<div class="nm"><div><a href="https://www.geckoterminal.com/solana/tokens/${encodeURIComponent(c.mint)}" target="_blank" rel="noopener" title="Chart on GeckoTerminal">${esc(c.name || short(c.mint))}</a>${c.symbol ? `<span class="sym">${esc(c.symbol)}</span>` : ""}</div>
         <div class="sub">${c.dex ? pad(c.dex) + " · " : ""}<span title="${esc(utc(c.t0))}">${ago(c.t0)}</span></div></div></div></td>
@@ -1027,14 +1029,16 @@ const pages = {
           <h3 class="sub-h">Still active at 2 hours</h3>${cmp("Active at 2 h", T.alive_2h_all, fa, niceMax(Math.max(T.alive_2h_all.rate || 0, fa.rate || 0) * 1.2))}</div>`, "",
           `<span>Active = 5+ wallets and $${int(F.label_usd)} volume in the hour before the 2-hour mark.</span>`)}
       </div>
-      ${panel("Factories", `${fac.length} launch wallets · tap one for its coins`, `<div class="scroll"><table class="tt fac-t"><thead><tr><th>Factory</th><th>Launch wallet</th><th class="r">Sampled launches</th><th class="r">Graduated</th><th class="r">Fell 90%+ in 6 h</th><th class="r">Active at 2 h</th><th class="r">Days active</th><th>Last 24 h</th></tr></thead><tbody>${fac.slice(0, FAC_ALL ? fac.length : 12).map((x) => `<tr class="fac-row${x.wallet === want ? " open" : ""}" id="w-${esc(x.wallet)}" data-w="${esc(x.wallet)}">
-        <td><button type="button" class="fac-x" aria-expanded="${x.wallet === want}" aria-controls="c-${esc(x.wallet)}" title="Show its ${(x.coins || []).length} coins"><span class="chev" aria-hidden="true">${ICON.next}</span>${esc(x.name)}</button></td>
-        <td>${addr(x.wallet, x.name + " launch wallet")}</td><td class="r">${int(x.launches)}</td>
+      ${dbc && pf && nDbc ? `<p class="notice fac-why" role="note"><strong>Read by launchpad.</strong> ${int(nDbc)} of ${int(fac.length)} factories launch on Meteora DBC, where ${pct(dbc.rate, 0)} of all launches get a second pool within a day, against ${pct(pf.rate, 1)} on pump.fun. So a DBC factory graduating almost every coin is close to normal for DBC; the same rate on pump.fun is rare. Compare each factory with its launchpad's rate.</p>` : ""}
+      ${panel("Factories", `${fac.length} launch wallets · tap one for its coins`, `<div class="scroll"><table class="tt fac-t"><thead><tr><th>Factory</th><th>Launch wallet</th><th>Launchpad</th><th class="r">Sampled launches</th><th class="r">Graduated</th><th class="r">Fell 90%+ in 6 h</th><th class="r">Active at 2 h</th><th class="r">Days active</th><th>Last 24 h</th></tr></thead><tbody>${fac.slice(0, FAC_ALL ? fac.length : 12).map((x) => `<tr class="fac-row${x.wallet === want ? " open" : ""}" id="w-${esc(x.wallet)}" data-w="${esc(x.wallet)}">
+        <td><button type="button" class="fac-x" aria-expanded="${x.wallet === want}" aria-controls="c-${esc(x.wallet)}" title="Show its ${(x.coins || []).length} coins"><span class="chev" aria-hidden="true">${ICON.next}</span><span class="fac-nm">${esc(x.name)}${x.pump_name ? `<small title="Its pump.fun profile name, checked ${esc((F.pump_names_checked_utc || "").slice(0, 10))}">${esc(x.pump_name)}</small>` : ""}</span></button></td>
+        <td>${addr(x.wallet, x.name + " launch wallet")}</td>
+        <td>${x.launchpad ? `<span class="tok">${padIcon(x.launchpad)}${pad(x.launchpad)}</span>${padRate(x.launchpad) ? `<small class="muted pad-r">${padRate(x.launchpad)} of all its launches graduate</small>` : ""}` : "–"}</td><td class="r">${int(x.launches)}</td>
         <td class="r"><span class="gcell"><span class="gbar" style="--v:${w(x.graduated.rate || 0)}%" aria-hidden="true"></span><span>${pct(x.graduated.rate, 0)} <small class="muted">${kn(x.graduated)}</small></span></span></td>
         <td class="r">${x.fell90.n ? pct(x.fell90.rate, 0) : "–"} <small class="muted">${kn(x.fell90)}</small></td>
         <td class="r">${x.alive_2h.n ? pct(x.alive_2h.rate, 0) : "–"} <small class="muted">${kn(x.alive_2h)}</small></td>
         <td class="r">${int(x.days)}</td><td>${x.last_24h ? `<span class="tag warn" title="Last sampled launch ${esc(utc(x.last))}">Launching</span>` : `<span class="muted" title="Last sampled launch ${esc(utc(x.last))}">Quiet</span>`}</td></tr>
-        <tr class="fac-coins" id="c-${esc(x.wallet)}"${x.wallet === want ? "" : " hidden"}><td colspan="8"><div class="fac-in">
+        <tr class="fac-coins" id="c-${esc(x.wallet)}"${x.wallet === want ? "" : " hidden"}><td colspan="9"><div class="fac-in">
           <p class="small muted">${esc(x.name)}: ${int((x.coins || []).length)} sampled coins, ${esc(utc(x.first))} to ${esc(utc(x.last))}. Newest first. Gone = under 5 wallets or $${int(F.label_usd)} in the hour before 2 h.</p>
           <div class="scroll tall"><table class="tt"><thead><tr><th>Coin</th><th>Graduated</th><th>Fell 90%+ in 6 h</th><th>At 2 h</th><th class="r"><span class="vh">Links</span></th></tr></thead><tbody>${coinRows(x)}</tbody></table></div></div></td></tr>`).join("")}</tbody></table></div>${!FAC_ALL && fac.length > 12 ? `<button class="more btn-more" type="button" id="fac-all">Show all ${fac.length}${ICON.next}</button>` : ""}`, "",
         `<span>A factory: 5+ sampled launches at least a day old, half or more graduated; numbered by first launch. Updated every few minutes: new launches join their factory as they are sampled. Tap a factory for its coins.</span>`)}
@@ -1247,11 +1251,14 @@ const pages = {
           <div><span>Graduated</span><strong>${fr(g.h_grad, g.h_prior)}</strong><small>sample average about 4%</small></div>
           <div><span>Fell 90%+ in 6 h</span><strong>${fr(g.h_fell90, g.h_r_n)}</strong><small>of those with a price result</small></div>
           <div><span>Active at 2 h</span><strong>${fr(g.h_y5, g.h_y5_n)}</strong><small>of those already graded</small></div></div>
-          <div class="lw-line"><span class="muted">Launch wallet</span>${addr(g.wallet, "launch wallet address")}${g.wallet ? `<a class="btn small" href="${facHref(g.f6_factory ? g.wallet : "")}">${g.f6_factory ? "All coins from this factory" : "Launch factories"}${ICON.next}</a>` : ""}</div>
+          <div class="lw-line"><span class="muted">Launch wallet</span><span id="lw-name"></span>${addr(g.wallet, "launch wallet address")}${g.wallet ? `<a class="btn small" href="${facHref(g.f6_factory ? g.wallet : "")}">${g.f6_factory ? "All coins from this factory" : "Launch factories"}${ICON.next}</a>` : ""}</div>
           <div class="scroll"><table class="tt"><tbody>${rows}</tbody></table></div>`, "",
           `<span>Only results measured before this launch's minute 15 count. Rules frozen on Solana 12 Dec 2026, 10:16 UTC. Facts about trading, not about any person.</span><a href="factories.html">Launch factories${ICON.next}</a>`)}</div>`; })()}
       ${f.p_r2 != null ? `<div class="section">${panel("Price odds", "our chance at minute 15", `<div class="panel-b">${barlist([row("Doubles within 2 h", f.p_r2, f.b0_r2), row("Halves within 2 h", f.p_r1, f.b0_r1)], 1)}</div>`)}</div>` : ""}
       <div class="section">${panel("Proof", `batch ${esc(f.batch_id)}`, `<div class="panel-b"><p class="small">Hash <span class="mono">${esc(f.batch_sha256 || "")}</span><br>${f.block_time ? "Memo landed " + utc(f.block_time) + ", " : ""}${tx(f.memo_sig)}</p>${verifyBtn(f)}</div>`)}</div>`;
+    // the launch wallet's pump.fun name, when it is a listed factory (names are checked by hand, see factories.json)
+    if (f.flags && f.flags.wallet && $("#lw-name")) get("factories.json").then((F) => { const x = (F.factories || []).find((y) => y.wallet === f.flags.wallet);
+      if (x && x.pump_name) $("#lw-name").textContent = x.pump_name; }).catch(() => {});
   },
   // Track record now lives on the Proof page: called with the data it returns its two parts; opened directly it redirects.
   async track(card, T) {

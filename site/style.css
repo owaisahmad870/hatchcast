@@ -658,3 +658,9 @@ a.tag.fac:hover { filter: brightness(1.15); }
 .fac-in > p { margin: 4px 0 8px; }
 .fac-in .scroll.tall { max-height: 420px; overflow: auto; }
 @media (prefers-reduced-motion: reduce) { .fac-x .chev { transition: none; } }
+
+.fac-nm { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.25; }
+.fac-nm small { font-size: var(--t-2xs); font-weight: 400; color: var(--muted); }
+.pad-r { display: block; font-size: var(--t-2xs); }
+.fac-why { margin: 0; }
+#lw-name:not(:empty) { font-weight: 500; }

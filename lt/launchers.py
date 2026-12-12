@@ -137,7 +137,14 @@ def names(launches):
     return out
 
 
-def factories(creators, grad, rl, y5, usd, now_s, wilson, nm=None):
+def pump_names(root):
+    """{wallet: pump.fun profile name} checked by hand (lt/pump_names.json), and when it was checked."""
+    p = pathlib.Path(root) / "lt" / "pump_names.json"
+    d = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    return d.get("names", {}), d.get("checked_utc")
+
+
+def factories(creators, grad, rl, y5, usd, now_s, wilson, nm=None, names_=None):
     """Factory table (launch wallets with 5+ launches at least 24 h old, half or more graduated), each with its coins."""
     aged = [c for c in creators if c["t0"] <= now_s - DAY]
     byw = collections.defaultdict(list)
@@ -162,7 +169,9 @@ def factories(creators, grad, rl, y5, usd, now_s, wilson, nm=None):
                           "graduated": grad.get(c["mint"], INF) <= now_s,
                           "fell90": (x["close_6h"] <= 0.1 * x["max_6h"]) if x and x["max_6h"] and x["close_6h"] is not None else None,
                           "alive_2h": bool(derive_alive(yy, usd=usd)) if yy else None})
-        rows.append({"wallet": cs[0]["wallet"], "first": min(c["t0"] for c in cs), "last": max(c["t0"] for c in cs), "coins": coins,
+        pads = collections.Counter(x["dex"] for x in coins if x["dex"])
+        rows.append({"pump_name": (names_ or {}).get(cs[0]["wallet"]), "launchpad": pads.most_common(1)[0][0] if pads else None,
+                     "wallet": cs[0]["wallet"], "first": min(c["t0"] for c in cs), "last": max(c["t0"] for c in cs), "coins": coins,
                      "launches": len(cs), "graduated": rate(g, len(old)),
                      "fell90": rate(sum(x["close_6h"] <= 0.1 * x["max_6h"] for x in r), len(r)),
                      "alive_2h": rate(sum(bool(derive_alive(x, usd=usd)) for x in y), len(y)),
@@ -171,12 +180,18 @@ def factories(creators, grad, rl, y5, usd, now_s, wilson, nm=None):
     for i, r in enumerate(rows, 1):
         r["name"] = f"Factory {i}"                       # numbered by first sampled launch
     all_g = sum(c["mint"] in grad and grad[c["mint"]] <= now_s for c in aged)
+    pad_n, pad_g = collections.Counter(), collections.Counter()      # each launchpad's own graduation rate, same sample
+    for c in aged:
+        d = (nm or {}).get(c["mint"], (None, None, None))[2]
+        pad_n[d] += 1
+        pad_g[d] += c["mint"] in grad and grad[c["mint"]] <= now_s
     fac_n = sum(r["graduated"]["n"] for r in rows)
     allr = [x for x in rl.values() if x["max_6h"] and x["close_6h"] is not None]
     ally = list(y5.values())
     return {"factories": sorted(rows, key=lambda r: -r["launches"]),
             "totals": {"sample_launches_24h_old": len(aged), "graduated": rate(all_g, len(aged)),
                        "factory_launches": fac_n, "factory_graduated": rate(fac_grads, fac_n),
+                       "graduated_by_launchpad": {d: rate(pad_g[d], n) for d, n in pad_n.items() if d and n >= 30},
                        "share_of_graduates_from_factories": round(fac_grads / all_g, 4) if all_g else None,
                        "launch_wallets_5plus": sum(1 for cs in byw.values() if sum(c["t0"] <= now_s - DAY for c in cs) >= 5),
                        "fell90_all": rate(sum(x["close_6h"] <= 0.1 * x["max_6h"] for x in allr), len(allr)),
@@ -259,7 +274,9 @@ def run(data, priv, now, live_first=(), root=None):
     write_rows(list(out.values()), data / "launch_history", now)
     write_rows(hand, priv / "handoff", now)
     feats = read_all(data / "features_T", ["mint", "secs_since_last_trade"])
-    doc = factories(creators, grad, rl, y5, usd, now_s, wilson, nm)
+    pn, pn_at = pump_names(root)
+    doc = factories(creators, grad, rl, y5, usd, now_s, wilson, nm, pn)
+    doc["pump_names_checked_utc"] = pn_at
     looked = [r for r in have.values() if r["handoff_status"] in ("found", "none", "too_busy", "unavailable")]
     doc.update({"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "label_usd": usd, "memo_utc": memo_time(root),
                 "track": track(have, feats, y5, usd, memo_time(root), wilson),
