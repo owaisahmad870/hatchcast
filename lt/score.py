@@ -181,6 +181,14 @@ def run(data, now):
     # launch-wallet warnings (prereg/creator_flags_v1.md): how often live launches with each flag were still trading at 2 h
     from .creators import latest
     fl = latest(data)
+    try:                                           # launch-wallet history (lt/launchers.py, prereg/launch_history_v1.md): display only
+        from .launchers import latest as lh_latest
+        LH = ("h_prior", "h_grad", "h_r_n", "h_fell90", "h_y5_n", "h_y5", "f6_factory", "unbought_share", "f7_sold_unbought",
+              "handoff_status", "f8_handoff", "handoff_n", "handoff_sold")
+        lh = {m: {k: r.get(k) for k in LH} for m, r in lh_latest(data).items()}
+    except Exception as e:
+        print("launch history read failed:", repr(e)[:200])
+        lh = {}
     lab5 = {m: y for m, y in labels["y5"].items() if m in livem and y is not None and m in fl}
     track = {}
     for k in FLAGS:
@@ -243,7 +251,7 @@ def run(data, now):
     try:                                           # 24 h search index for the site (lt/search.py); display only
         from . import search
         rows_s = search.build(feats, firstp, {r["mint"]: round(r["p_y5"], 4) for r in rows if r.get("p_y5") is not None},
-                              labels["y5"], fl, now_s)
+                              labels["y5"], {m: {**fl.get(m, {}), **lh.get(m, {})} for m in set(fl) | set(lh)}, now_s)
         search.write(data, rows_s, card["updated"])
     except Exception as e:
         print("search index failed:", repr(e)[:200])
@@ -272,7 +280,7 @@ def run(data, now):
         return {**{k: r.get(k) for k in ("mint", "t0", "dex", "p_y5", "p_y6", "b0_y5", "b0_y6", "sample", "model_sha", "batch_id",
                                          "batch_file", "batch_sha256", "memo_sig", "block_time", "label_usd")},
                 **{k: r.get(k) for t in RT for k in (f"p_{t}", f"b0_{t}") if r.get(k) is not None},
-                "flags": {k: v for k, v in (fl.get(r["mint"]) or {}).items() if k not in ("mint", "t0", "at")} or None,
+                "flags": {**{k: v for k, v in (fl.get(r["mint"]) or {}).items() if k not in ("mint", "t0", "at")}, **lh.get(r["mint"], {})} or None,
                 "name": nm[2], "symbol": nm[3], "life": life(r["mint"]),
                 "counted": bool(r.get("block_time") and r["block_time"] <= r["t0"] + D_SEC),
                 "outcome": {"y5": labels["y5"].get(r["mint"]), "y6": labels["y6"].get(r["mint"]), "y3": y3.get(r["mint"]),

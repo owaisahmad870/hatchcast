@@ -6,7 +6,8 @@ warnings is a bit field over FLAGS (bit 0 = f1_launch_heavy ...). No wallet appe
 import json, pathlib
 from .labels import is_live
 
-FLAGS = ("f1_launch_heavy", "f2_launch_sold_out", "f3_concentrated", "f4_repeat_launcher", "f5_shared_funder")
+FLAGS = ("f1_launch_heavy", "f2_launch_sold_out", "f3_concentrated", "f4_repeat_launcher", "f5_shared_funder",
+         "f6_factory", "f7_sold_unbought")   # f6/f7: prereg/launch_history_v1.md
 H = 3600
 
 

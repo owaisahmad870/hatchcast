@@ -337,8 +337,12 @@ const themeWarnLine = (x) => { const w = x && x.warnings; if (!w || !w.n || !WAR
   return `<span title="${esc(tip)}">Warnings: ${ks.map((k) => `<span class="${hot.includes(k) ? "down" : ""}">${TINY[k]} ${pct(w[k].rate, 0)}</span> (avg ${pct(WARN_BASE[k].rate, 0)})`).join(" · ")}${w.n < 30 ? ` · ${w.n} launches, small sample` : ""}</span>`; };
 const themeTagsWarn = (x) => themeWarn(x).map((k) => `<span class="tag warn" title="All launches: ${pct(WARN_BASE[k].rate, 0)}. Based on ${x.warnings.n} sampled launches in 24 h.">${pct(x.warnings[k].rate, 0)} of launches: ${SHORT[k]}</span>`).join(" ");
 const warnTag = (f) => { const r = raised(f.flags).filter(telling); return r.length ? `<span class="tag warn" title="${esc(r.map((k) => FLAG[k](f.flags)).join("; "))}">${r.length} warning${r.length > 1 ? "s" : ""}</span>` : ""; };
+// Launch-wallet history (prereg/launch_history_v1.md): what the launch wallet's earlier sampled launches did, as known at minute 15.
+const histLine = (g) => !g || g.h_prior == null ? "" : !g.h_prior ? "First launch from this launch wallet in our sample"
+  : `Launch wallet's ${int(g.h_prior)} earlier launch${g.h_prior > 1 ? "es" : ""}: ${int(g.h_grad)} graduated${g.h_r_n ? `, ${int(g.h_fell90)} of ${int(g.h_r_n)} fell 90%+ in 6 h` : ""}${g.h_y5_n ? `, ${int(g.h_y5)} of ${int(g.h_y5_n)} active at 2 h` : ""}`;
+const facTag = (f) => f.flags && f.flags.f6_factory ? `<a class="tag warn fac" href="factories.html" title="${esc(histLine(f.flags))}. Factory pattern: 5+ earlier launches, half or more graduated.">Factory</a>` : "";
 const tokCell = (f, extra = "") => `<div class="tok">${avatar(f)}<div class="nm"><div><a href="t.html?mint=${encodeURIComponent(f.mint)}">${esc(f.name || short(f.mint))}</a>${f.symbol ? `<span class="sym">${esc(f.symbol)}</span>` : ""}</div>
-  <div class="sub">${lpLink(f)}<span class="hide-s">·</span> ${ago(f.t0)}${extra} ${warnTag(f)}</div></div></div>`;
+  <div class="sub">${lpLink(f)}<span class="hide-s">·</span> ${ago(f.t0)}${extra} ${facTag(f)}${warnTag(f)}</div></div></div>`;
 // the launchpad mark and name open the token on its launchpad (Jupiter where we have no launchpad link)
 const lpLink = (f) => { const m = encodeURIComponent(f.mint), lp = LP_LINK[f.dex];
   return `<a class="padlink" href="${lp ? lp[0](m) : "https://jup.ag/tokens/" + m}" target="_blank" rel="noopener" title="Open ${esc(f.symbol || "this token")} on ${lp ? lp[1] : "Jupiter"}">${padIcon(f.dex)}<span>${pad(f.dex)}</span></a>`; };
@@ -883,6 +887,7 @@ document.addEventListener("click", (e) => { const b = e.target.closest(".rp-btn"
   b.setAttribute("aria-expanded", !min); b.setAttribute("aria-label", `${min ? "Show" : "Hide"} the side panel`); b.title = `${min ? "Show" : "Hide"} panel`; });
 const segBtns = (opts, cur, key) => `<div class="seg" role="group">${opts.map(([v, t]) => `<button type="button" data-${key}="${v}" aria-pressed="${v === cur}">${t}</button>`).join("")}</div>`;
 
+let FAC_ALL = false;   // factories page: the full list once asked for
 const pages = {
   async index() {
     const [card, themes, live, feed, , hours] = await Promise.all([get("scorecard.json"), get("themes.json").catch(() => null), get("live.json").catch(() => ({ forecasts: [] })), get("feed.json").catch(() => null), loadMarket(),
@@ -963,6 +968,60 @@ const pages = {
     $("#main").innerHTML = `<div class="page-h"><div><h1>Pulse</h1><p class="lede">Everything that just happened, newest first: our new calls, which launches kept trading, surging narratives and copycat names. Tap a number to filter.</p></div></div>
       <section class="panel pulse" id="pulse"></section>`;
     pulse(feed, $("#pulse"), { w: 2 });
+  },
+  // Launch factories (prereg/launch_history_v1.md): launch wallets that open many coins and graduate almost all of them.
+  async factories() {
+    const [card, F] = await Promise.all([get("scorecard.json"), get("factories.json")]);
+    shell("factories", isSample(card), F.updated, card);
+    const T = F.totals, fac = F.factories, kn = (r) => r && r.n ? `${int(r.k)} of ${int(r.n)}` : "–";
+    const ci = (r) => r && r.ci95 ? `95% range ${pct(r.ci95[0], 1)} to ${pct(r.ci95[1], 1)}` : "";
+    const facAlive = fac.reduce((a, x) => [a[0] + x.alive_2h.k, a[1] + x.alive_2h.n], [0, 0]);
+    const facFell = fac.reduce((a, x) => [a[0] + x.fell90.k, a[1] + x.fell90.n], [0, 0]);
+    const rr = (k, n) => ({ k, n, rate: n ? k / n : null });
+    const fa = rr(...facAlive), ff = rr(...facFell);
+    const cmp = (name, all, fx, max) => barlist([
+      { name: "All sampled launches", v: all.rate, text: pct(all.rate, 1), small: kn(all), tip: `${name}, all sampled launches: ${kn(all)}`, dim: true },
+      { name: "Factory launches", v: fx.rate, text: pct(fx.rate, 1), small: kn(fx), tip: `${name}, factory launches: ${kn(fx)}` }], max);
+    const tr = (F.track || {}), per = tr.graded && Object.values(tr.graded).some((x) => x.with.n) ? "graded" : "design";
+    const TRK = { f6_factory: "Factory pattern", f7_sold_unbought: "Sellers who never bought (30%+ of early selling)", f8_handoff: "Launch wallet split its supply to 3+ wallets" };
+    const trackRows = Object.entries(TRK).map(([k, l]) => { const t = (tr[per] || {})[k]; if (!t) return "";
+      const clear = t.shown && t.with.ci95 && t.without.ci95 && (t.with.ci95[1] < t.without.ci95[0] || t.with.ci95[0] > t.without.ci95[1]);
+      const verdict = !t.shown ? `<span class="muted">needs 30 graded launches (${int(t.with.n)} so far)</span>`
+        : clear ? (t.with.rate < t.without.rate ? `<span class="down">clearly lower</span>` : `<span class="up">clearly higher</span>`) : `<span class="muted">no clear difference</span>`;
+      return `<tr><td>${l}</td><td class="r" title="${esc(ci(t.with))}">${t.with.n ? pct(t.with.rate, 1) : "–"} <small class="muted">${kn(t.with)}</small></td>
+        <td class="r" title="${esc(ci(t.without))}">${t.without.n ? pct(t.without.rate, 1) : "–"} <small class="muted">${kn(t.without)}</small></td><td>${verdict}</td></tr>`; }).join("");
+    const hc = F.handoff_coverage || {};
+    const big = fac.length ? fac[0].launches : 0;
+    const steps = [["Launch, again and again", `One launch wallet opens coin after coin: ${int(fac.length)} of them reached 5 to ${int(big)} launches in our 12% sample alone.`],
+      ["Graduate, almost always", `${pct(T.factory_graduated.rate, 0)} of their launches graduate, against ${pct(T.graduated.rate, 1)} of all launches. A fresh graduate looks like strength.`],
+      ["Hand off the supply", "Public reports describe the launch wallet sending supply to fresh wallets, which then sell. We check both on every coin: sellers who never bought, and a supply split by the launch wallet."],
+      ["Fall", `${pct(ff.rate, 0)} close their first 6 hours 90%+ below their high, against ${pct(T.fell90_all.rate, 0)} of all launches. ${pct(fa.rate, 1)} are still active at 2 hours.`]];
+    $("#main").innerHTML = `<div class="page-h"><div><h1>Launch factories</h1><p class="lede">Launch wallets that open coin after coin, and almost every coin graduates. Graduating usually reads as strength. Here it is the pattern, and most of these coins fall hard within hours.</p></div></div>
+      <div class="fac-page"><section class="panel"><div class="kpis">
+        <div><span>Sampled launches that graduate</span><strong>${pct(T.graduated.rate, 1)}</strong><small>${kn(T.graduated)}, at least 1 day old</small></div>
+        <div><span>Factory launches that graduate</span><strong>${pct(T.factory_graduated.rate, 0)}</strong><small>${kn(T.factory_graduated)}</small></div>
+        <div><span>Graduates from factories</span><strong>${pct(T.share_of_graduates_from_factories, 0)}</strong><small>from ${fac.length} of ${int(T.launch_wallets_5plus)} wallets with 5+ launches</small></div>
+        <div><span>Factory launches active at 2 h</span><strong>${pct(fa.rate, 1)}</strong><small>${kn(fa)} graded; all launches ${pct(T.alive_2h_all.rate, 1)}</small></div></div></section>
+      <div class="grid halves">
+        ${panel("How it plays out", "the pattern, step by step", `<ol class="steps">${steps.map(([h, t]) => `<li><strong>${h}</strong><span>${t}</span></li>`).join("")}</ol>`, "",
+          `<span>Every coin page now shows its launch wallet's earlier launches, and both selling checks.</span>`)}
+        ${panel("Against every launch", "same sample, same rules", `<div class="panel-b">
+          <h3 class="sub-h">Graduated</h3>${cmp("Graduated", T.graduated, T.factory_graduated, 1)}
+          <h3 class="sub-h">Fell 90%+ from its 6-hour high</h3>${cmp("Fell 90%+", T.fell90_all, ff, 1)}
+          <h3 class="sub-h">Still active at 2 hours</h3>${cmp("Active at 2 h", T.alive_2h_all, fa, niceMax(Math.max(T.alive_2h_all.rate || 0, fa.rate || 0) * 1.2))}</div>`, "",
+          `<span>Active = 5+ wallets and $${int(F.label_usd)} volume in the hour before the 2-hour mark.</span>`)}
+      </div>
+      ${panel("Factories", `${fac.length} launch wallets, anonymous`, `<div class="scroll"><table class="tt fac-t"><thead><tr><th>Factory</th><th class="r">Sampled launches</th><th class="r">Graduated</th><th class="r">Fell 90%+ in 6 h</th><th class="r">Active at 2 h</th><th class="r">Days active</th><th>Last 24 h</th></tr></thead><tbody>${fac.slice(0, FAC_ALL ? fac.length : 12).map((x) => `<tr>
+        <td>${esc(x.name)}</td><td class="r">${int(x.launches)}</td>
+        <td class="r"><span class="gcell"><span class="gbar" style="--v:${w(x.graduated.rate || 0)}%" aria-hidden="true"></span><span>${pct(x.graduated.rate, 0)} <small class="muted">${kn(x.graduated)}</small></span></span></td>
+        <td class="r">${x.fell90.n ? pct(x.fell90.rate, 0) : "–"} <small class="muted">${kn(x.fell90)}</small></td>
+        <td class="r">${x.alive_2h.n ? pct(x.alive_2h.rate, 0) : "–"} <small class="muted">${kn(x.alive_2h)}</small></td>
+        <td class="r">${int(x.days)}</td><td>${x.last_24h ? `<span class="tag warn">Launching</span>` : `<span class="muted">Quiet</span>`}</td></tr>`).join("")}</tbody></table></div>${!FAC_ALL && fac.length > 12 ? `<button class="more btn-more" type="button" id="fac-all">Show all ${fac.length}${ICON.next}</button>` : ""}`, "",
+        `<span>A factory: 5+ sampled launches at least a day old, half or more graduated. Numbered by first launch. No wallet, coin or launch time is shown for any factory.</span>`)}
+      ${panel("Do the checks tell you anything?", per === "graded" ? "launches after the rules were frozen" : "seen while designing: not yet a graded test", `<div class="scroll"><table class="tt"><thead><tr><th>Check at minute 15</th><th class="r">With it, active at 2 h</th><th class="r">Without</th><th>Difference</th></tr></thead><tbody>${trackRows}</tbody></table></div>`, "",
+        `<span>${per === "graded" ? "Graded only on launches after the memo." : "The factory rule was chosen after seeing these outcomes, so this table is not evidence yet. Launches after the rules are memo'd on Solana get their own table here."} Sellers check: ${pct(F.sold_unbought_share_of_sample, 0)} of sampled launches carry it. Supply split: looked up live for ${int(hc.looked)} launches, answered for ${int(hc.answered)}, found ${int(hc.found)}.</span><a href="method.html">Method${ICON.next}</a>`)}
+      <p class="muted small fac-note">Updated ${esc(F.updated.replace("T", " ").slice(0, 16))} UTC from our 12% sample. Graduated = the coin got a pool outside its launchpad. Descriptions of trading, not claims about any person. Not financial advice.</p></div>`;
+    const fb = $("#fac-all"); if (fb) fb.onclick = () => { FAC_ALL = true; pages.factories(); };
   },
   async live() {
     const [card, live] = await Promise.all([get("scorecard.json"), get("live.json"), loadMarket()]);
@@ -1146,6 +1205,21 @@ const pages = {
             <td class="r small muted">${t && t.shown ? `with this warning ${pct(t.with.rate, 1)} active at 2 h (${t.with.k} of ${t.with.n}); without ${pct(t.without.rate, 1)}` : "track record shown once 30 launches carry it"}</td></tr>`; }).join("");
         return `<div class="section">${panel("Launch wallet check", "how the first wallets traded in the first 15 minutes", `<div class="scroll"><table class="tt"><tbody>${rows}</tbody></table></div>`, "",
           `<span>The launch wallet sent the first trade; it was the creator in 26 of 29 launches checked. Facts about trading, not about any person. Rules frozen on Solana before use.</span><a href="method.html">How it works${ICON.next}</a>`)}</div>`; })()}
+      ${(() => { const g = f.flags; if (!g || g.h_prior == null) return "";
+        const fr = (k, n) => n ? `${int(k)} <small>of ${int(n)}</small>` : "–";
+        const ub = g.unbought_share, hs = g.handoff_status;
+        const hand = { found: `Launch wallet sent the coin to ${int(g.handoff_n)} wallets in one transaction${g.handoff_sold ? ", and at least one of them sold in the first 15 minutes" : ""}`,
+          none: "No supply split from the launch wallet in the first 15 minutes", too_busy: "Not checked: the launch wallet traded too often to read back to its launch",
+          unavailable: "Not checked: Solana's public history was not reachable in time", pending: "Checking Solana now", not_looked: "Not checked (looked up live only, within 2 hours of launch)" }[hs] || "Not checked";
+        const rows = [[g.f7_sold_unbought, ub == null ? "No sells in the first 15 minutes" : `${pct(ub, 0)} of the coins sold in the first 15 minutes came from wallets that never bought it`],
+          [g.f8_handoff, hand]].map(([on, t]) => `<tr><td>${on ? `<span class="tag warn">Warning</span>` : `<span class="tag">Clear</span>`}</td><td>${t}</td></tr>`).join("");
+        return `<div class="section">${panel(`Launch wallet history${g.f6_factory ? ` <a class="tag warn fac" href="factories.html">Factory pattern</a>` : ""}`, "its earlier launches in our sample, as known at minute 15", `<div class="kpis">
+          <div><span>Earlier launches</span><strong>${int(g.h_prior)}</strong><small>same launch wallet, 12% sample</small></div>
+          <div><span>Graduated</span><strong>${fr(g.h_grad, g.h_prior)}</strong><small>sample average about 4%</small></div>
+          <div><span>Fell 90%+ in 6 h</span><strong>${fr(g.h_fell90, g.h_r_n)}</strong><small>of those with a price result</small></div>
+          <div><span>Active at 2 h</span><strong>${fr(g.h_y5, g.h_y5_n)}</strong><small>of those already graded</small></div></div>
+          <div class="scroll"><table class="tt"><tbody>${rows}</tbody></table></div>`, "",
+          `<span>Only results measured before this launch's minute 15 count. Rules written 12 Dec 2026, frozen once memo'd on Solana. Facts about trading, not about any person.</span><a href="factories.html">Launch factories${ICON.next}</a>`)}</div>`; })()}
       ${f.p_r2 != null ? `<div class="section">${panel("Price odds", "our chance at minute 15", `<div class="panel-b">${barlist([row("Doubles within 2 h", f.p_r2, f.b0_r2), row("Halves within 2 h", f.p_r1, f.b0_r1)], 1)}</div>`)}</div>` : ""}
       <div class="section">${panel("Proof", `batch ${esc(f.batch_id)}`, `<div class="panel-b"><p class="small">Hash <span class="mono">${esc(f.batch_sha256 || "")}</span><br>${f.block_time ? "Memo landed " + utc(f.block_time) + ", " : ""}${tx(f.memo_sig)}</p>${verifyBtn(f)}</div>`)}</div>`;
   },

@@ -317,6 +317,12 @@ def main():
         print("launch wallets: funder lookups %d, flag rows %d" % creators.run(data, priv, now, [f["mint"] for f in lv]))
     except Exception as e:
         print("launch-wallet job failed:", repr(e)[:300])
+    try:                                          # launch-wallet history, factories, seller checks (lt/launchers.py); display only
+        from . import launchers
+        lv2 = json.loads((data / "live.json").read_text(encoding="utf-8")).get("forecasts", []) if (data / "live.json").exists() else []
+        print("launch history: new rows %d, handoff lookups %d" % launchers.run(data, priv, now, [f["mint"] for f in lv2]))
+    except Exception as e:
+        print("launch-history job failed:", repr(e)[:300])
 
     write_rows([{**c, "params": json.dumps(c["params"], sort_keys=True)} for c in cg.CALLS if c["path"] != "/key"],
                data / "receipts", now)
