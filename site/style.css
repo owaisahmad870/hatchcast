@@ -460,6 +460,9 @@ footer a { color: var(--ink-2); }
 }
 .theme-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 10px; border: 0; border-radius: var(--r); background: transparent; color: var(--muted); font: 500 var(--t-s) var(--font); text-align: left; cursor: pointer; }
 .theme-btn:hover { background: var(--hover); color: var(--ink); }
+/* icon only; the label stays for screen readers */
+.theme-btn { width: auto; align-self: flex-start; justify-content: center; padding: 6px 10px; }
+.theme-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .theme-btn svg { width: 17px; height: 17px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 html:not([data-theme="light"]) .theme-btn svg { fill: currentColor; }
 @media (min-width: 60.01rem) {
