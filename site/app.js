@@ -1074,13 +1074,13 @@ const pages = {
     const w0 = q.get("w"), hit = w0 && t.surging.find((x) => x.theme === w0);
     if (hit && tv.pad && !pc(hit).launches_24h) setPad("");      // the linked word is not on this launchpad: show every launchpad
     const tdraw = () => {
-      const key = (x) => tv.sort === "all" ? pc(x).launches_24h + pc(x).launches_prior_72h : pc(x).launches_24h;
+      const key = (x) => tv.sort === "seen" ? x.first_seen_utc || 0 : tv.sort === "all" ? pc(x).launches_24h + pc(x).launches_prior_72h : pc(x).launches_24h;
       const colBtn = (k, txt) => `<button type="button" data-tsort="${k}" aria-pressed="${tv.sort === k}" title="Sort by this column">${txt}${tv.sort === k ? (tv.desc ? " ▼" : " ▲") : ""}</button>`;
       const keep = t.surging.filter((x) => pc(x).launches_24h >= Math.max(tv.min, 1)), n = (k) => keep.filter((x) => x.state === k).length;
       $("#tfilters").innerHTML = (PADS.length ? `<label class="pad-pick">Launchpad<select name="tpad"><option value="">All</option>${PADS.map((d) => `<option value="${esc(d)}"${d === tv.pad ? " selected" : ""}>${pad(d)}</option>`).join("")}</select></label>` : "") + segBtns([["", `All ${int(keep.length)}`], ...STATES.map(([k, l]) => [k, `${l} ${int(n(k))}`])], tv.state, "tstate")
         + segBtns([["0", "Any size"], ["100", "100+"], ["250", "250+"], ["500", "500+"]], String(tv.min), "tmin");
       const groups = STATES.filter(([k]) => !tv.state || tv.state === k).map(([k, l]) => [k, l, keep.filter((x) => x.state === k).sort((a, b) => (key(b) - key(a)) * (tv.desc ? 1 : -1))]).filter(([, , g]) => g.length);
-      $("#surge").innerHTML = groups.length ? `<div class="surge-scroll">${groups.map(([k, l, g]) => `<h3 class="bucket"><span class="tag state-${k}">${l}</span> ${int(g.length)} words<span class="cols">${colBtn("d", "Launched coins,<br>24 h")}${colBtn("all", "Launched coins,<br>since first seen")}</span></h3>${surge(g, true, pc, PAD[tv.pad] || tv.pad)}`).join("")}</div>` + legend(["k-tick", "its usual day"])
+      $("#surge").innerHTML = groups.length ? `<div class="surge-scroll">${groups.map(([k, l, g]) => `<h3 class="bucket"><button type="button" class="tag state-${k} seen-sort" data-tsort="seen" aria-pressed="${tv.sort === "seen"}" title="Sort by first seen: newest first, click again for oldest first">${l}${tv.sort === "seen" ? (tv.desc ? " · newest ▼" : " · oldest ▲") : ""}</button> ${int(g.length)} words<span class="cols">${colBtn("d", "Launched coins,<br>24 h")}${colBtn("all", "Launched coins,<br>since first seen")}</span></h3>${surge(g, true, pc, PAD[tv.pad] || tv.pad)}`).join("")}</div>` + legend(["k-tick", "its usual day"])
         : `<p class="empty">No surging narrative matches.</p>`;
       $("#tpadnote").textContent = tv.pad ? ` Showing ${PAD[tv.pad] || tv.pad} only: counts and bars are its launches; trend, first seen and warnings cover all launchpads.` : "";
       const sel = $("#tfilters").querySelector("select[name=tpad]"); if (sel) sel.onchange = () => { setPad(sel.value, true); tdraw(); };

@@ -609,3 +609,8 @@ th.t15::before, .t15-key::before { content: ""; display: inline-block; width: 6p
 .t15-key { white-space: nowrap; }
 .tpm-now { display: block; font-size: var(--t-2xs); color: var(--muted); }
 .tpm-now:empty { display: none; }
+
+/* Narratives: the trend tag in each group header sorts by first seen */
+.bucket .seen-sort { font-family: inherit; line-height: inherit; cursor: pointer; }
+.bucket .seen-sort:hover { filter: brightness(1.15); }
+.bucket .seen-sort:focus-visible { outline: 2px solid var(--yolk); outline-offset: 2px; }
