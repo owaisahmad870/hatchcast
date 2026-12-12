@@ -985,7 +985,7 @@ const pages = {
     const want = decodeURIComponent((location.hash.match(/^#w-(.+)$/) || [])[1] || "");
     if (want && fac.findIndex((x) => x.wallet === want) >= 12) FAC_ALL = true;
     const yn = (v, yes, no) => v == null ? `<span class="muted">–</span>` : v ? yes : no;
-    const coinRows = (x) => x.coins.map((c) => `<tr><td><div class="tok">${avatar({ mint: c.mint, name: c.name, symbol: c.symbol })}<div class="nm"><div><a href="https://www.geckoterminal.com/solana/tokens/${encodeURIComponent(c.mint)}" target="_blank" rel="noopener" title="Chart on GeckoTerminal">${esc(c.name || short(c.mint))}</a>${c.symbol ? `<span class="sym">${esc(c.symbol)}</span>` : ""}</div>
+    const coinRows = (x) => (x.coins || []).map((c) => `<tr><td><div class="tok">${avatar({ mint: c.mint, name: c.name, symbol: c.symbol })}<div class="nm"><div><a href="https://www.geckoterminal.com/solana/tokens/${encodeURIComponent(c.mint)}" target="_blank" rel="noopener" title="Chart on GeckoTerminal">${esc(c.name || short(c.mint))}</a>${c.symbol ? `<span class="sym">${esc(c.symbol)}</span>` : ""}</div>
         <div class="sub">${c.dex ? pad(c.dex) + " · " : ""}<span title="${esc(utc(c.t0))}">${ago(c.t0)}</span></div></div></div></td>
       <td>${yn(c.graduated, `<span class="tag hit">Graduated</span>`, `<span class="muted">No</span>`)}</td>
       <td>${yn(c.fell90, `<span class="down">Yes</span>`, "No")}</td><td>${yn(c.alive_2h, `<span class="up">Active</span>`, "Gone")}</td>
@@ -1028,14 +1028,14 @@ const pages = {
           `<span>Active = 5+ wallets and $${int(F.label_usd)} volume in the hour before the 2-hour mark.</span>`)}
       </div>
       ${panel("Factories", `${fac.length} launch wallets, anonymous`, `<div class="scroll"><table class="tt fac-t"><thead><tr><th>Factory</th><th>Launch wallet</th><th class="r">Sampled launches</th><th class="r">Graduated</th><th class="r">Fell 90%+ in 6 h</th><th class="r">Active at 2 h</th><th class="r">Days active</th><th>Last 24 h</th></tr></thead><tbody>${fac.slice(0, FAC_ALL ? fac.length : 12).map((x) => `<tr class="fac-row${x.wallet === want ? " open" : ""}" id="w-${esc(x.wallet)}" data-w="${esc(x.wallet)}">
-        <td><button type="button" class="fac-x" aria-expanded="${x.wallet === want}" aria-controls="c-${esc(x.wallet)}" title="Show its ${x.coins.length} coins"><span class="chev" aria-hidden="true">${ICON.next}</span>${esc(x.name)}</button></td>
+        <td><button type="button" class="fac-x" aria-expanded="${x.wallet === want}" aria-controls="c-${esc(x.wallet)}" title="Show its ${(x.coins || []).length} coins"><span class="chev" aria-hidden="true">${ICON.next}</span>${esc(x.name)}</button></td>
         <td>${addr(x.wallet, x.name + " launch wallet")}</td><td class="r">${int(x.launches)}</td>
         <td class="r"><span class="gcell"><span class="gbar" style="--v:${w(x.graduated.rate || 0)}%" aria-hidden="true"></span><span>${pct(x.graduated.rate, 0)} <small class="muted">${kn(x.graduated)}</small></span></span></td>
         <td class="r">${x.fell90.n ? pct(x.fell90.rate, 0) : "–"} <small class="muted">${kn(x.fell90)}</small></td>
         <td class="r">${x.alive_2h.n ? pct(x.alive_2h.rate, 0) : "–"} <small class="muted">${kn(x.alive_2h)}</small></td>
         <td class="r">${int(x.days)}</td><td>${x.last_24h ? `<span class="tag warn" title="Last sampled launch ${esc(utc(x.last))}">Launching</span>` : `<span class="muted" title="Last sampled launch ${esc(utc(x.last))}">Quiet</span>`}</td></tr>
         <tr class="fac-coins" id="c-${esc(x.wallet)}"${x.wallet === want ? "" : " hidden"}><td colspan="8"><div class="fac-in">
-          <p class="small muted">${esc(x.name)}: ${int(x.coins.length)} sampled coins, ${esc(utc(x.first))} to ${esc(utc(x.last))}. Newest first. Gone = under 5 wallets or $${int(F.label_usd)} in the hour before 2 h.</p>
+          <p class="small muted">${esc(x.name)}: ${int((x.coins || []).length)} sampled coins, ${esc(utc(x.first))} to ${esc(utc(x.last))}. Newest first. Gone = under 5 wallets or $${int(F.label_usd)} in the hour before 2 h.</p>
           <div class="scroll tall"><table class="tt"><thead><tr><th>Coin</th><th>Graduated</th><th>Fell 90%+ in 6 h</th><th>At 2 h</th><th class="r"><span class="vh">Links</span></th></tr></thead><tbody>${coinRows(x)}</tbody></table></div></div></td></tr>`).join("")}</tbody></table></div>${!FAC_ALL && fac.length > 12 ? `<button class="more btn-more" type="button" id="fac-all">Show all ${fac.length}${ICON.next}</button>` : ""}`, "",
         `<span>A factory: 5+ sampled launches at least a day old, half or more graduated; numbered by first launch. Updated every few minutes: new launches join their factory as they are sampled. Tap a factory for its coins.</span>`)}
       ${panel("Do the checks tell you anything?", per === "graded" ? "launches after the rules were frozen" : "seen while designing: not yet a graded test", `<div class="scroll"><table class="tt"><thead><tr><th>Check at minute 15</th><th class="r">With it, active at 2 h</th><th class="r">Without</th><th>Difference</th></tr></thead><tbody>${trackRows}</tbody></table></div>`, "",
