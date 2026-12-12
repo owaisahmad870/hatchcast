@@ -617,7 +617,7 @@ function strip(card) {
   const y5 = ((m.targets || {}).y5) || {};
   el.innerHTML = `<div><span>New tokens, 24 h</span><strong>${int(f.launches_24h)}</strong></div>
     ${ph ? `<div class="pace"><span title="New tokens per hour over the last 48 hours">Per hour, 48 h</span><div class="pace-row"><strong>${int(ph[ph.length - 1])}<small>last hour</small></strong>
-      <small class="range">quietest hour ${int(Math.min(...phOk(ph)))}<br>busiest ${int(Math.max(...ph))}</small>${spark(ph, f.launches_per_hour.first_hour_start)}</div></div>` : ""}
+      <small class="range" title="Quietest and busiest hour in the last 48 hours">low ${int(Math.min(...phOk(ph)))} · high ${int(Math.max(...ph))}</small>${spark(ph, f.launches_per_hour.first_hour_start)}</div></div>` : ""}
     <div><span title="Share of new launches with a trade in minutes 10 to 15">Trading at 15 min</span><strong>${pct(f.alive_at_minute_15.rate, 1)}<small>of launches</small></strong></div>
     <div><span title="Of launches still trading at 15 minutes: 5+ wallets and ${money(card.label_usd || 500)} of volume in the hour before the 2-hour mark">Active at 2 h</span><strong>${pct(o.y5.rate, 1)}</strong></div>
     <div><span title="Calls written to Solana before their outcome / calls graded so far">Calls · graded</span><strong>${int(m.counted)}<small>/ ${int(y5.scored)}</small></strong></div>
