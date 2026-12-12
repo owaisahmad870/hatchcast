@@ -1249,7 +1249,7 @@ const pages = {
           <div><span>Active at 2 h</span><strong>${fr(g.h_y5, g.h_y5_n)}</strong><small>of those already graded</small></div></div>
           <div class="lw-line"><span class="muted">Launch wallet</span>${addr(g.wallet, "launch wallet address")}${g.wallet ? `<a class="btn small" href="${facHref(g.f6_factory ? g.wallet : "")}">${g.f6_factory ? "All coins from this factory" : "Launch factories"}${ICON.next}</a>` : ""}</div>
           <div class="scroll"><table class="tt"><tbody>${rows}</tbody></table></div>`, "",
-          `<span>Only results measured before this launch's minute 15 count. Rules written 12 Dec 2026, frozen once memo'd on Solana. Facts about trading, not about any person.</span><a href="factories.html">Launch factories${ICON.next}</a>`)}</div>`; })()}
+          `<span>Only results measured before this launch's minute 15 count. Rules frozen on Solana 12 Dec 2026, 10:16 UTC. Facts about trading, not about any person.</span><a href="factories.html">Launch factories${ICON.next}</a>`)}</div>`; })()}
       ${f.p_r2 != null ? `<div class="section">${panel("Price odds", "our chance at minute 15", `<div class="panel-b">${barlist([row("Doubles within 2 h", f.p_r2, f.b0_r2), row("Halves within 2 h", f.p_r1, f.b0_r1)], 1)}</div>`)}</div>` : ""}
       <div class="section">${panel("Proof", `batch ${esc(f.batch_id)}`, `<div class="panel-b"><p class="small">Hash <span class="mono">${esc(f.batch_sha256 || "")}</span><br>${f.block_time ? "Memo landed " + utc(f.block_time) + ", " : ""}${tx(f.memo_sig)}</p>${verifyBtn(f)}</div>`)}</div>`;
   },
