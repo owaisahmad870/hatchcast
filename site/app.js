@@ -1095,7 +1095,7 @@ const pages = {
         ${panel("Spot it in 30 seconds", "on any coin", `<ol class="steps">${steps.map(([h, t]) => `<li><strong>${h}</strong><span>${t}</span></li>`).join("")}</ol>`, "", `<span>Every coin page now shows who made its first 15 minutes of trading.</span>`)}
       </div>
       ${panel("Busiest bots", `wallets on ${int(100)}+ sampled coins, last ~6 days`, `<div class="scroll"><table class="tt fac-t"><thead><tr><th>#</th><th>Wallet</th><th class="r">Trades</th><th class="r">Coins</th><th class="r">Bought</th><th class="r">Sold</th><th class="r">Median trade</th><th class="r">Share of all trades</th></tr></thead><tbody>${D.bots.map((b, i) => `<tr class="fac-row${b.wallet === want ? " open" : ""}" id="w-${esc(b.wallet)}">
-        <td class="muted">${i + 1}</td><td><span class="fac-nm">${addr(b.wallet, "bot address")}${b.label ? `<small>${esc(b.label)}</small>` : ""}</span></td>
+        <td class="muted">${i + 1}</td><td><span class="fac-nm">${b.pump_name ? `<span class="bot-nm" title="Its pump.fun profile name, checked ${esc((D.pump_names_checked_utc || "").slice(0, 10))}">${esc(b.pump_name)}</span>` : ""}${addr(b.wallet, "bot address")}${b.label ? `<small>${esc(b.label)}</small>` : ""}</span></td>
         <td class="r">${int(b.trades)}</td><td class="r">${int(b.tokens)}</td><td class="r">${usdK(b.buy_usd)}</td><td class="r">${usdK(b.sell_usd)}</td><td class="r">$${b.median_usd < 10 ? b.median_usd.toFixed(2) : int(b.median_usd)}</td>
         <td class="r"><span class="gcell"><span class="gbar" style="--v:${w(Math.min(1, b.share_of_trades / Math.max(D.bots[0].share_of_trades, 1e-9)))}%" aria-hidden="true"></span><span>${pct(b.share_of_trades, 1)}</span></span></td></tr>`).join("")}</tbody></table></div>`, "",
         `<span>Together these ${int(D.bots.length)} wallets made ${pct(T.listed_bots_trade_share, 0)} of all early trades and ${pct(T.listed_bots_usd_share, 0)} of the volume. Only the Mayhem agent is identified; the rest are unlabelled.</span>`)}
@@ -1323,7 +1323,7 @@ const pages = {
           <div><span>Its trades</span><strong>${usd2(g.top_avg_usd)}</strong><small>average; ${kindT}</small></div></div>
           ${g.top_wallet ? `<div class="lw-line"><span class="muted">Busiest wallet</span>${addr(g.top_wallet, "busiest wallet address")}<a class="btn small" href="${botHref(g.top_wallet)}">Busiest bots${ICON.next}</a></div>` : ""}
           <div class="scroll"><table class="tt"><tbody>${rows}</tbody></table></div>`, "",
-          `<span>A busy trade count can be one machine. Rules written 13 Dec 2026, frozen once memo'd on Solana; facts about trading, not about any person.</span><a href="bots.html">Bots${ICON.next}</a>`)}</div>`; })()}
+          `<span>A busy trade count can be one machine. Rules frozen on Solana 13 Dec 2026, 14:28 UTC; facts about trading, not about any person.</span><a href="bots.html">Bots${ICON.next}</a>`)}</div>`; })()}
       <div class="section">${panel("Proof", `batch ${esc(f.batch_id)}`, `<div class="panel-b"><p class="small">Hash <span class="mono">${esc(f.batch_sha256 || "")}</span><br>${f.block_time ? "Memo landed " + utc(f.block_time) + ", " : ""}${tx(f.memo_sig)}</p>${verifyBtn(f)}</div>`)}</div>`;
     // (bot share section is rendered inline above)
     // the launch wallet's pump.fun name, when it is a listed factory (names are checked by hand, see factories.json)

@@ -41,7 +41,7 @@ def share(trades, t0, launch_wallet, agents):
     return out
 
 
-def busiest(priv, agents, labels, min_tokens=100, top=25):
+def busiest(priv, agents, labels, min_tokens=100, top=25, names=None):
     """Busiest bots over all stored first-15-minute trades, plus totals for the integrity disclosure (pyarrow)."""
     import pyarrow.compute as pc, pyarrow.dataset as ds
     t = ds.dataset(str(pathlib.Path(priv) / "trades_T")).to_table(columns=COLS, filter=~ds.field("is_anomalous"))
@@ -58,7 +58,7 @@ def busiest(priv, agents, labels, min_tokens=100, top=25):
              "buy_usd": round(r["buy_usd_sum"], 2), "sell_usd": round(r["sell_usd_sum"], 2),
              "median_usd": round(r["volume_in_usd_approximate_median"] or 0, 2),
              "share_of_trades": round(r["mint_count"] / n_all, 5) if n_all else None,
-             "label": (labels.get(r["tx_from_address"]) or {}).get("label")} for r in rows[:top]]
+             "label": (labels.get(r["tx_from_address"]) or {}).get("label"), "pump_name": (names or {}).get(r["tx_from_address"])} for r in rows[:top]]
     ag = [r for r in rows if r["tx_from_address"] in agents]
     listed = rows[:top]
     tot = lambda rs, k: sum(r[k] for r in rs)
@@ -104,7 +104,9 @@ def run(data, priv, now, root=None):
         have.update({r["mint"]: r for r in rows})
     if old.get("built_s", 0) > now_s - H and old.get("track"):
         return len(rows), False
-    bots, totals = busiest(priv, agents, kw)
+    from .launchers import pump_names
+    pn, pn_at = pump_names(root)
+    bots, totals = busiest(priv, agents, kw, names=pn)
     usd = live_usd(root)
     feats = read_all(data / "features_T", ["mint", "secs_since_last_trade"])
     live = {f["mint"] for f in feats if is_live(f["secs_since_last_trade"])}
@@ -137,7 +139,7 @@ def run(data, priv, now, root=None):
         g = [(pred[r["mint"]], y) for r, y in lab if r["mint"] in pred and keep(r)]
         calib[name] = {"n": len(g), "forecast_mean": mean([p for p, _ in g]), "actual": rate(sum(y for _, y in g), len(g))}
     allr = list(have.values())
-    doc = {"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "built_s": now_s, "label_usd": usd, "memo_utc": memo_s,
+    doc = {"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "built_s": now_s, "pump_names_checked_utc": pn_at, "label_usd": usd, "memo_utc": memo_s,
            "bots": bots, "totals": totals, "live_by_outcome": live_split, "track": track, "forecast_check": calib,
            "known": {w: {"label": v["label"], "evidence": v["evidence"]} for w, v in kw.items()},
            "sample": {"tokens": len(allr), "bot_heavy": rate(sum(r["b1_bot_heavy"] for r in allr), len(allr)),
