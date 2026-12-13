@@ -1107,7 +1107,8 @@ const pages = {
           `<span>${per === "graded" ? "Graded only on launches after the memo." : "Graded once the rules are memo'd on Solana; until then this is what we saw while designing them."}</span><a href="method.html#bots">Method${ICON.next}</a>`)}
       </div>
       <p class="muted small fac-note">Updated ${esc(D.updated.replace("T", " ").slice(0, 16))} UTC from first-15-minute trades of our 12% sample. Descriptions of trading, not claims about any person. Not financial advice.</p></div>`;
-    if (want) { const r = document.getElementById("w-" + want); if (r) requestAnimationFrame(() => r.scrollIntoView({ block: "center", behavior: "smooth" })); }
+    if (want) { const r = document.getElementById("w-" + want); if (r) requestAnimationFrame(() => r.scrollIntoView({ block: "center", behavior: "smooth" }));
+      else $(".fac-page").insertAdjacentHTML("afterbegin", `<p class="notice" role="note">This wallet ${addr(want, "wallet address")} is not among the busiest bots below: it trades on fewer than 100 sampled coins. Its share of one coin's trading is on that coin's page.</p>`); }
     else if (location.hash === "#mayhem") requestAnimationFrame(() => $("#mayhem").scrollIntoView({ block: "start", behavior: "smooth" }));
   },
   async live() {
