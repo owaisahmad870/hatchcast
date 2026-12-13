@@ -68,13 +68,13 @@ def unbought(trades, t0):
     return round(sum(a for w, a in sold if w not in buyers) / tot, 4) if tot > 0 else None
 
 
-def trades_for(priv, mints):
+def trades_for(priv, mints, cols=None):
     """{mint: first-15-minute trade rows} for these mints, from private/trades_T."""
     import pyarrow.dataset as ds
     p = pathlib.Path(priv) / "trades_T"
     if not mints or not p.exists():
         return {}
-    cols = ["mint", "block_timestamp", "tx_from_address", "kind", "from_token_amount", "is_anomalous"]
+    cols = cols or ["mint", "block_timestamp", "tx_from_address", "kind", "from_token_amount", "is_anomalous"]
     out = collections.defaultdict(list)
     for r in ds.dataset(str(p)).to_table(columns=cols, filter=ds.field("mint").isin(list(mints))).to_pylist():
         out[r["mint"]].append(r)
@@ -114,11 +114,11 @@ def latest(data):
     return out
 
 
-def memo_time(root):
-    """Memo time of this prereg from prereg/memos.md (None until memo'd)."""
+def memo_time(root, name="launch_history_v1"):
+    """Memo time of a prereg from prereg/memos.md (None until memo'd)."""
     p = pathlib.Path(root) / "prereg" / "memos.md"
     for line in (p.read_text(encoding="utf-8").splitlines() if p.exists() else []):
-        if "launch_history_v1" in line:
+        if f"|{name}|" in line:
             import re
             m = re.search(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", line)
             if m:

@@ -186,6 +186,11 @@ def run(data, now):
         LH = ("wallet", "h_prior", "h_grad", "h_r_n", "h_fell90", "h_y5_n", "h_y5", "f6_factory", "unbought_share", "f7_sold_unbought",
               "handoff_status", "f8_handoff", "handoff_n", "handoff_sold")
         lh = {m: {k: r.get(k) for k in LH} for m, r in lh_latest(data).items()}
+        from .bots import latest as bot_latest                # bot share (prereg/bot_share_v1.md)
+        BK = ("n_trades", "mayhem_share", "mayhem_usd_share", "top_share", "top_usd_share", "top_avg_usd", "top_kind", "top_is_launch",
+              "top_wallet", "b1_bot_heavy", "b2_mayhem")
+        for m, r in bot_latest(data).items():
+            lh.setdefault(m, {}).update({k: r.get(k) for k in BK})
     except Exception as e:
         print("launch history read failed:", repr(e)[:200])
         lh = {}

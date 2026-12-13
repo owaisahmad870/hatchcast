@@ -323,6 +323,11 @@ def main():
         print("launch history: new rows %d, handoff lookups %d" % launchers.run(data, priv, now, [f["mint"] for f in lv2]))
     except Exception as e:
         print("launch-history job failed:", repr(e)[:300])
+    try:                                          # bot share of early trading, busiest bots (lt/bots.py); display only
+        from . import bots
+        print("bot share: new rows %d, bots table rebuilt %s" % bots.run(data, priv, now))
+    except Exception as e:
+        print("bot-share job failed:", repr(e)[:300])
 
     write_rows([{**c, "params": json.dumps(c["params"], sort_keys=True)} for c in cg.CALLS if c["path"] != "/key"],
                data / "receipts", now)

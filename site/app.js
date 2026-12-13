@@ -343,6 +343,11 @@ const histLine = (g) => !g || g.h_prior == null ? "" : !g.h_prior ? "First launc
   : `Launch wallet's ${int(g.h_prior)} earlier launch${g.h_prior > 1 ? "es" : ""}: ${int(g.h_grad)} graduated${g.h_r_n ? `, ${int(g.h_fell90)} of ${int(g.h_r_n)} fell 90%+ in 6 h` : ""}${g.h_y5_n ? `, ${int(g.h_y5)} of ${int(g.h_y5_n)} active at 2 h` : ""}`;
 const facHref = (w) => w ? `factories.html#w-${encodeURIComponent(w)}` : "factories.html";
 const facTag = (f) => f.flags && f.flags.f6_factory ? `<a class="tag warn fac" href="${facHref(f.flags.wallet)}" title="${esc(histLine(f.flags))}. Factory pattern: 5+ earlier launches, half or more graduated. Open its factory.">Factory</a>` : "";
+// Bot share (prereg/bot_share_v1.md): first 15 minutes only.
+const botHref = (w) => w ? `bots.html#w-${encodeURIComponent(w)}` : "bots.html";
+const botTags = (f) => { const g = f.flags; if (!g) return "";
+  return (g.b2_mayhem ? `<a class="tag warn fac" href="bots.html#mayhem" title="pump.fun's Mayhem Mode agent traded it in its first 15 minutes${g.mayhem_share != null ? `: ${pct(g.mayhem_share, 0)} of trades` : ""}. Opt-in machine trading.">Mayhem</a>` : "")
+    + (g.b1_bot_heavy ? `<a class="tag warn fac" href="${botHref(g.top_wallet)}" title="One wallet made ${pct(g.top_share, 0)} of the first 15 minutes' trades${g.top_avg_usd != null ? `, about $${g.top_avg_usd < 10 ? g.top_avg_usd.toFixed(2) : Math.round(g.top_avg_usd)} a trade` : ""}${g.top_is_launch ? " (the launch wallet)" : ""}.">Bot volume</a>` : ""); };
 // A wallet address: short form, full on hover, a copy button and a Solscan link.
 const addr = (a, label) => a ? `<span class="addr"><span class="mono" title="${esc(a)}">${esc(short(a))}</span><button type="button" class="copy" data-copy="${esc(a)}" aria-label="Copy ${esc(label || "address")}" title="Copy full address">${ICON.copy}</button><a href="https://solscan.io/account/${encodeURIComponent(a)}" target="_blank" rel="noopener" title="Open on Solscan">Solscan</a><a href="https://pump.fun/profile/${encodeURIComponent(a)}" target="_blank" rel="noopener" title="Open its pump.fun profile">pump.fun</a></span>` : "";
 document.addEventListener("click", async (e) => { const b = e.target.closest("[data-copy]"); if (!b) return;
@@ -350,7 +355,7 @@ document.addEventListener("click", async (e) => { const b = e.target.closest("[d
   try { await navigator.clipboard.writeText(b.dataset.copy); b.classList.add("done"); b.title = "Copied"; setTimeout(() => { b.classList.remove("done"); b.title = "Copy full address"; }, 1400); }
   catch (err) { b.title = "Copy failed"; } });
 const tokCell = (f, extra = "") => `<div class="tok">${avatar(f)}<div class="nm"><div><a href="t.html?mint=${encodeURIComponent(f.mint)}">${esc(f.name || short(f.mint))}</a>${f.symbol ? `<span class="sym">${esc(f.symbol)}</span>` : ""}</div>
-  <div class="sub">${lpLink(f)}<span class="hide-s">·</span> ${ago(f.t0)}${extra} ${facTag(f)}${warnTag(f)}</div></div></div>`;
+  <div class="sub">${lpLink(f)}<span class="hide-s">·</span> ${ago(f.t0)}${extra} ${facTag(f)}${botTags(f)}${warnTag(f)}</div></div></div>`;
 // the launchpad mark and name open the token on its launchpad (Jupiter where we have no launchpad link)
 const lpLink = (f) => { const m = encodeURIComponent(f.mint), lp = LP_LINK[f.dex];
   return `<a class="padlink" href="${lp ? lp[0](m) : "https://jup.ag/tokens/" + m}" target="_blank" rel="noopener" title="Open ${esc(f.symbol || "this token")} on ${lp ? lp[1] : "Jupiter"}">${padIcon(f.dex)}<span>${pad(f.dex)}</span></a>`; };
@@ -1056,6 +1061,55 @@ const pages = {
       if (r) requestAnimationFrame(() => r.scrollIntoView({ block: "start", behavior: "smooth" }));
       else $(".fac-page").insertAdjacentHTML("afterbegin", `<p class="notice" role="note">This launch wallet is not on the factory list yet: it needs 5 sampled launches at least a day old.</p>`); }
   },
+  // Bots (prereg/bot_share_v1.md): how much early trading is one machine, and which machines.
+  async bots() {
+    const [card, D] = await Promise.all([get("scorecard.json"), get("bots.json")]);
+    shell("bots", isSample(card), D.updated, card);
+    const T = D.totals, S = D.sample, kn = (r) => r && r.n ? `${int(r.k)} of ${int(r.n)}` : "–";
+    const mtr = (D.track.design || {}).b2_mayhem || {}, btr = (D.track.design || {}).b1_bot_heavy || {};
+    const want = decodeURIComponent((location.hash.match(/^#w-(.+)$/) || [])[1] || "");
+    const usdK = (v) => v >= 1e6 ? "$" + (v / 1e6).toFixed(2) + "M" : v >= 1e3 ? "$" + (v / 1e3).toFixed(1) + "K" : "$" + Math.round(v);
+    const per = D.track.graded && Object.values(D.track.graded).some((x) => x.with.n) ? "graded" : "design";
+    const trk = Object.entries({ b2_mayhem: "Mayhem agent traded it", b1_bot_heavy: "One wallet made 20%+ of trades" }).map(([k, l]) => { const t = (D.track[per] || {})[k]; if (!t) return "";
+      const clear = t.shown && t.with.ci95 && t.without.ci95 && (t.with.ci95[1] < t.without.ci95[0] || t.with.ci95[0] > t.without.ci95[1]);
+      return `<tr><td>${l}</td><td class="r">${t.with.n ? pct(t.with.rate, 1) : "–"} <small class="muted">${kn(t.with)}</small></td><td class="r">${t.without.n ? pct(t.without.rate, 1) : "–"} <small class="muted">${kn(t.without)}</small></td>
+        <td>${!t.shown ? `<span class="muted">needs 30 graded launches</span>` : clear ? (t.with.rate < t.without.rate ? `<span class="down">clearly lower</span>` : `<span class="up">clearly higher</span>`) : `<span class="muted">no clear difference</span>`}</td></tr>`; }).join("");
+    const fc = D.forecast_check || {}, fcRow = (k, l) => { const x = fc[k]; return x ? `<tr><td>${l}</td><td class="r">${int(x.n)}</td><td class="r">${pct(x.forecast_mean, 2)}</td><td class="r" title="${esc(x.actual.ci95 ? `95% range ${pct(x.actual.ci95[0], 1)} to ${pct(x.actual.ci95[1], 1)}` : "")}">${pct(x.actual.rate, 2)} <small class="muted">${kn(x.actual)}</small></td></tr>` : ""; };
+    const lo = D.live_by_outcome || {}, a2 = lo.active_2h || {}, g2 = lo.gone_2h || {};
+    const agentW = Object.keys(D.known || {})[0], agent = (D.known || {})[agentW] || {};
+    const steps = [["Count the wallets, not the trades", "Open the coin's top traders. One wallet with thousands of trades is a machine."],
+      ["Compare its buys and sells", "If they are almost equal, it is churning: volume without new money."],
+      ["Watch for tiny repeat buys", "The same wallet buying $0.30 over and over feeds the trade counter, not the price."],
+      ["Check for Mayhem Mode", "pump.fun's own agent trades opted-in coins for 24 hours. Its trades are not buyers."]];
+    $("#main").innerHTML = `<div class="page-h"><div><h1>Bots</h1><p class="lede">A busy chart is not a busy market. How much of a new coin's first 15 minutes of trading comes from one machine, and which machines.</p></div></div>
+      <div class="fac-page"><section class="panel"><div class="kpis">
+        <div><span>Early trades by pump.fun's Mayhem agent</span><strong>${pct(T.mayhem_trade_share, 1)}</strong><small>${pct(T.mayhem_usd_share, 1)} of the volume, ${int(T.trades)} trades stored</small></div>
+        <div><span>Sampled coins it traded</span><strong>${pct(S.mayhem.rate, 0)}</strong><small>${kn(S.mayhem)} in their first 15 minutes</small></div>
+        <div><span>Of those, active at 2 h</span><strong>${pct(mtr.with && mtr.with.rate, 1)}</strong><small>${kn(mtr.with)}; others ${pct(mtr.without && mtr.without.rate, 1)}</small></div>
+        <div><span>One wallet 20%+ of trades</span><strong>${pct(S.bot_heavy.rate, 1)}</strong><small>of sampled coins; active at 2 h ${pct(btr.with && btr.with.rate, 1)} vs ${pct(btr.without && btr.without.rate, 1)}</small></div></div></section>
+      <div class="grid halves">
+        ${panel(`<span id="mayhem">The biggest one: pump.fun's Mayhem agent</span>`, "identified on chain", `<div class="panel-b">
+          <p>${agentW ? addr(agentW, "Mayhem agent address") : ""}</p>
+          <p class="small">Mayhem Mode is an opt-in pump.fun setting: its AI agent buys and sells a new coin for its first 24 hours. This one wallet made <strong>${int((D.bots[0] || {}).trades)}</strong> trades on <strong>${int((D.bots[0] || {}).tokens)}</strong> sampled coins, buying ${usdK((D.bots[0] || {}).buy_usd || 0)} and selling ${usdK((D.bots[0] || {}).sell_usd || 0)}: a median ${"$" + ((D.bots[0] || {}).median_usd || 0).toFixed(2)} a trade.</p>
+          <p class="small muted">${esc(agent.evidence || "")}</p></div>`, "", `<span>Its trades fill the counter and the tape. They are not new buyers.</span>`)}
+        ${panel("Spot it in 30 seconds", "on any coin", `<ol class="steps">${steps.map(([h, t]) => `<li><strong>${h}</strong><span>${t}</span></li>`).join("")}</ol>`, "", `<span>Every coin page now shows who made its first 15 minutes of trading.</span>`)}
+      </div>
+      ${panel("Busiest bots", `wallets on ${int(100)}+ sampled coins, last ~6 days`, `<div class="scroll"><table class="tt fac-t"><thead><tr><th>#</th><th>Wallet</th><th class="r">Trades</th><th class="r">Coins</th><th class="r">Bought</th><th class="r">Sold</th><th class="r">Median trade</th><th class="r">Share of all trades</th></tr></thead><tbody>${D.bots.map((b, i) => `<tr class="fac-row${b.wallet === want ? " open" : ""}" id="w-${esc(b.wallet)}">
+        <td class="muted">${i + 1}</td><td><span class="fac-nm">${addr(b.wallet, "bot address")}${b.label ? `<small>${esc(b.label)}</small>` : ""}</span></td>
+        <td class="r">${int(b.trades)}</td><td class="r">${int(b.tokens)}</td><td class="r">${usdK(b.buy_usd)}</td><td class="r">${usdK(b.sell_usd)}</td><td class="r">$${b.median_usd < 10 ? b.median_usd.toFixed(2) : int(b.median_usd)}</td>
+        <td class="r"><span class="gcell"><span class="gbar" style="--v:${w(Math.min(1, b.share_of_trades / Math.max(D.bots[0].share_of_trades, 1e-9)))}%" aria-hidden="true"></span><span>${pct(b.share_of_trades, 1)}</span></span></td></tr>`).join("")}</tbody></table></div>`, "",
+        `<span>Together these ${int(D.bots.length)} wallets made ${pct(T.listed_bots_trade_share, 0)} of all early trades and ${pct(T.listed_bots_usd_share, 0)} of the volume. Only the Mayhem agent is identified; the rest are unlabelled.</span>`)}
+      <div class="stack-2">
+        ${panel("Does it fool our forecasts?", "graded calls, minute-15 forecast vs what happened", `<div class="scroll"><table class="tt"><thead><tr><th>Coins</th><th class="r">Calls</th><th class="r">We forecast</th><th class="r">Active at 2 h</th></tr></thead><tbody>${fcRow("mayhem", "Mayhem agent traded")}${fcRow("bot_heavy", "One wallet 20%+")}${fcRow("neither", "Neither")}</tbody></table></div>`, "",
+          `<span>Mean forecast against the actual rate. Close means the busy tape did not inflate our odds. Our "active" rule counts each wallet once, so one bot cannot pass it alone; its dollars do count toward the $${int(D.label_usd)}.</span>`)}
+        ${panel("Do the checks tell you anything?", per === "graded" ? "launches after the rules were frozen" : "seen while designing: not yet a graded test", `<div class="scroll"><table class="tt"><thead><tr><th>At minute 15</th><th class="r">With it, active at 2 h</th><th class="r">Without</th><th>Difference</th></tr></thead><tbody>${trk}</tbody></table></div>
+          <p class="small muted" style="padding:0 16px 12px">Coins active at 2 h: Mayhem agent made ${pct(a2.mayhem_share_mean, 1)} of their early trades on average; coins gone by 2 h: ${pct(g2.mayhem_share_mean, 1)}.</p>`, "",
+          `<span>${per === "graded" ? "Graded only on launches after the memo." : "Graded once the rules are memo'd on Solana; until then this is what we saw while designing them."}</span><a href="method.html#bots">Method${ICON.next}</a>`)}
+      </div>
+      <p class="muted small fac-note">Updated ${esc(D.updated.replace("T", " ").slice(0, 16))} UTC from first-15-minute trades of our 12% sample. Descriptions of trading, not claims about any person. Not financial advice.</p></div>`;
+    if (want) { const r = document.getElementById("w-" + want); if (r) requestAnimationFrame(() => r.scrollIntoView({ block: "center", behavior: "smooth" })); }
+    else if (location.hash === "#mayhem") requestAnimationFrame(() => $("#mayhem").scrollIntoView({ block: "start", behavior: "smooth" }));
+  },
   async live() {
     const [card, live] = await Promise.all([get("scorecard.json"), get("live.json"), loadMarket()]);
     shell("live", isSample(card), live.updated, card);
@@ -1255,7 +1309,22 @@ const pages = {
           <div class="scroll"><table class="tt"><tbody>${rows}</tbody></table></div>`, "",
           `<span>Only results measured before this launch's minute 15 count. Rules frozen on Solana 12 Dec 2026, 10:16 UTC. Facts about trading, not about any person.</span><a href="factories.html">Launch factories${ICON.next}</a>`)}</div>`; })()}
       ${f.p_r2 != null ? `<div class="section">${panel("Price odds", "our chance at minute 15", `<div class="panel-b">${barlist([row("Doubles within 2 h", f.p_r2, f.b0_r2), row("Halves within 2 h", f.p_r1, f.b0_r1)], 1)}</div>`)}</div>` : ""}
+      ${(() => { const g = f.flags; if (!g || g.n_trades == null) return "";
+        const kindT = { two_sided: "buys and sells about equal", buy_only: "buys only", sell_only: "sells only", mixed: "mostly one way" }[g.top_kind] || "–";
+        const usd2 = (v) => v == null ? "–" : "$" + (v < 10 ? v.toFixed(2) : int(v));
+        const rows = [[g.b2_mayhem, g.b2_mayhem ? `pump.fun's Mayhem Mode agent made ${pct(g.mayhem_share, 0)} of the trades and ${pct(g.mayhem_usd_share, 0)} of the volume` : "pump.fun's Mayhem Mode agent did not trade it"],
+          [g.b1_bot_heavy, g.b1_bot_heavy ? `One wallet made ${pct(g.top_share, 0)} of the trades (${kindT}, ${usd2(g.top_avg_usd)} a trade)${g.top_is_launch ? ": the launch wallet" : ""}` : g.n_trades < 50 ? "Under 50 trades: not judged" : `No single wallet made 20% of the trades (top: ${pct(g.top_share, 0)})`]]
+          .map(([on, t]) => `<tr><td>${on ? `<span class="tag warn">Warning</span>` : `<span class="tag">Clear</span>`}</td><td>${t}</td></tr>`).join("");
+        return `<div class="section">${panel("Who made the trading", "first 15 minutes", `<div class="kpis">
+          <div><span>Trades</span><strong>${int(g.n_trades)}</strong><small>first 15 minutes</small></div>
+          <div><span>Mayhem agent</span><strong>${pct(g.mayhem_share, 0)}</strong><small>of trades; ${pct(g.mayhem_usd_share, 0)} of volume</small></div>
+          <div><span>Busiest other wallet</span><strong>${pct(g.top_share, 0)}</strong><small>of trades; ${pct(g.top_usd_share, 0)} of volume</small></div>
+          <div><span>Its trades</span><strong>${usd2(g.top_avg_usd)}</strong><small>average; ${kindT}</small></div></div>
+          ${g.top_wallet ? `<div class="lw-line"><span class="muted">Busiest wallet</span>${addr(g.top_wallet, "busiest wallet address")}<a class="btn small" href="${botHref(g.top_wallet)}">Busiest bots${ICON.next}</a></div>` : ""}
+          <div class="scroll"><table class="tt"><tbody>${rows}</tbody></table></div>`, "",
+          `<span>A busy trade count can be one machine. Rules written 13 Dec 2026, frozen once memo'd on Solana; facts about trading, not about any person.</span><a href="bots.html">Bots${ICON.next}</a>`)}</div>`; })()}
       <div class="section">${panel("Proof", `batch ${esc(f.batch_id)}`, `<div class="panel-b"><p class="small">Hash <span class="mono">${esc(f.batch_sha256 || "")}</span><br>${f.block_time ? "Memo landed " + utc(f.block_time) + ", " : ""}${tx(f.memo_sig)}</p>${verifyBtn(f)}</div>`)}</div>`;
+    // (bot share section is rendered inline above)
     // the launch wallet's pump.fun name, when it is a listed factory (names are checked by hand, see factories.json)
     if (f.flags && f.flags.wallet && $("#lw-name")) get("factories.json").then((F) => { const x = (F.factories || []).find((y) => y.wallet === f.flags.wallet);
       if (x && x.pump_name) $("#lw-name").textContent = x.pump_name; }).catch(() => {});
