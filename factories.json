@@ -3294,7 +3294,7 @@
     {
      "alive_2h": false,
      "dex": "meteora-dbc",
-     "fell90": null,
+     "fell90": true,
      "graduated": true,
      "mint": "BYRWHdKnmAHdjmmuy99NzA4Dfckuh2SiMy7tg4S3jAXC",
      "name": "Brume",
@@ -3525,12 +3525,12 @@
    "days": 10,
    "fell90": {
     "ci95": [
-     0.60778,
-     0.94164
+     0.62434,
+     0.9448
     ],
-    "k": 15,
-    "n": 18,
-    "rate": 0.83333
+    "k": 16,
+    "n": 19,
+    "rate": 0.84211
    },
    "first": 1796284499,
    "graduated": {
@@ -6112,9 +6112,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 1267,
+  "answered": 1268,
   "found": 32,
-  "looked": 1293
+  "looked": 1294
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -6127,7 +6127,7 @@
     0.03258
    ],
    "k": 467,
-   "n": 15671,
+   "n": 15672,
    "rate": 0.0298
   },
   "factory_graduated": {
@@ -6142,20 +6142,20 @@
   "factory_launches": 499,
   "fell90_all": {
    "ci95": [
-    0.11724,
-    0.13362
+    0.11736,
+    0.13374
    ],
-   "k": 786,
-   "n": 6278,
-   "rate": 0.1252
+   "k": 787,
+   "n": 6280,
+   "rate": 0.12532
   },
   "graduated": {
    "ci95": [
     0.03793,
-    0.04103
+    0.04102
    ],
    "k": 2396,
-   "n": 60731,
+   "n": 60740,
    "rate": 0.03945
   },
   "graduated_by_launchpad": {
@@ -6198,10 +6198,10 @@
    "pump-fun": {
     "ci95": [
      0.01646,
-     0.01861
+     0.0186
     ],
     "k": 1004,
-    "n": 57368,
+    "n": 57377,
     "rate": 0.0175
    },
    "raydium-launchlab": {
@@ -6224,7 +6224,7 @@
    }
   },
   "launch_wallets_5plus": 2149,
-  "sample_launches_24h_old": 60731,
+  "sample_launches_24h_old": 60740,
   "share_of_graduates_from_factories": 0.2041
  },
  "track": {
@@ -6304,12 +6304,12 @@
     },
     "without": {
      "ci95": [
-      0.03518,
-      0.05913
+      0.03515,
+      0.05908
      ],
      "k": 54,
-     "n": 1182,
-     "rate": 0.04569
+     "n": 1183,
+     "rate": 0.04565
     }
    },
    "f7_sold_unbought": {
@@ -6325,12 +6325,12 @@
     },
     "without": {
      "ci95": [
-      0.03516,
-      0.0603
+      0.03513,
+      0.06024
      ],
      "k": 50,
-     "n": 1084,
-     "rate": 0.04613
+     "n": 1085,
+     "rate": 0.04608
     }
    },
    "f8_handoff": {
@@ -6346,15 +6346,15 @@
     },
     "without": {
      "ci95": [
-      0.03556,
-      0.06005
+      0.03553,
+      0.06
      ],
      "k": 53,
-     "n": 1145,
-     "rate": 0.04629
+     "n": 1146,
+     "rate": 0.04625
     }
    }
   }
  },
- "updated": "2026-12-14T05:47:34Z"
+ "updated": "2026-12-14T05:51:17Z"
 }
