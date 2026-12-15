@@ -4345,6 +4345,16 @@
      "alive_2h": null,
      "dex": "meteora-dbc",
      "fell90": null,
+     "graduated": false,
+     "mint": "8gLbXZPhsTdFQhX3G7SmGpyHbpc65QjzZwp8XHQvKApz",
+     "name": "Rogue Rocket",
+     "symbol": "ROGROC",
+     "t0": 1797342009
+    },
+    {
+     "alive_2h": null,
+     "dex": "meteora-dbc",
+     "fell90": null,
      "graduated": true,
      "mint": "9kpMxPY7Ypxp2w1FFTob2USYDhKhAkGvbPwhLooiSrb5",
      "name": "largecap",
@@ -4502,7 +4512,7 @@
      "t0": 1796935899
     }
    ],
-   "days": 3,
+   "days": 4,
    "fell90": {
     "ci95": [
      0.0,
@@ -4522,9 +4532,9 @@
     "n": 15,
     "rate": 0.93333
    },
-   "last": 1797266625,
+   "last": 1797342009,
    "last_24h": true,
-   "launches": 16,
+   "launches": 17,
    "launchpad": "meteora-dbc",
    "name": "Factory 25",
    "pump_name": null,
@@ -6222,9 +6232,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 2061,
+  "answered": 2062,
   "found": 59,
-  "looked": 2166
+  "looked": 2167
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -6252,20 +6262,20 @@
   "factory_launches": 517,
   "fell90_all": {
    "ci95": [
-    0.11379,
-    0.12916
+    0.11389,
+    0.12927
    ],
-   "k": 840,
-   "n": 6927,
-   "rate": 0.12126
+   "k": 841,
+   "n": 6929,
+   "rate": 0.12137
   },
   "graduated": {
    "ci95": [
     0.03657,
     0.03946
    ],
-   "k": 2555,
-   "n": 67261,
+   "k": 2556,
+   "n": 67280,
    "rate": 0.03799
   },
   "graduated_by_launchpad": {
@@ -6307,21 +6317,21 @@
    },
    "pump-fun": {
     "ci95": [
-     0.01632,
-     0.01835
+     0.01634,
+     0.01836
     ],
-    "k": 1102,
-    "n": 63667,
-    "rate": 0.01731
+    "k": 1103,
+    "n": 63685,
+    "rate": 0.01732
    },
    "raydium-launchlab": {
     "ci95": [
-     0.01661,
-     0.04002
+     0.01659,
+     0.03997
     ],
     "k": 19,
-    "n": 735,
-    "rate": 0.02585
+    "n": 736,
+    "rate": 0.02582
    },
    "stonkfun": {
     "ci95": [
@@ -6334,8 +6344,8 @@
    }
   },
   "launch_wallets_5plus": 2352,
-  "sample_launches_24h_old": 67261,
-  "share_of_graduates_from_factories": 0.1977
+  "sample_launches_24h_old": 67280,
+  "share_of_graduates_from_factories": 0.1976
  },
  "track": {
   "design": {
@@ -6466,5 +6476,5 @@
    }
   }
  },
- "updated": "2026-12-15T13:52:56Z"
+ "updated": "2026-12-15T13:57:19Z"
 }
