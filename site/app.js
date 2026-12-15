@@ -95,7 +95,20 @@ document.addEventListener("scroll", (e) => { if (e.target.classList && e.target.
 const themeBtn = document.querySelector(".theme-btn");
 const syncThemeBtn = () => { if (!themeBtn) return; const light = document.documentElement.dataset.theme === "light", span = themeBtn.querySelector("span");
   if (span) span.textContent = light ? "Dark theme" : "Light theme"; themeBtn.setAttribute("aria-label", light ? "Switch to the dark theme" : "Switch to the light theme"); };
-if (themeBtn) { syncThemeBtn(); themeBtn.addEventListener("click", () => setTimeout(syncThemeBtn)); }
+// One whole-page crossfade (View Transitions); per-element transitions are frozen meanwhile so nothing changes in patches.
+const setTheme = (light) => { const d = document.documentElement; if (light) d.dataset.theme = "light"; else delete d.dataset.theme;
+  try { localStorage.setItem("theme", light ? "light" : "dark"); } catch (e) {} syncThemeBtn(); };
+let themeVT = null;
+if (themeBtn) { syncThemeBtn(); themeBtn.onclick = null; themeBtn.addEventListener("click", () => {
+  const d = document.documentElement, light = !(themeVT ? themeVT.light : d.dataset.theme === "light");   // fast clicks: flip the pending target
+  if (themeVT) themeVT.vt.skipTransition();
+  d.classList.add("theme-swap");
+  const done = () => setTimeout(() => { if (!themeVT) d.classList.remove("theme-swap"); }, 50);
+  if (document.startViewTransition && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const vt = document.startViewTransition(() => setTheme(light)), me = { vt, light }; themeVT = me;
+    vt.finished.finally(() => { if (themeVT === me) themeVT = null; done(); });
+  } else { setTheme(light); done(); }
+}); }
 function markFresh() {
   layoutTables();
   clearTimeout(markFresh.t); markFresh.t = setTimeout(() => document.querySelectorAll("#main .sk").forEach((e) => {

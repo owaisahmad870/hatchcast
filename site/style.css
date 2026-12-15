@@ -666,3 +666,6 @@ a.tag.fac:hover { filter: brightness(1.15); }
 #lw-name:not(:empty) { font-weight: 500; }
 .stack-2 > * + * { margin-top: 14px; }
 .bot-nm { font-weight: 500; font-size: var(--t-s); }
+/* Theme switch: one crossfade of the whole page; element transitions are frozen so nothing lags behind. */
+.theme-swap, .theme-swap *, .theme-swap *::before, .theme-swap *::after { transition: none !important; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .3s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
