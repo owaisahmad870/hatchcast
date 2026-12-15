@@ -463,8 +463,9 @@ async function priceChart(f, again = true) {
 }
 // The same chart, small, for each watchlist row: price line, 0% at minute 15, and marks at minute 15 and hour 2.
 function paintWatch() {
-  document.querySelectorAll("#watch [data-px]").forEach((el) => { const f = COINS[el.dataset.px] || watchGet().find((x) => x.mint === el.dataset.px), P = PX[el.dataset.px]; if (!f || !P) return;
-    if (!P.pts.length) { el.innerHTML = `<span class="muted small">No price data</span>`; return; }
+  document.querySelectorAll("#watch [data-px]").forEach((el) => { const f = COINS[el.dataset.px] || watchGet().find((x) => x.mint === el.dataset.px), P = PX[el.dataset.px]; if (!f) return;
+    if (!P || !P.pts.length) { const v = sinceLaunch(f);      // no chart (yet): the live figure alone
+      el.innerHTML = `<span class="muted small">${P ? "No chart data" : "Loading chart…"}</span>${v == null ? "" : `<span class="${v >= 0 ? "up" : "down"}">${v > 0 ? "+" : ""}${Math.round(100 * v).toLocaleString("en-US")}%</span>`}`; return; }
     const W = Math.max(120, Math.round(el.clientWidth) - 58), HH = 50, vs = P.pts.map((p) => p[1]), hi = Math.max(0.1, ...vs), lo = Math.min(-0.1, ...vs), last = sinceLaunch(f) ?? P.pts[P.pts.length - 1][2] / P.pts[0][2] - 1;
     const x = (t) => (t - f.t0) / (P.t1 - f.t0) * W, y = (v) => 4 + (hi - v) / (hi - lo) * (HH - 8), y5 = (f.outcome || {}).y5;
     const d = P.pts.map((p, i) => i ? `H${x(p[0]).toFixed(1)}V${y(p[1]).toFixed(1)}` : `M${Math.max(0, x(p[0])).toFixed(1)},${y(p[1]).toFixed(1)}`).join("") + `H${W}`;
