@@ -16,26 +16,26 @@ About 48,000 tokens launch on Solana launchpads every day. Most stop trading wit
 - It fingerprints each batch of forecasts on Solana, so nobody (including us) can change a forecast after the fact.
 - It grades every forecast against what happened, on a public scorecard, by the rules written down beforehand.
 
-It also shows what surrounds each call: launch-wallet warnings, the launch wallet's earlier coins, how much of the early trading was one machine, surging name "narratives", copycat names, each launchpad's base rate, and each token's life so far.
+It also shows the context of each forecast: the coin's price since launch, launch-wallet warnings, the launch wallet's earlier coins, how much of the early trading came from one automated wallet, narratives surging in coin names and who launched them, copycat names, and each launchpad's typical rate.
 
-**The record so far** (live scorecard, 15 Dec 02:30 UTC, model v2 under the $1,000 rule): **5,482 calls** written to Solana before their outcome, **5,417 graded**, 275 active at 2 h (5.1%). When we said under 5%, 1.0% were active (48 of 4,692). When we said 50% or more, 55.3% were (83 of 150). Skill against each launchpad's typical rate was above zero on every day from 7 to 14 Dec (95% range above zero on 7 of 8 days).
+**The record so far** (live record, 15 Dec 09:39 UTC, model v2 under the $1,000 rule): **5,643 forecasts** recorded on Solana before their result, **5,598 graded**, 285 active at 2 h (5.1%). When we said under 5%, 1.0% were active (50 of 4,849). When we said 50% or more, 55.1% were active (86 of 156). Skill against each launchpad's typical rate was above zero on every day from 7 to 14 Dec (95% range above zero on 7 of 8 days).
 
 ## What each page does, and when to use it
 
 | Page | What it shows | Best for |
 |---|---|---|
-| **Radar** (home) | Open calls ranked by our chance; live market cells (FDV, top-10 hold, last-hour trades and volume) from GeckoTerminal; just-resolved calls; calls still active at 6 h with a live "traded in the last hour" count; Pulse, Narratives and Launchpads in one side box | Scanning every launchpad in seconds |
-| **Launches** | Every recent call: our chance at 2 h and 6 h, how it compares with the launchpad's typical rate, the graded result; filters by launchpad, chance and outcome | Tracking calls over time |
-| **Token page** | The frozen call, what happened at 2 h, 6 h and 7 days, the token's life in each window, "will it last?" base rates from 18 months of history, live market, launch-wallet check, and its proof batch with a verify button | Checking one coin in depth |
-| **Narratives** | Words in new token names that run at twice their usual rate or more, by launchpad, grouped as born, rising, peaking or fading; which narratives have staying power; copycat storms (5+ launches of one name in an hour) | Spotting copycat waves early |
-| **Proof** | Calibration (what we said vs what happened, with 95% ranges), daily skill against each launchpad's typical rate, the survival funnel, best calls and misses, warning tests, and "Verify a batch yourself" (the browser downloads a batch, hashes it and reads its memo from Solana) | Trusting the numbers without trusting us |
+| **Radar** (home) | Open forecasts, highest chance first, with tags (warnings, narrative, factory, bot volume) and quick filters; the record in three numbers; a watchlist saved in the browser; live market cells from GeckoTerminal; recent results; Pulse, Narratives and Launchpads in one side box | Scanning every launchpad in seconds |
+| **Launches** | Every recent forecast: our chance at 2 h and 6 h, how it compares with the launchpad's typical rate, and the graded result; filters by launchpad, chance and status | Following forecasts over time |
+| **Coin page** | A plain-language summary (fixed sentences, no AI), the price since launch with the forecast and result marked on it, the forecast, what happened at 2 h, 6 h and 7 days, launch-wallet and bot checks, "will it last?" rates from 18 months of history, and its Solana record with a verify button | Checking one coin in depth |
+| **Narratives** | Words in new coin names running at twice their usual rate or more, grouped as born, rising, peaking or fading; who launched each word first and most, and which listed bots trade it; which narratives last; copycat names | Seeing whether a trend is many people or one wallet |
+| **Proof** | What we said against what happened, with 95% ranges; skill by day; best and worst forecasts; warning tests; the full record as a CSV download; and "Verify a forecast batch" (the browser downloads a batch, hashes it and reads its record from Solana) | Trusting the numbers without trusting us |
 | **Factories** | Launch wallets that open coin after coin and graduate almost all of them, with each wallet's address, pump.fun name and every sampled coin; each coin page shows its launch wallet's earlier launches | Seeing who is behind a fresh graduate |
 | **Bots** | How much of a coin's first 15 minutes of trading was one machine: pump.fun's Mayhem Mode agent (22.9% of all early trades, identified on chain) and the busiest bots, with a check that our odds are not inflated by them | Telling a busy chart from a busy market |
 | **Pulse · Search · Method** | The full live event stream; search for any coin, word or token link; every rule in plain words | Following along; finding one coin; checking the rules |
 
 ## Screenshots
 
-| Radar: hot launches, live market, Pulse | A token: our call, what happened, its life so far |
+| Radar: open forecasts, tags, the record | A coin: summary, price since launch, our forecast |
 |---|---|
 | ![Radar](docs/img/radar.png) | ![Token page](docs/img/token.png) |
 
@@ -72,7 +72,7 @@ CoinGecko on-chain data (GeckoTerminal) is the only market data source. The pipe
 | `/coins/solana/market_chart/range` | SOL price, used as a feature |
 | `/key` | Daily credit budget check |
 
-In the visitor's browser the site refreshes the "Now · last hour" volume, FDV and top-10 holder cells from GeckoTerminal's free public API (one queued call every 10 s, no key). Data is attributed on every page: "On-chain data provided by GeckoTerminal, powered by CoinGecko API".
+In the visitor's browser the site refreshes the "Now · last hour" volume, FDV and top-10 holder cells, and loads each coin page's price chart, from GeckoTerminal's free public API (one queued call every 10 s, no key). Data is attributed on every page: "On-chain data provided by GeckoTerminal, powered by CoinGecko API".
 
 ## How Solana is used
 
