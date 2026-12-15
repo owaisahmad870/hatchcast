@@ -49,7 +49,22 @@ def warn_share(mints, flags):
     return out
 
 
-def build(launches, feats, y5, now_s, min_24h=15, top=30, flags=None):
+def who(ms, info, hist, bots):
+    """Who is behind a word, over the 96 h window: its first launch, its first sampled launch (only those have a known
+    launch wallet), the wallets that launched it 2+ times, and the listed bots that were a coin's busiest wallet.
+    hist: launch_history rows (launch wallets), bots: bot_share rows (top_wallet is already blank unless listed)."""
+    coin = lambda t, m: {"mint": m, "t0": t, "name": info[m][1], "symbol": info[m][2]}
+    ms = sorted((t, m) for t, m, _ in ms)
+    known = [(t, m) for t, m in ms if (hist.get(m) or {}).get("wallet")]
+    top = lambda c, least: [{"wallet": w, "coins": n} for w, n in sorted(c.items(), key=lambda x: (-x[1], x[0])) if n >= least][:3]
+    traded = [bots[m] for _, m in ms if m in bots]
+    return {"first": coin(*ms[0]), "first_sampled": {**coin(*known[0]), "wallet": hist[known[0][1]]["wallet"]} if known else None,
+            "sampled": len(known), "launchers": top(collections.Counter(hist[m]["wallet"] for _, m in known), 2),
+            "bots_checked": len(traded), "mayhem": sum(bool(b.get("b2_mayhem")) for b in traded),
+            "bots": top(collections.Counter(b["top_wallet"] for b in traded if b.get("top_wallet") and not b.get("top_is_launch")), 1)}
+
+
+def build(launches, feats, y5, now_s, min_24h=15, top=30, flags=None, hist=None, bots=None):
     """launches: rows with token, dex, pool_created_at, token_name, token_symbol. Returns the themes document."""
     first, dex = {}, {}                                         # dex: the launchpad of each token's first pool
     for r in launches:
@@ -89,6 +104,7 @@ def build(launches, feats, y5, now_s, min_24h=15, top=30, flags=None):
                      "first_seen_utc": min(t for t, _, _ in ms),          # earliest launch with the word in the 96 h window
                      "sample_tokens": len(sample), "alive_at_minute_15": sum(live[m] for m in sample),
                      "alive_2h": {"survived": int(k), "of_live_labelled": len(lab), "ci95": wilson(k, len(lab))}, "_m": mints,
+                     **({"who": who(ms, first, hist, bots or {})} if hist else {}),
                      **({"warnings": warn_share(mints, flags)} if flags and any(m in flags for m in mints) else {})})
 
     def dedupe(rows, cap=None):                                # drop a theme whose launches mostly belong to a stronger one
@@ -113,10 +129,16 @@ def run(data, now):
     from .creators import latest
     data = pathlib.Path(data)
     now_s = int(now.timestamp())
+    try:                                                       # display only: never stops the themes
+        from .bots import latest as bot_latest
+        from .launchers import latest as hist_latest
+        hist, bots = hist_latest(data), bot_latest(data)
+    except Exception as e:
+        print("themes: launch wallets unavailable:", repr(e)[:200]); hist = bots = None
     doc = build(read_all(data / "launches", ["token", "dex", "pool_created_at", "token_name", "token_symbol"]),
                 read_all(data / "features_T", ["mint", "secs_since_last_trade"]),
                 {r["mint"]: r["y"] for r in relabel(read_all(data / "labels_y5", ["mint", "y", "wallets", "usd", "exhausted"]), live_usd())},
-                now_s, flags=latest(data))
+                now_s, flags=latest(data), hist=hist, bots=bots)
     doc["updated"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     (data / "themes.json").write_text(json.dumps(doc, indent=1, sort_keys=True, ensure_ascii=False), encoding="utf-8", newline="\n")
     return doc

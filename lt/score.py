@@ -257,7 +257,7 @@ def run(data, now):
         from . import search
         rows_s = search.build(feats, firstp, {r["mint"]: round(r["p_y5"], 4) for r in rows if r.get("p_y5") is not None},
                               labels["y5"], {m: {**fl.get(m, {}), **lh.get(m, {})} for m in set(fl) | set(lh)}, now_s)
-        search.write(data, rows_s, card["updated"])
+        search.write(data, rows_s, card["updated"], search.busiest(rows_s, lh))
     except Exception as e:
         print("search index failed:", repr(e)[:200])
     # ---- feed of recent forecasts for the Live and token pages ----

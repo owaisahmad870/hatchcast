@@ -275,10 +275,9 @@ tr.fresh > td:first-child { box-shadow: inset 3px 0 0 var(--yolk); }
   .bump { animation: bump 2.5s ease-out; border-radius: 4px; } @keyframes bump { 0% { background: rgba(242, 179, 61, .26); } 100% { background: transparent; } } }
 /* the item a link pointed at (?w=): lit, then settles */
 .rows > .target { background: rgba(242, 179, 61, .14); }
-.rows > .name.target { box-shadow: inset 3px 0 0 var(--yolk); }
-@media (prefers-reduced-motion: no-preference) { .rows > .target { animation: target 6s ease-out forwards; } .rows > .name.target { animation: target-edge 6s ease-out forwards; }
-  @keyframes target { 0%, 60% { background: rgba(242, 179, 61, .14); } 100% { background: transparent; } }
-  @keyframes target-edge { 0%, 60% { background: rgba(242, 179, 61, .14); box-shadow: inset 3px 0 0 var(--yolk); } 100% { background: transparent; box-shadow: inset 3px 0 0 transparent; } } }
+@media (prefers-reduced-motion: no-preference) { .rows > .target { animation: target 6s ease-out forwards; }
+  @keyframes target { 0%, 60% { background: rgba(242, 179, 61, .14); } 100% { background: rgba(242, 179, 61, .06); } }
+}
 /* new or just-updated Pulse items: a soft amber wash and edge that fade out over about 30 s */
 .msg.fresh { position: relative; }
 .msg.fresh::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(242, 179, 61, .16), rgba(242, 179, 61, .04) 55%, transparent); box-shadow: inset 3px 0 0 var(--yolk); }
@@ -671,3 +670,22 @@ a.tag.fac:hover { filter: brightness(1.15); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 .theme-spin { animation: theme-spin .52s cubic-bezier(.3, 1.3, .5, 1); }
 @keyframes theme-spin { from { transform: rotate(-140deg) scale(.4); } to { transform: none; } }
+/* Landing: the element a link names (#id) stays marked until another one is opened. */
+[id] { scroll-margin-top: 70px; }
+tr.lit > td { background: var(--yolk-soft) !important; } tr.lit > td:first-child { box-shadow: inset 3px 0 0 var(--yolk) !important; }
+section.lit, .section.lit > .panel { border-color: var(--yolk); box-shadow: 0 0 0 1px var(--yolk); }
+h2.lit { box-shadow: -10px 0 0 var(--panel), -13px 0 0 var(--yolk); }
+@media (prefers-reduced-motion: no-preference) { .lit, .section.lit > .panel { animation: lit .9s ease-out 2; } @keyframes lit { 50% { filter: brightness(1.25); } } }
+/* Narrative chips beside a coin, and tags above a narrative card's full-card link */
+.sub .chip, .tagline .chip { font-size: var(--t-2xs); } .tagline { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .tagline:empty { display: none; }
+.nar a.fac, .msg a.fac, .msg a.chip { position: relative; z-index: 1; }
+.bot-c { display: inline-flex; align-items: center; gap: 8px; } .who-w { display: inline-flex; align-items: center; gap: 8px; }
+.tall-t { max-height: 520px; overflow: auto; }
+.rows-full { grid-column: 1 / -1; margin: -4px 0 6px; min-width: 0; }
+.who summary { cursor: pointer; width: max-content; color: var(--yolk); font-size: var(--t-xs); } .who[open] summary { margin-bottom: 8px; }
+.who dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: var(--t-xs); } .who dt { color: var(--muted); }
+.who dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; } .who p { margin: 8px 0 0; color: var(--muted); font-size: var(--t-2xs); }
+@media (max-width: 40rem) { .who dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .who dd { margin-bottom: 8px; } .who dt:empty { display: none; } }
+.rows > .fig.target, .rows > .track.target { background: none; animation: none; }
+.rows > .name.target, .rows > .rows-full.target { border: 1px solid var(--yolk); border-radius: 4px; padding: 4px 9px; }
+.sub a.chip, .tagline a.chip, .fac-in p a.chip { color: var(--yolk); } .rows .name .tag { margin: 1px 2px 3px 0; }

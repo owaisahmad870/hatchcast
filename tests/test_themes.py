@@ -63,3 +63,15 @@ def test_per_launchpad_counts_add_up_to_the_totals():
                                  "pump-fun": {"launches_24h": 20, "launches_prior_72h": 6}}
     assert sum(v["launches_24h"] for v in m["by_launchpad"].values()) == m["launches_24h"] == 30
     assert sum(v["launches_prior_72h"] for v in m["by_launchpad"].values()) == m["launches_prior_72h"] == 6
+
+
+def test_who_names_first_launch_repeat_wallets_and_listed_bots():
+    info = {m: (t, m, m) for m, t in (("A", 10), ("B", 20), ("C", 30))}
+    ms = [(t, m, m) for m, (t, _, _) in info.items()]
+    hist = {"B": {"wallet": "W"}, "C": {"wallet": "W"}}          # A is outside the sample: its launch wallet is unknown
+    bots = {"B": {"b2_mayhem": True, "top_wallet": "BOT", "top_is_launch": False}, "C": {"b2_mayhem": False, "top_wallet": "W", "top_is_launch": True}}
+    from lt.themes import who
+    w = who(ms, info, hist, bots)
+    assert w["first"]["mint"] == "A" and w["first_sampled"]["mint"] == "B" and w["first_sampled"]["wallet"] == "W"
+    assert w["launchers"] == [{"wallet": "W", "coins": 2}] and w["bots"] == [{"wallet": "BOT", "coins": 1}]   # a launch wallet is not a bot
+    assert (w["mayhem"], w["bots_checked"]) == (1, 2)

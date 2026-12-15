@@ -33,7 +33,7 @@ setInterval(async () => {
   if (document.hidden || !STATE) return;
   try {
     const d = await (await fetch(DATA + "scorecard.json?v=" + Date.now())).json();
-    if (Date.parse(d.updated) > STATE.updated) { const y = scrollY; await pages[page](); markFresh(); scrollTo(0, y); }
+    if (Date.parse(d.updated) > STATE.updated) { const y = scrollY; await pages[page](); markFresh(); land(); scrollTo(0, y); }
     await liveMarket(); liveNet(); liveTop();
   } catch (e) { /* keep showing what we have */ }
 }, 60000);
@@ -265,6 +265,7 @@ const raised = (g) => g ? Object.keys(FLAG).filter((k) => g[k]) : [];
 // share's 95% range lies wholly above the share across all launches, and only for warnings with a measured effect.
 const SHORT = { f1_launch_heavy: "launch wallet bought half or more early", f2_launch_sold_out: "launch wallet sold out in 15 min",
   f3_concentrated: "top 5 wallets made 80%+ of buying", f4_repeat_launcher: "repeat launch wallet", f5_shared_funder: "shared funder" };
+const TAGF = { b2_mayhem: "Mayhem", b1_bot_heavy: "Bot volume", f6_factory: "Factory" };   // the tags Search can filter by (?tag=)
 let THEMES = {}, WARN_BASE = null;
 const setThemes = (t) => { THEMES = {}; WARN_BASE = (t && t.warnings_all_launches) || null;
   ((t && t.surging) || []).concat((t && t.biggest) || []).forEach((x) => { if (!THEMES[x.theme]) THEMES[x.theme] = x; }); };
@@ -355,17 +356,45 @@ const themeWarnLine = (x) => { const w = x && x.warnings; if (!w || !w.n || !WAR
   const tip = `Share of this word's ${w.n} sampled launches (last 24 h) carrying each warning, against all sampled launches. ${ks.map((k) => `${SHORT[k]}: ${w[k].k} of ${w.n}`).join("; ")}.${w.n < 30 ? " Small sample: never highlighted below 30 launches." : ""}`;
   return `<span title="${esc(tip)}">Warnings: ${ks.map((k) => `<span class="${hot.includes(k) ? "down" : ""}">${TINY[k]} ${pct(w[k].rate, 0)}</span> (avg ${pct(WARN_BASE[k].rate, 0)})`).join(" · ")}${w.n < 30 ? ` · ${w.n} launches, small sample` : ""}</span>`; };
 const themeTagsWarn = (x) => themeWarn(x).map((k) => `<span class="tag warn" title="All launches: ${pct(WARN_BASE[k].rate, 0)}. Based on ${x.warnings.n} sampled launches in 24 h.">${pct(x.warnings[k].rate, 0)} of launches: ${SHORT[k]}</span>`).join(" ");
-const warnTag = (f) => { const r = raised(f.flags).filter(telling); return r.length ? `<span class="tag warn" title="${esc(r.map((k) => FLAG[k](f.flags)).join("; "))}">${r.length} warning${r.length > 1 ? "s" : ""}</span>` : ""; };
+const warnTag = (f) => { const r = raised(f.flags).filter(telling); return r.length ? `<a class="tag warn fac" href="${coinHref(f.mint, "#wallet-check")}" title="${esc(r.map((k) => FLAG[k](f.flags)).join("; "))}. Open the check.">${r.length} warning${r.length > 1 ? "s" : ""}</a>` : ""; };
 // Launch-wallet history (prereg/launch_history_v1.md): what the launch wallet's earlier sampled launches did, as known at minute 15.
 const histLine = (g) => !g || g.h_prior == null ? "" : !g.h_prior ? "First launch from this launch wallet in our sample"
   : `Launch wallet's ${int(g.h_prior)} earlier launch${g.h_prior > 1 ? "es" : ""}: ${int(g.h_grad)} graduated${g.h_r_n ? `, ${int(g.h_fell90)} of ${int(g.h_r_n)} fell 90%+ in 6 h` : ""}${g.h_y5_n ? `, ${int(g.h_y5)} of ${int(g.h_y5_n)} active at 2 h` : ""}`;
+// Words of a coin's name, the same cut as lt/themes.py terms(), matched to the tracked narratives.
+const STOPW = new Set("the of and coin token sol solana pump fun official inu for you new meme this that with from not are was has its our your one all day www com http https".split(" "));
+const wordsOf = (f) => { const out = new Set(); for (const t of [f.name || "", f.symbol || ""])
+  for (const w of t.replace(/([a-z])(?=[A-Z])/g, "$1 ").normalize("NFKC").toLowerCase().match(/[a-z0-9]+|[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+|[\u{1f300}-\u{1faff}\u2600-\u27bf]/gu) || [])
+    if (!STOPW.has(w) && !/^\d+$/.test(w) && !(/^[\x00-\x7f]+$/.test(w) && w.length < 3)) out.add(w);
+  return [...out]; };
+const themeHref = (w) => `themes.html?w=${encodeURIComponent(w)}`;
+const themeChip = (w, label = "") => `<a class="chip" href="${themeHref(w)}" title="Narrative: “${esc(w)}”${THEMES[w] ? `, ${int(THEMES[w].launches_24h)} launches in 24 h` : ""}. Open it on Narratives.">${label}${esc(w)}</a>`;
+const narTags = (f, max = 1) => wordsOf(f).filter((w) => Object.hasOwn(THEMES, w)).sort((a, b) => THEMES[b].lift_vs_own_history - THEMES[a].lift_vs_own_history).slice(0, max).map((w) => themeChip(w, "Narrative: ")).join("");
+const coinHref = (m, at = "") => `t.html?mint=${encodeURIComponent(m)}${at}`;
+// Rows of search.json (24 h sample) as coins; idx.top names the busiest wallet only where it is a listed bot or the launch wallet.
+const decodeRow = (idx) => (r) => { const b = (idx.top || {})[r[0]], flags = Object.fromEntries(idx.flags.map((k, i) => [k, !!(r[8] & (1 << i))]));
+  if (b) Object.assign(flags, { top_wallet: b[0], top_share: b[1], top_avg_usd: b[2], top_is_launch: b[3] });
+  return { mint: r[0], name: r[1], symbol: r[2], dex: r[3], t0: r[4], live: r[5], p_y5: r[6], y5: r[7], flags }; };
+// A narrative whose sampled launches mostly come from one launch wallet (half or more, 5+ sampled).
+const oneWallet = (x) => { const h = x && x.who, t = h && h.launchers[0]; return t && h.sampled >= 5 && t.coins / h.sampled >= 0.5 ? t : null; };
+const oneTag = (x) => { const t = oneWallet(x); return t ? ` <a class="tag warn fac" href="${themeHref(x.theme)}" title="One launch wallet opened ${int(t.coins)} of the ${int(x.who.sampled)} sampled coins with this word, last 4 days. See which.">One wallet: ${int(t.coins)} of ${int(x.who.sampled)}</a>` : ""; };
+// A link that names an element (#id) lands on it: scrolled to once, and kept lit until another one is opened.
+let LANDED = "";
+const hashId = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ""; } };
+function land() {
+  document.querySelectorAll(".lit").forEach((e) => e.classList.remove("lit"));
+  const id = hashId(), el = id && document.getElementById(id); if (!el) return;
+  el.classList.add("lit");
+  if (LANDED === id) return; LANDED = id;
+  requestAnimationFrame(() => el.scrollIntoView({ block: el.matches("tr") && !el.classList.contains("open") ? "center" : "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+}
+addEventListener("hashchange", () => { LANDED = ""; (page === "bots" || page === "factories" ? pages[page]().then(markFresh) : Promise.resolve()).then(land); });
 const facHref = (w) => w ? `factories.html#w-${encodeURIComponent(w)}` : "factories.html";
 const facTag = (f) => f.flags && f.flags.f6_factory ? `<a class="tag warn fac" href="${facHref(f.flags.wallet)}" title="${esc(histLine(f.flags))}. Factory pattern: 5+ earlier launches, half or more graduated. Open its factory.">Factory</a>` : "";
 // Bot share (prereg/bot_share_v1.md): first 15 minutes only.
 const botHref = (w) => w ? `bots.html#w-${encodeURIComponent(w)}` : "bots.html";
 const botTags = (f) => { const g = f.flags; if (!g) return "";
   return (g.b2_mayhem ? `<a class="tag warn fac" href="bots.html#mayhem" title="pump.fun's Mayhem Mode agent traded it in its first 15 minutes${g.mayhem_share != null ? `: ${pct(g.mayhem_share, 0)} of trades` : ""}. Opt-in machine trading.">Mayhem</a>` : "")
-    + (g.b1_bot_heavy ? `<a class="tag warn fac" href="${botHref(g.top_wallet)}" title="One wallet made ${pct(g.top_share, 0)} of the first 15 minutes' trades${g.top_avg_usd != null ? `, about $${g.top_avg_usd < 10 ? g.top_avg_usd.toFixed(2) : Math.round(g.top_avg_usd)} a trade` : ""}${g.top_is_launch ? " (the launch wallet)" : ""}.">Bot volume</a>` : ""); };
+    + (g.b1_bot_heavy ? `<a class="tag warn fac" href="${g.top_wallet && !g.top_is_launch ? botHref(g.top_wallet) : `bots.html#coin-${encodeURIComponent(f.mint)}`}" title="One wallet made ${g.top_share != null ? pct(g.top_share, 0) : "20%+"} of the first 15 minutes' trades${g.top_avg_usd != null ? `, about $${g.top_avg_usd < 10 ? g.top_avg_usd.toFixed(2) : Math.round(g.top_avg_usd)} a trade` : ""}${g.top_is_launch ? " (the launch wallet)" : ""}.">Bot volume</a>` : ""); };
 // A wallet address: short form, full on hover, a copy button and a Solscan link.
 const addr = (a, label) => a ? `<span class="addr"><span class="mono" title="${esc(a)}">${esc(short(a))}</span><button type="button" class="copy" data-copy="${esc(a)}" aria-label="Copy ${esc(label || "address")}" title="Copy full address">${ICON.copy}</button><a href="https://solscan.io/account/${encodeURIComponent(a)}" target="_blank" rel="noopener" title="Open on Solscan">Solscan</a><a href="https://pump.fun/profile/${encodeURIComponent(a)}" target="_blank" rel="noopener" title="Open its pump.fun profile">pump.fun</a></span>` : "";
 document.addEventListener("click", async (e) => { const b = e.target.closest("[data-copy]"); if (!b) return;
@@ -373,7 +402,7 @@ document.addEventListener("click", async (e) => { const b = e.target.closest("[d
   try { await navigator.clipboard.writeText(b.dataset.copy); b.classList.add("done"); b.title = "Copied"; setTimeout(() => { b.classList.remove("done"); b.title = "Copy full address"; }, 1400); }
   catch (err) { b.title = "Copy failed"; } });
 const tokCell = (f, extra = "") => `<div class="tok">${avatar(f)}<div class="nm"><div><a href="t.html?mint=${encodeURIComponent(f.mint)}">${esc(f.name || short(f.mint))}</a>${f.symbol ? `<span class="sym">${esc(f.symbol)}</span>` : ""}</div>
-  <div class="sub">${lpLink(f)}<span class="hide-s">·</span> ${ago(f.t0)}${extra} ${facTag(f)}${botTags(f)}${warnTag(f)}</div></div></div>`;
+  <div class="sub">${lpLink(f)}<span class="hide-s">·</span> ${ago(f.t0)}${extra} ${facTag(f)}${botTags(f)}${warnTag(f)}${narTags(f)}</div></div></div>`;
 // the launchpad mark and name open the token on its launchpad (Jupiter where we have no launchpad link)
 const lpLink = (f) => { const m = encodeURIComponent(f.mint), lp = LP_LINK[f.dex];
   return `<a class="padlink" href="${lp ? lp[0](m) : "https://jup.ag/tokens/" + m}" target="_blank" rel="noopener" title="Open ${esc(f.symbol || "this token")} on ${lp ? lp[1] : "Jupiter"}">${padIcon(f.dex)}<span>${pad(f.dex)}</span></a>`; };
@@ -453,11 +482,11 @@ const cellVal = (td) => { if (!td) return null; if (td.dataset.v != null) return
 const tableKey = (t) => page + ":" + [...document.querySelectorAll("#main table")].indexOf(t);
 function sortBy(t, col, dir) {
   const body = t.tBodies[0]; if (!body) return;
-  const rows = [...body.rows], v = (r) => cellVal(r.cells[col]);
+  const rows = [...body.rows].filter((x) => !x.classList.contains("fac-coins")), v = (r) => cellVal(r.cells[col]);
   const cmp = (a, b) => { const x = v(a), y = v(b); if (x == null || y == null) return (x == null) - (y == null);
     return (typeof x === typeof y ? (x < y ? -1 : x > y ? 1 : 0) : typeof x === "number" ? -1 : 1) * dir; };
   const out = rows.slice().sort(cmp);
-  if (out.some((r, i) => r !== rows[i])) out.forEach((r) => body.appendChild(r));
+  if (out.some((r, i) => r !== rows[i])) out.forEach((r) => { const d = r.nextElementSibling; body.appendChild(r); if (d && d.classList.contains("fac-coins")) body.appendChild(d); });
   t.querySelectorAll("th").forEach((th, i) => th.setAttribute("aria-sort", i === col ? (dir > 0 ? "ascending" : "descending") : "none"));
 }
 const sortClick = (th) => { const t = th.closest("table"), col = [...th.parentNode.children].indexOf(th), k = tableKey(t);
@@ -680,7 +709,7 @@ function pointAt(word, showAll) {
   if (!a) { const h = $(".page-h"); if (h) h.insertAdjacentHTML("afterend", `<p class="notice">“${esc(word)}” is not among the surging or biggest narratives right now. <a href="${href}">See every launch named with it${ICON.next}</a></p>`); return; }
   const cells = [a.closest(".name") || a];
   for (let n = cells[0].nextElementSibling; n && !n.classList.contains("name") && cells[0].classList.contains("name"); n = n.nextElementSibling) cells.push(n);
-  cells.forEach((c) => c.classList.add("target"));
+  cells.forEach((c) => { c.classList.add("target"); const d = c.querySelector("details"); if (d) d.open = true; });
   cells[0].scrollIntoView({ block: "center" }); a.focus({ preventScroll: true });
 }
 function barlist(rows, max, plain) {
@@ -690,7 +719,7 @@ function barlist(rows, max, plain) {
       <div class="fill${r.dim ? " dim" : ""}" style="width:${w((r.v || 0) / max)}%"></div>
       ${r.lo != null ? `<div class="ci" style="left:${w(r.lo / max)}%;width:${w((r.hi - r.lo) / max)}%"></div>` : ""}
       ${r.tick != null ? `<div class="tick" style="left:calc(${w(r.tick / max)}% - 1px)"></div>` : ""}</div>
-    <div class="fig">${r.text}${r.small ? `<small>${r.small}</small>` : ""}</div>${x4 ? `<div class="fig">${r.extra ?? ""}</div>` : ""}`).join("") + `</div>`;
+    <div class="fig">${r.text}${r.small ? `<small>${r.small}</small>` : ""}</div>${x4 ? `<div class="fig">${r.extra ?? ""}</div>` : ""}${r.after ? `<div class="rows-full">${r.after}</div>` : ""}`).join("") + `</div>`;
 }
 const niceMax = (v) => { const steps = [0.05, 0.1, 0.2, 0.25, 0.5, 1]; return steps.find((s) => s >= v) || 1; };
 const rateRow = (name, r, sub) => ({ name, sub, v: r.rate || 0, lo: r.ci95 && r.ci95[0], hi: r.ci95 && r.ci95[1], text: pct(r.rate, 1), small: `${int(r.k)} of ${int(r.n)}`,
@@ -824,7 +853,7 @@ const MARK = { forecast: svg(`<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7
   copycat: svg(`<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/>`), launchpad: svg(`<path d="M5 19c2-6 6-10 14-14"/><path d="M14 5h5v5"/>`) };
 const MISS = svg(`<path d="M6 6l12 12M18 6L6 18"/>`);
 const tok = (e) => `<a href="t.html?mint=${encodeURIComponent(e.mint)}">${esc(e.name || short(e.mint))}</a>${e.symbol ? ` <span class="muted">${esc(e.symbol)}</span>` : ""}`;
-const themeTags = (e) => (e.themes || []).map((t) => `<a class="chip" href="themes.html">${esc(t)}</a>`).join("");
+const themeTags = (e) => (e.themes || []).map((w) => themeChip(w, "Narrative: ")).join("");
 // One event as a row: what happened in plain words on the left, the one figure that matters on the right, and the
 // token's links. Launch-wallet warnings ride on token events when the launch carries them.
 const FLAGS = {};   // mint -> flag row, from live.json (the feed itself carries no flags)
@@ -854,7 +883,7 @@ function message(e) {
     head = `Narrative surging: <a class="stretch" href="search.html?q=${encodeURIComponent(e.theme)}" title="See every sampled launch with “${esc(e.theme)}” in its name"><strong>${esc(e.theme)}</strong></a>`;
     body = `${e.usual < 1 ? "A word almost never used before." : "Usually " + int(e.usual) + " launches a day."} For example ${e.examples.map(esc).join(", ")}.`;
     fig = `<strong class="fig">${int(e.launches_24h)}</strong><small>launches, 24 h</small>`;
-    const tw = themeWarnLine(THEMES[e.theme]); if (tw) body += `<div class="msg-warn">${tw}</div>`;
+    const tw = [oneTag(THEMES[e.theme]), themeWarnLine(THEMES[e.theme])].filter(Boolean).join(" "); if (tw) body += `<div class="msg-warn">${tw}</div>`;
   } else if (e.kind === "copycat") {
     left = `<span class="mark" aria-hidden="true">${MARK.copycat}</span>`;
     head = `Copycat name: <a class="stretch" href="search.html?q=${encodeURIComponent(e.name)}" title="See the launches with this name"><strong>${esc(e.name)}</strong></a>`;
@@ -869,8 +898,8 @@ function message(e) {
   const token = e.kind === "forecast" || e.kind === "outcome";
   return `<li class="msg k-${e.kind}${e.kind === "outcome" && !e.hit ? " miss" : ""}${warn.length ? " warned" : ""}" data-id="${esc(e.id)}">${left || `<span class="mark" aria-hidden="true">${MARK[e.kind]}</span>`}
     <div class="msg-main"><div class="msg-head">${head}</div>${body ? `<div class="msg-body">${body}</div>` : ""}
-      ${warn.length ? `<div class="msg-warn">${warn.map((k) => `<span class="tag warn">${esc(FLAG[k](g))}</span>`).join("")}</div>` : ""}
-      <div class="msg-meta"><time datetime="${new Date(e.ts * 1000).toISOString()}" title="${utc(e.ts)}">${ago(e.ts)}</time>${e.dex && token ? `<span>${padIcon(e.dex)} ${pad(e.dex)}</span>` : ""}${themeTags(e)}</div></div>
+      ${warn.length ? `<div class="msg-warn">${warn.map((k) => `<a class="tag warn fac" href="${coinHref(e.mint, "#wallet-check")}">${esc(FLAG[k](g))}</a>`).join("")}</div>` : ""}
+      <div class="msg-meta"><time datetime="${new Date(e.ts * 1000).toISOString()}" title="${utc(e.ts)}">${ago(e.ts)}</time>${e.dex && token ? `<span>${padIcon(e.dex)} ${pad(e.dex)}</span>` : ""}${token ? facTag(f) + botTags(f) : ""}${themeTags(e)}</div></div>
     <div class="msg-side"><div class="msg-fig">${fig}</div>${token ? acts(f) : evLinks(e)}</div></li>`;
 }
 const BUCKETS = [[15 * 60, "Last 15 minutes"], [3600, "15 to 60 minutes ago"], [6 * 3600, "1 to 6 hours ago"], [Infinity, "Earlier"]];
@@ -936,12 +965,12 @@ const pages = {
     // right column: narratives and launchpads
     setThemes(themes);                    // before the list: its warning lines need the all-launch baseline
     const surging = themes ? themes.surging.slice(0, 6) : [];
-    const nar = surging.length ? `<ul class="nar">${surging.map((t) => `<li><div class="w"><a class="stretch" href="search.html?q=${encodeURIComponent(t.theme)}" title="See every sampled launch with “${esc(t.theme)}” in its name, last 24 h"><span>${esc(t.theme)}</span></a><span class="tag state-${esc(t.state)}">${esc(t.state)}</span></div>
+    const nar = surging.length ? `<ul class="nar">${surging.map((t) => `<li><div class="w"><a class="stretch" href="search.html?q=${encodeURIComponent(t.theme)}" title="See every sampled launch with “${esc(t.theme)}” in its name, last 24 h"><span>${esc(t.theme)}</span></a><span class="tag state-${esc(t.state)}">${esc(t.state)}</span>${oneTag(t)}</div>
         <div class="x">${t.launches_prior_72h ? Math.round(t.lift_vs_own_history) + "×" : "new"}<div class="n">${int(t.launches_24h)} launches</div></div>
         <div class="ex">${esc(t.examples.slice(0, 3).join(" · "))}</div>${themeWarnLine(t) ? `<div class="ex">${themeWarnLine(t)}</div>` : ""}</li>`).join("")}</ul>` : `<p class="empty">No word is running at twice its usual rate right now.</p>`;
     const pads = f.by_launchpad.slice(0, 6);
     const padTable = `<div class="scroll"><table class="tt"><thead><tr><th>Launchpad</th><th class="r">24 h</th><th class="r">At 15 min</th><th class="r">Then 2 h</th></tr></thead><tbody>${pads.map((p) =>
-      `<tr><td><span class="tok">${padIcon(p.launchpad)}${pad(p.launchpad)}</span></td><td class="r">${int(p.launches_24h)}</td><td class="r">${pct(p.alive_at_minute_15.rate, 1)}</td>
+      `<tr><td><a class="tok" href="live.html?pad=${encodeURIComponent(p.launchpad)}" title="Our recent calls on ${pad(p.launchpad)}">${padIcon(p.launchpad)}${pad(p.launchpad)}</a></td><td class="r">${int(p.launches_24h)}</td><td class="r">${pct(p.alive_at_minute_15.rate, 1)}</td>
        <td class="r" title="${p.alive_2h_among_live.k} of ${p.alive_2h_among_live.n} graded">${p.alive_2h_among_live.n >= 20 ? pct(p.alive_2h_among_live.rate, 1) : `<span class="muted">${p.alive_2h_among_live.n ? "few" : "–"}</span>`}</td></tr>`).join("")}</tbody></table></div>`;
 
     const q = new URLSearchParams(location.search);
@@ -950,7 +979,7 @@ const pages = {
       <h1 class="vh">Hatchcast radar: hot Solana launches, ranked by our chance they are active at 2 hours</h1>
       <div class="grid home">
         <div class="stack">
-          ${panel("Hot now", `${open.length} open calls, ranked by our chance they are active at 2 h. Each call is on Solana before its outcome.`, `<div id="hot"></div>`, `<div class="tools"><div id="sort"></div><a class="btn small sep" href="live.html">All launches${ICON.next}</a></div>`, `<span class="muted small">Chance = odds of 5+ wallets and $1,000 volume in the hour before the 2 h mark. <span class="t15-key">Fixed at minute 15</span>. Not financial advice.</span><a href="live.html">All ${all.length} recent calls${ICON.next}</a>`, "p-hot")}
+          ${panel("Hot now", `${open.length} open calls, ranked by our chance they are active at 2 h. Each call is on Solana before its outcome.`, `<div id="hot"></div>`, `<div class="tools"><div id="sort"></div><a class="btn small sep" href="live.html">All launches${ICON.next}</a></div>`, `<span class="muted small">Chance = odds of 5+ wallets and $1,000 volume in the hour before the 2 h mark. <span class="t15-key">Fixed at minute 15</span>. <span class="chip">Narrative</span> its name uses a tracked word. <span class="tag warn">Factory</span> its launch wallet opens coin after coin. No tag: neither. Not financial advice.</span><a href="live.html">All ${all.length} recent calls${ICON.next}</a>`, "p-hot")}
           ${panel("Outcomes", `<span id="out-sub">${OUT_SUB[OUT_SEC]}</span>`,
             `<div data-sec="resolved"${OUT_SEC === "resolved" ? "" : " hidden"}>${tokenTable(resolved.slice(0, 8), { mult: false, six: false, empty: "No call has reached its 2-hour mark yet." })}</div>
             <div data-sec="six"${OUT_SEC === "six" ? "" : " hidden"}>${(live.survivors || []).length ? `<div id="surv"${SURV_ALL ? ' class="tall"' : ""}>${survivorTable((SURV_ALL ? live.survivors : live.survivors.slice(0, 10)).slice().sort((a, b) => ((MKT[b.mint] || {}).vol_h1 || 0) - ((MKT[a.mint] || {}).vol_h1 || 0)))}</div>${!SURV_ALL && live.survivors.length > 10 ? `<button class="more btn-more" type="button" id="surv-all">Show all ${live.survivors.length}${ICON.next}</button>` : ""}` : `<p class="empty">No call has reached 6 hours active yet. Survivors appear here as they are measured.</p>`}</div>
@@ -1002,7 +1031,7 @@ const pages = {
   },
   // Launch factories (prereg/launch_history_v1.md): launch wallets that open many coins and graduate almost all of them.
   async factories() {
-    const [card, F] = await Promise.all([get("scorecard.json"), get("factories.json")]);
+    const [card, F] = await Promise.all([get("scorecard.json"), get("factories.json"), get("themes.json").then(setThemes).catch(() => null)]);
     shell("factories", isSample(card), F.updated, card);
     const T = F.totals, fac = F.factories, kn = (r) => r && r.n ? `${int(r.k)} of ${int(r.n)}` : "–";
     const want = decodeURIComponent((location.hash.match(/^#w-(.+)$/) || [])[1] || "");
@@ -1010,8 +1039,8 @@ const pages = {
     const GBL = T.graduated_by_launchpad || {}, padRate = (d) => GBL[d] && GBL[d].n ? pct(GBL[d].rate, 0) : "";
     const dbc = GBL["meteora-dbc"], pf = GBL["pump-fun"], nDbc = fac.filter((x) => x.launchpad === "meteora-dbc").length;
     const yn = (v, yes, no) => v == null ? `<span class="muted">–</span>` : v ? yes : no;
-    const coinRows = (x) => (x.coins || []).map((c) => `<tr><td><div class="tok">${avatar({ mint: c.mint, name: c.name, symbol: c.symbol })}<div class="nm"><div><a href="https://www.geckoterminal.com/solana/tokens/${encodeURIComponent(c.mint)}" target="_blank" rel="noopener" title="Chart on GeckoTerminal">${esc(c.name || short(c.mint))}</a>${c.symbol ? `<span class="sym">${esc(c.symbol)}</span>` : ""}</div>
-        <div class="sub">${c.dex ? pad(c.dex) + " · " : ""}<span title="${esc(utc(c.t0))}">${ago(c.t0)}</span></div></div></div></td>
+    const coinRows = (x) => (x.coins || []).map((c) => `<tr><td><div class="tok">${avatar({ mint: c.mint, name: c.name, symbol: c.symbol })}<div class="nm"><div><a href="${coinHref(c.mint)}">${esc(c.name || short(c.mint))}</a>${c.symbol ? `<span class="sym">${esc(c.symbol)}</span>` : ""}</div>
+        <div class="sub">${c.dex ? pad(c.dex) + " · " : ""}<span title="${esc(utc(c.t0))}">${ago(c.t0)}</span> ${narTags(c)}</div></div></div></td>
       <td>${yn(c.graduated, `<span class="tag hit">Graduated</span>`, `<span class="muted">No</span>`)}</td>
       <td>${yn(c.fell90, `<span class="down">Yes</span>`, "No")}</td><td>${yn(c.alive_2h, `<span class="up">Active</span>`, "Gone")}</td>
       <td class="r">${acts({ mint: c.mint, dex: c.dex, symbol: c.symbol }, false)}</td></tr>`).join("");
@@ -1066,7 +1095,7 @@ const pages = {
           <div class="scroll tall"><table class="tt"><thead><tr><th>Coin</th><th>Graduated</th><th>Fell 90%+ in 6 h</th><th>At 2 h</th><th class="r"><span class="vh">Links</span></th></tr></thead><tbody>${coinRows(x)}</tbody></table></div></div></td></tr>`).join("")}</tbody></table></div>${!FAC_ALL && fac.length > 12 ? `<button class="more btn-more" type="button" id="fac-all">Show all ${fac.length}${ICON.next}</button>` : ""}`, "",
         `<span>A factory: 5+ sampled launches at least a day old, half or more graduated; numbered by first launch. Updated every few minutes: new launches join their factory as they are sampled. Tap a factory for its coins.</span>`)}
       ${panel("Do the checks tell you anything?", per === "graded" ? "launches after the rules were frozen" : "seen while designing: not yet a graded test", `<div class="scroll"><table class="tt"><thead><tr><th>Check at minute 15</th><th class="r">With it, active at 2 h</th><th class="r">Without</th><th>Difference</th></tr></thead><tbody>${trackRows}</tbody></table></div>`, "",
-        `<span>${per === "graded" ? "Graded only on launches after the memo." : "The factory rule was chosen after seeing these outcomes, so this table is not evidence yet. Launches after the rules are memo'd on Solana get their own table here."} Sellers check: ${pct(F.sold_unbought_share_of_sample, 0)} of sampled launches carry it. Supply split: looked up live for ${int(hc.looked)} launches, answered for ${int(hc.answered)}, found ${int(hc.found)}.</span><a href="method.html">Method${ICON.next}</a>`)}
+        `<span>${per === "graded" ? "Graded only on launches after the memo." : "The factory rule was chosen after seeing these outcomes, so this table is not evidence yet. Launches after the rules are memo'd on Solana get their own table here."} Sellers check: ${pct(F.sold_unbought_share_of_sample, 0)} of sampled launches carry it. Supply split: looked up live for ${int(hc.looked)} launches, answered for ${int(hc.answered)}, found ${int(hc.found)}.</span><a href="method.html#factories">Method${ICON.next}</a>`)}
       <p class="muted small fac-note">Updated ${esc(F.updated.replace("T", " ").slice(0, 16))} UTC from our 12% sample. Graduated = the coin got a pool outside its launchpad. Descriptions of trading, not claims about any person. Not financial advice.</p></div>`;
     const fb = $("#fac-all"); if (fb) fb.onclick = () => { FAC_ALL = true; pages.factories(); };
     // the coin list stays inside the visible width even when the factory table scrolls sideways
@@ -1074,18 +1103,28 @@ const pages = {
     fitIn(); window.onresize = fitIn;
     document.querySelectorAll(".fac-x").forEach((b) => b.onclick = () => { const row = b.closest("tr"), open = b.getAttribute("aria-expanded") !== "true";
       b.setAttribute("aria-expanded", open); row.classList.toggle("open", open); $("#c-" + CSS.escape(row.dataset.w)).hidden = !open; fitIn();
-      history.replaceState(null, "", open ? "#w-" + encodeURIComponent(row.dataset.w) : location.pathname); });
-    if (want) { const r = document.getElementById("w-" + want);
-      if (r) requestAnimationFrame(() => r.scrollIntoView({ block: "start", behavior: "smooth" }));
-      else $(".fac-page").insertAdjacentHTML("afterbegin", `<p class="notice" role="note">This launch wallet is not on the factory list yet: it needs 5 sampled launches at least a day old.</p>`); }
+      LANDED = open ? "w-" + row.dataset.w : ""; history.replaceState(null, "", open ? "#w-" + encodeURIComponent(row.dataset.w) : location.pathname); });
+    if (want) { if (!document.getElementById("w-" + want)) $(".fac-page").insertAdjacentHTML("afterbegin", `<p class="notice" role="note">This launch wallet is not on the factory list yet: it needs 5 sampled launches at least a day old.</p>`); }
   },
   // Bots (prereg/bot_share_v1.md): how much early trading is one machine, and which machines.
   async bots() {
-    const [card, D] = await Promise.all([get("scorecard.json"), get("bots.json")]);
+    const [card, D, idx] = await Promise.all([get("scorecard.json"), get("bots.json"), get("search.json").catch(() => null), get("themes.json").then(setThemes).catch(() => null), loadMarket()]);
     shell("bots", isSample(card), D.updated, card);
     const T = D.totals, S = D.sample, kn = (r) => r && r.n ? `${int(r.k)} of ${int(r.n)}` : "–";
     const mtr = (D.track.design || {}).b2_mayhem || {}, btr = (D.track.design || {}).b1_bot_heavy || {};
     const want = decodeURIComponent((location.hash.match(/^#w-(.+)$/) || [])[1] || "");
+    const agentW = Object.keys(D.known || {})[0], agent = (D.known || {})[agentW] || {};
+    // last 24 h of sampled coins: whose busiest wallet each bot was, and every coin with bot volume
+    const coins = idx ? idx.rows.map(decodeRow(idx)) : [], nameOf = (b) => b.pump_name || b.label || short(b.wallet), BOT = Object.fromEntries(D.bots.map((b) => [b.wallet, b]));
+    const res = (c) => c.y5 != null ? graded(c.y5, c.mint, "2 h", D.label_usd) : c.live ? `<span class="tag open">Open</span>` : `<span class="muted small">Quiet by 15 min</span>`;
+    const mine = (b) => b.wallet === agentW ? coins.filter((c) => c.flags.b2_mayhem) : coins.filter((c) => c.flags.top_wallet === b.wallet && !c.flags.top_is_launch);
+    const topWords = (cs) => { const n = {}; cs.forEach((c) => wordsOf(c).forEach((w) => { if (Object.hasOwn(THEMES, w)) n[w] = (n[w] || 0) + 1; })); return Object.entries(n).filter(([, k]) => k > 1).sort((a, b) => b[1] - a[1]).slice(0, 6); };
+    const share = (c) => `<td class="r">${c.flags.top_share != null ? pct(c.flags.top_share, 0) : "–"}</td><td class="r">${c.flags.top_avg_usd == null ? "–" : c.flags.top_avg_usd < 0.01 ? "under $0.01" : "$" + c.flags.top_avg_usd.toFixed(2)}</td>`;
+    const detail = (b, cs) => { const ag = b.wallet === agentW, ws = topWords(cs); return `<p class="small muted">${ag ? `Traded ${int(cs.length)} sampled coins` : `The busiest wallet on ${int(cs.length)} sampled coins`} in the last 24 h${cs.length > 30 ? ", newest 30 shown" : ""}.</p>
+          ${ws.length ? `<p class="small"><span class="muted">Narratives among them:</span> ${ws.map(([w, n]) => `${themeChip(w)} <span class="muted">${int(n)}</span>`).join(" ")}</p>` : ""}
+          ${cs.length ? `<div class="scroll tall"><table class="tt"><thead><tr><th>Coin</th>${ag ? "" : `<th class="r">Its share of trades</th><th class="r">Average trade</th>`}<th>At 2 h</th></tr></thead><tbody>${cs.slice(0, 30).map((c) => `<tr><td>${tokCell(c)}</td>${ag ? "" : share(c)}<td>${res(c)}</td></tr>`).join("")}</tbody></table></div>` : ""}`; };
+    const heavy = coins.filter((c) => c.flags.b1_bot_heavy), wantCoin = hashId().replace(/^coin-/, "");
+    const whoTop = (c) => { const g = c.flags, b = BOT[g.top_wallet]; return g.top_is_launch ? `Its launch wallet ${addr(g.top_wallet, "launch wallet address")}` : g.top_wallet ? `<a href="${botHref(g.top_wallet)}"><strong>${esc(b ? nameOf(b) : short(g.top_wallet))}</strong></a> ${addr(g.top_wallet, "bot address")}` : `<span class="muted" title="It trades on fewer than 100 sampled coins, so we do not publish its address">A wallet not on the bot list</span>`; };
     const usdK = (v) => v >= 1e6 ? "$" + (v / 1e6).toFixed(2) + "M" : v >= 1e3 ? "$" + (v / 1e3).toFixed(1) + "K" : "$" + Math.round(v);
     const per = D.track.graded && Object.values(D.track.graded).some((x) => x.with.n) ? "graded" : "design";
     const trk = Object.entries({ b2_mayhem: "Mayhem agent traded it", b1_bot_heavy: "One wallet made 20%+ of trades" }).map(([k, l]) => { const t = (D.track[per] || {})[k]; if (!t) return "";
@@ -1094,7 +1133,6 @@ const pages = {
         <td>${!t.shown ? `<span class="muted">needs 30 graded launches</span>` : clear ? (t.with.rate < t.without.rate ? `<span class="down">clearly lower</span>` : `<span class="up">clearly higher</span>`) : `<span class="muted">no clear difference</span>`}</td></tr>`; }).join("");
     const fc = D.forecast_check || {}, fcRow = (k, l) => { const x = fc[k]; return x ? `<tr><td>${l}</td><td class="r">${int(x.n)}</td><td class="r">${pct(x.forecast_mean, 2)}</td><td class="r" title="${esc(x.actual.ci95 ? `95% range ${pct(x.actual.ci95[0], 1)} to ${pct(x.actual.ci95[1], 1)}` : "")}">${pct(x.actual.rate, 2)} <small class="muted">${kn(x.actual)}</small></td></tr>` : ""; };
     const lo = D.live_by_outcome || {}, a2 = lo.active_2h || {}, g2 = lo.gone_2h || {};
-    const agentW = Object.keys(D.known || {})[0], agent = (D.known || {})[agentW] || {};
     const steps = [["Count the wallets, not the trades", "Open the coin's top traders. One wallet with thousands of trades is a machine."],
       ["Compare its buys and sells", "If they are almost equal, it is churning: volume without new money."],
       ["Watch for tiny repeat buys", "The same wallet buying $0.30 over and over feeds the trade counter, not the price."],
@@ -1106,17 +1144,19 @@ const pages = {
         <div><span>Of those, active at 2 h</span><strong>${pct(mtr.with && mtr.with.rate, 1)}</strong><small>${kn(mtr.with)}; others ${pct(mtr.without && mtr.without.rate, 1)}</small></div>
         <div><span>One wallet 20%+ of trades</span><strong>${pct(S.bot_heavy.rate, 1)}</strong><small>of sampled coins; active at 2 h ${pct(btr.with && btr.with.rate, 1)} vs ${pct(btr.without && btr.without.rate, 1)}</small></div></div></section>
       <div class="grid halves">
-        ${panel(`<span id="mayhem">The biggest one: pump.fun's Mayhem agent</span>`, "identified on chain", `<div class="panel-b">
+        ${panel("The biggest one: pump.fun's Mayhem agent", "identified on chain", `<div class="panel-b">
           <p>${agentW ? addr(agentW, "Mayhem agent address") : ""}</p>
           <p class="small">Mayhem Mode is an opt-in pump.fun setting: its AI agent buys and sells a new coin for its first 24 hours. This one wallet made <strong>${int((D.bots[0] || {}).trades)}</strong> trades on <strong>${int((D.bots[0] || {}).tokens)}</strong> sampled coins, buying ${usdK((D.bots[0] || {}).buy_usd || 0)} and selling ${usdK((D.bots[0] || {}).sell_usd || 0)}: a median ${"$" + ((D.bots[0] || {}).median_usd || 0).toFixed(2)} a trade.</p>
-          <p class="small muted">${esc(agent.evidence || "")}</p></div>`, "", `<span>Its trades fill the counter and the tape. They are not new buyers.</span>`)}
+          <p class="small muted">${esc(agent.evidence || "")}</p></div>`, "", `<span>Its trades fill the counter and the tape. They are not new buyers.</span>${agentW ? `<a href="${botHref(agentW)}">Its coins${ICON.next}</a>` : ""}`, "mayhem")}
         ${panel("Spot it in 30 seconds", "on any coin", `<ol class="steps">${steps.map(([h, t]) => `<li><strong>${h}</strong><span>${t}</span></li>`).join("")}</ol>`, "", `<span>Every coin page now shows who made its first 15 minutes of trading.</span>`)}
       </div>
-      ${panel("Busiest bots", `wallets on ${int(100)}+ sampled coins, last ~6 days`, `<div class="scroll"><table class="tt fac-t"><thead><tr><th>#</th><th>Wallet</th><th class="r">Trades</th><th class="r">Coins</th><th class="r">Bought</th><th class="r">Sold</th><th class="r">Median trade</th><th class="r">Share of all trades</th></tr></thead><tbody>${D.bots.map((b, i) => `<tr class="fac-row${b.wallet === want ? " open" : ""}" id="w-${esc(b.wallet)}">
-        <td class="muted">${i + 1}</td><td><span class="fac-nm">${b.pump_name ? `<span class="bot-nm" title="Its pump.fun profile name, checked ${esc((D.pump_names_checked_utc || "").slice(0, 10))}">${esc(b.pump_name)}</span>` : ""}${addr(b.wallet, "bot address")}${b.label ? `<small>${esc(b.label)}</small>` : ""}</span></td>
+      ${panel("Busiest bots", `wallets on ${int(100)}+ sampled coins, last ~6 days`, `<div class="scroll"><table class="tt fac-t"><thead><tr><th>#</th><th>Wallet</th><th class="r" title="Sampled coins of the last 24 h where it was the busiest wallet (for the Mayhem agent: coins it traded)">Coins, 24 h</th><th class="r">Trades</th><th class="r">Coins</th><th class="r">Bought</th><th class="r">Sold</th><th class="r">Median trade</th><th class="r">Share of all trades</th></tr></thead><tbody>${D.bots.map((b, i) => { const cs = mine(b), op = b.wallet === want; return `<tr class="fac-row${op ? " open" : ""}" id="w-${esc(b.wallet)}" data-w="${esc(b.wallet)}">
+        <td class="muted">${i + 1}</td><td><span class="bot-c"><button type="button" class="fac-x" aria-expanded="${op}" aria-controls="c-${esc(b.wallet)}" aria-label="Show the coins of ${esc(nameOf(b))}" title="Show its coins"><span class="chev" aria-hidden="true">${ICON.next}</span></button><span class="fac-nm">${b.pump_name ? `<span class="bot-nm" title="Its pump.fun profile name, checked ${esc((D.pump_names_checked_utc || "").slice(0, 10))}">${esc(b.pump_name)}</span>` : ""}${addr(b.wallet, "bot address")}${b.label ? `<small>${esc(b.label)}</small>` : ""}</span></span></td><td class="r">${idx ? int(cs.length) : "–"}</td>
         <td class="r">${int(b.trades)}</td><td class="r">${int(b.tokens)}</td><td class="r">${usdK(b.buy_usd)}</td><td class="r">${usdK(b.sell_usd)}</td><td class="r">$${b.median_usd < 10 ? b.median_usd.toFixed(2) : int(b.median_usd)}</td>
-        <td class="r"><span class="gcell"><span class="gbar" style="--v:${w(Math.min(1, b.share_of_trades / Math.max(D.bots[0].share_of_trades, 1e-9)))}%" aria-hidden="true"></span><span>${pct(b.share_of_trades, 1)}</span></span></td></tr>`).join("")}</tbody></table></div>`, "",
-        `<span>Together these ${int(D.bots.length)} wallets made ${pct(T.listed_bots_trade_share, 0)} of all early trades and ${pct(T.listed_bots_usd_share, 0)} of the volume. Only the Mayhem agent is identified; the rest are unlabelled.</span>`)}
+        <td class="r"><span class="gcell"><span class="gbar" style="--v:${w(Math.min(1, b.share_of_trades / Math.max(D.bots[0].share_of_trades, 1e-9)))}%" aria-hidden="true"></span><span>${pct(b.share_of_trades, 1)}</span></span></td></tr>
+        <tr class="fac-coins" id="c-${esc(b.wallet)}"${op ? "" : " hidden"}><td colspan="9"><div class="fac-in">${detail(b, cs)}</div></td></tr>`; }).join("")}</tbody></table></div>`, "",
+        `<span>Together these ${int(D.bots.length)} wallets made ${pct(T.listed_bots_trade_share, 0)} of all early trades and ${pct(T.listed_bots_usd_share, 0)} of the volume. Only the Mayhem agent is identified; the rest are unlabelled. Tap one for its coins.</span>`, "busiest")}
+      ${idx ? panel("Coins with bot volume", `${int(heavy.length)} sampled coins in the last 24 h where one wallet made 20%+ of the first 15 minutes' trades`, heavy.length ? `<div class="scroll tall-t"><table class="tt fac-t"><thead><tr><th>Coin</th><th>Busiest wallet</th><th class="r">Its share of trades</th><th class="r">Average trade</th><th>At 2 h</th></tr></thead><tbody>${heavy.map((c) => `<tr id="coin-${esc(c.mint)}"><td>${tokCell(c)}</td><td><span class="who-w">${whoTop(c)}</span></td>${share(c)}<td>${res(c)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="empty">None in the last 24 hours.</p>`, "", `<span>Newest first. A bot's address is shown only when it trades on 100+ sampled coins.</span>`, "bot-coins") : ""}
       <div class="stack-2">
         ${panel("Does it fool our forecasts?", "graded calls, minute-15 forecast vs what happened", `<div class="scroll"><table class="tt"><thead><tr><th>Coins</th><th class="r">Calls</th><th class="r">We forecast</th><th class="r">Active at 2 h</th></tr></thead><tbody>${fcRow("mayhem", "Mayhem agent traded")}${fcRow("bot_heavy", "One wallet 20%+")}${fcRow("neither", "Neither")}</tbody></table></div>`, "",
           `<span>Mean forecast against the actual rate. Close means the busy tape did not inflate our odds. Our "active" rule counts each wallet once, so one bot cannot pass it alone; its dollars do count toward the $${int(D.label_usd)}.</span>`)}
@@ -1125,12 +1165,16 @@ const pages = {
           `<span>${per === "graded" ? "Graded only on launches after the memo." : "Graded once the rules are memo'd on Solana; until then this is what we saw while designing them."}</span><a href="method.html#bots">Method${ICON.next}</a>`)}
       </div>
       <p class="muted small fac-note">Updated ${esc(D.updated.replace("T", " ").slice(0, 16))} UTC from first-15-minute trades of our 12% sample. Descriptions of trading, not claims about any person. Not financial advice.</p></div>`;
-    if (want) { const r = document.getElementById("w-" + want); if (r) requestAnimationFrame(() => r.scrollIntoView({ block: "center", behavior: "smooth" }));
-      else $(".fac-page").insertAdjacentHTML("afterbegin", `<p class="notice" role="note">This wallet ${addr(want, "wallet address")} is not among the busiest bots below: it trades on fewer than 100 sampled coins. Its share of one coin's trading is on that coin's page.</p>`); }
-    else if (location.hash === "#mayhem") requestAnimationFrame(() => $("#mayhem").scrollIntoView({ block: "start", behavior: "smooth" }));
+    const fitIn = () => document.querySelectorAll(".fac-in").forEach((el) => { el.style.width = el.closest(".scroll").clientWidth + "px"; });
+    fitIn(); window.onresize = fitIn;
+    document.querySelectorAll(".fac-x").forEach((b) => b.onclick = () => { const row = b.closest("tr"), open = b.getAttribute("aria-expanded") !== "true";
+      b.setAttribute("aria-expanded", open); row.classList.toggle("open", open); $("#c-" + CSS.escape(row.dataset.w)).hidden = !open; fitIn();
+      LANDED = open ? "w-" + row.dataset.w : ""; history.replaceState(null, "", open ? "#w-" + encodeURIComponent(row.dataset.w) : location.pathname); });
+    if (want && !document.getElementById("w-" + want)) $(".fac-page").insertAdjacentHTML("afterbegin", `<p class="notice" role="note">This wallet ${addr(want, "wallet address")} is not among the busiest bots below: it trades on fewer than 100 sampled coins. Its share of one coin's trading is on that coin's page.</p>`);
+    if (location.hash.startsWith("#coin-") && !heavy.some((c) => c.mint === wantCoin)) $(".fac-page").insertAdjacentHTML("afterbegin", `<p class="notice" role="note">That coin launched more than 24 hours ago, so it is not in the list below. <a href="${coinHref(wantCoin, "#trading")}">See who traded it${ICON.next}</a></p>`);
   },
   async live() {
-    const [card, live] = await Promise.all([get("scorecard.json"), get("live.json"), loadMarket()]);
+    const [card, live] = await Promise.all([get("scorecard.json"), get("live.json"), loadMarket(), get("themes.json").then(setThemes).catch(() => null)]);
     shell("live", isSample(card), live.updated, card);
     const q = new URLSearchParams(location.search), all = live.forecasts;
     const pads = [...new Set(all.map((f) => f.dex))].sort();
@@ -1197,14 +1241,27 @@ const pages = {
       ${tr.b}
       <div class="section">${panel("Verify a batch yourself", "nothing on this page is trusted for the check", `<p class="panel-b" style="margin:0">Your browser downloads the batch file, hashes it, then reads the memo straight from Solana.</p>
         <div class="scroll"><table class="tt"><thead><tr><th>Batch</th><th>Memo landed</th><th class="nosort">Check</th></tr></thead><tbody>${batches.map((f) => `<tr><td class="num">${esc(f.batch_id)}<div class="mono muted">${esc((f.batch_sha256 || "").slice(0, 20))}…</div></td><td class="num small">${f.block_time ? utc(f.block_time) : "–"}<div>${tx(f.memo_sig)}</div></td><td>${verifyBtn(f)}</td></tr>`).join("")}</tbody></table></div>`, "", "", "verify")}</div>`;
-    const at = location.hash && document.getElementById(location.hash.slice(1)); if (at) at.scrollIntoView();
   },
   async themes() {
-    const [card, t] = await Promise.all([get("scorecard.json"), get("themes.json")]);
+    const [card, t, idx, B, F] = await Promise.all([get("scorecard.json"), get("themes.json"), get("search.json").catch(() => null), get("bots.json").catch(() => ({ bots: [] })), get("factories.json").catch(() => ({ factories: [] }))]);
     shell("themes", false, t.updated, card);
     setThemes(t);
+    // per word, over the 24 h sample: coins the Mayhem agent traded, coins with bot volume, factory coins. Each opens in Search, filtered the same way.
+    const CNT = {}; (idx ? idx.rows.map(decodeRow(idx)) : []).forEach((c) => wordsOf(c).forEach((w) => { if (!Object.hasOwn(THEMES, w)) return; const n = CNT[w] = CNT[w] || { n: 0, b2_mayhem: 0, b1_bot_heavy: 0, f6_factory: 0 };
+      n.n++; for (const k of Object.keys(TAGF)) if (c.flags[k]) n[k]++; }));
+    const tagLine = (x) => { const n = CNT[x.theme]; return n ? Object.entries(TAGF).filter(([k]) => n[k]).map(([k, l]) => `<a class="tag${k === "b2_mayhem" ? "" : " warn"} fac" href="search.html?q=${encodeURIComponent(x.theme)}&tag=${k}" title="${int(n[k])} of ${int(n.n)} sampled coins with this word in the last 24 h. Open them.">${l} ${int(n[k])} of ${int(n.n)}</a>`).join(" ") : ""; };
+    const BOT = Object.fromEntries(B.bots.map((b) => [b.wallet, b])), FAC = Object.fromEntries(F.factories.map((x) => [x.wallet, x])), AGENT = Object.keys(B.known || {})[0];
+    const coinA = (c) => `<a href="${coinHref(c.mint)}">${esc(c.name || short(c.mint))}</a> <span class="muted" title="${utc(c.t0)}">${ago(c.t0)}</span>`;
+    const lw = (a) => `${addr(a, "launch wallet address")}${FAC[a] ? ` <a class="tag warn fac" href="${facHref(a)}">${esc(FAC[a].name)}</a>` : ""}${BOT[a] ? ` <a class="tag warn fac" href="${botHref(a)}">Also a listed bot</a>` : ""}`;
+    const whoBox = (x) => { const h = x.who; if (!h) return ""; const old = x.first_seen_utc && Date.now() / 1000 - x.first_seen_utc > 95 * 3600, s = h.first_sampled, same = s && s.mint === h.first.mint;
+      const rows = [[old ? "Earliest launch, last 4 days" : "First launch", `${coinA(h.first)}${same ? " " + lw(s.wallet) : ""}`]];
+      if (s && !same) rows.push(["First we sampled", `${coinA(s)} ${lw(s.wallet)}`]);
+      h.launchers.forEach((l, i) => rows.push([i ? "" : "Launched it most", `${lw(l.wallet)} <span>${int(l.coins)} of ${int(h.sampled)} sampled coins</span>`]));
+      h.bots.forEach((b, i) => rows.push([i ? "" : "Bots trading it", `<a href="${botHref(b.wallet)}"><strong>${esc((BOT[b.wallet] || {}).pump_name || short(b.wallet))}</strong></a> ${addr(b.wallet, "bot address")} <span>busiest wallet on ${int(b.coins)} coin${b.coins === 1 ? "" : "s"}</span>`]));
+      if (h.mayhem && AGENT) rows.push([h.bots.length ? "" : "Bots trading it", `<a href="${botHref(AGENT)}"><strong>pump.fun's Mayhem agent</strong></a> <span>traded ${int(h.mayhem)} of ${int(h.bots_checked)} coins</span>`]);
+      return `<details class="who"><summary>Who launched and traded it</summary><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl><p>Launch wallets are known only for our 12% sample. Launching first is a fact about timing, not proof of who made the word popular.</p></details>`; };
     // c: the counts to show (all launchpads, or one launchpad's from by_launchpad); on: that launchpad's name
-    const surge = (list, total, c = (x) => x, on = "") => barlist(list.map((x) => ({ name: `<a href="search.html?q=${encodeURIComponent(x.theme)}" title="See every sampled launch with this word"><strong>${esc(x.theme)}</strong></a> <span class="tag state-${esc(x.state)}">${esc(x.state)}</span>`, sub: `<span class="small muted" title="Earliest launch with this word in the last 4 days of launch data">${x.first_seen_utc ? (Date.now() / 1000 - x.first_seen_utc > 95 * 3600 ? "first seen over 4 days ago" : "first seen " + ago(x.first_seen_utc)) : ""}</span>${x.first_seen_utc ? " · " : ""}` + esc(x.examples.slice(0, 5).join(", ")) + (themeWarnLine(x) ? `<br>${themeWarnLine(x)}` : ""),
+    const surge = (list, total, c = (x) => x, on = "") => barlist(list.map((x) => ({ name: `<a href="search.html?q=${encodeURIComponent(x.theme)}" title="See every sampled launch with this word"><strong>${esc(x.theme)}</strong></a> <span class="tag state-${esc(x.state)}">${esc(x.state)}</span>${oneTag(x)} ${tagLine(x)}`, after: whoBox(x), sub: `<span class="small muted" title="Earliest launch with this word in the last 4 days of launch data">${x.first_seen_utc ? (Date.now() / 1000 - x.first_seen_utc > 95 * 3600 ? "first seen over 4 days ago" : "first seen " + ago(x.first_seen_utc)) : ""}</span>${x.first_seen_utc ? " · " : ""}` + esc(x.examples.slice(0, 5).join(", ")) + (themeWarnLine(x) ? `<br>${themeWarnLine(x)}` : ""),
       extra: total ? `${int(c(x).launches_24h + c(x).launches_prior_72h)}<small>${x.first_seen_utc && Date.now() / 1000 - x.first_seen_utc > 95 * 3600 ? "last 4 days" : "since first seen"}</small>` : undefined,
       v: c(x).launches_24h, tick: c(x).launches_prior_72h / 3, text: int(c(x).launches_24h), small: c(x).launches_prior_72h ? `usually ${int(c(x).launches_prior_72h / 3)} a day` : on ? "new on " + esc(on) : "new word",
       tip: `${int(c(x).launches_24h)} launches in 24 h${on ? " on " + on : ""}; ${int(c(x).launches_prior_72h / 3)} a day over the 3 days before${on ? "" : `; ${int(x.launches_1h)} in the last hour`}` })), Math.max(...list.map((x) => c(x).launches_24h), 1), true);
@@ -1225,7 +1282,7 @@ const pages = {
         </div>
         <div class="stack">
           ${panel("Copycat storms", "same name, 5+ launches in the last hour", t.copycats_last_hour.length ? `<ul class="nar">${t.copycats_last_hour.map((c) => `<li><div class="w"><a class="stretch" href="search.html?q=${encodeURIComponent(c.name)}" title="See the launches with this name"><span>${esc(c.name)}</span></a></div><div class="x">× ${int(c.launches)}</div></li>`).join("")}</ul>` : `<p class="empty">No copycat storm in the last hour.</p>`)}
-          ${panel("Biggest", "most common words, last 24 hours", `<div class="panel-b">${surge(t.biggest.slice(0, 10)) + legend(["k-tick", "its usual day"])}</div>`)}
+          ${panel("Biggest", "most common words, last 24 hours", `<div class="panel-b">${surge(t.biggest.slice(0, Math.max(10, 1 + t.biggest.findIndex((x) => x.theme === new URLSearchParams(location.search).get("w"))))) + legend(["k-tick", "its usual day"])}</div>`)}
         </div>
       </div>`;
     // every surging word, one group per trend, filters as buttons, the list scrolls inside its panel
@@ -1257,9 +1314,10 @@ const pages = {
   },
   async t() {
     const [card, live, clock] = await Promise.all([get("scorecard.json"), get("live.json"),
-      fetch("clock_v1.json").then((r) => r.ok ? r.json() : null).catch(() => null), loadMarket()]);
+      fetch("clock_v1.json").then((r) => r.ok ? r.json() : null).catch(() => null), loadMarket(), get("themes.json").then(setThemes).catch(() => null)]);
     shell("live", isSample(card), live.updated, card);
     const mint = new URLSearchParams(location.search).get("mint"), f = live.forecasts.concat(live.survivors || []).find((x) => x.mint === mint);
+    if (!f && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint || "")) { location.replace("search.html?q=" + mint); return new Promise(() => {}); }   // not a recent call: Search shows what we know, or its live market
     if (!f) { $("#main").innerHTML = `<div class="page-h"><div><h1>No recent call for this token</h1><p class="lede">Hatchcast forecasts a 12% sample of launches, and only those active 15 minutes after launch. This page covers the latest ${live.forecasts.length} calls.</p></div><a class="btn" href="live.html">All launches</a></div>`; return; }
     // An outcome is measured once its window has closed plus 30 minutes for late trades (prereg/labels_v1.md).
     const due = (at) => at > Date.now() / 1000 ? `result about ${new Date(at * 1000).toISOString().slice(11, 16)} UTC${at - Date.now() / 1000 > 20 * 3600 ? " on " + new Date(at * 1000).toISOString().slice(5, 10) : ""}` : "being measured";
@@ -1270,7 +1328,7 @@ const pages = {
     const row = (name, p, b) => ({ name, v: p || 0, tick: b, text: pct(p), small: `typical ${pct(b)}`, tip: `forecast ${pct(p)}; typical for this launchpad ${pct(b)}` });
     $("#main").innerHTML = `<div class="page-h"><div class="tok" style="gap:14px">${avatar(f, true)}
         <div><h1>${esc(f.name || "Unnamed token")} ${f.symbol ? `<span class="muted" style="font-weight:500">${esc(f.symbol)}</span>` : ""}</h1>
-        <div class="sub" style="font-size:var(--t-s)">${padIcon(f.dex)}${pad(f.dex)} · launched ${utc(f.t0)} · ${state(f)}</div></div></div>${acts(f, true)}</div>
+        <div class="sub" style="font-size:var(--t-s)">${padIcon(f.dex)}${pad(f.dex)} · launched ${utc(f.t0)} · ${state(f)}</div><div class="tagline">${facTag(f)}${botTags(f)}${warnTag(f)}${narTags(f, 4)}</div></div></div>${acts(f, true)}</div>
       <p class="mono muted small">${esc(f.mint)}</p>
       <div class="grid halves">
         ${panel("Our call", `frozen 15 minutes after launch by model ${esc(f.model_sha)}${f.sample ? " (sample)" : ""}${f.label_usd ? ` · graded at ${money(f.label_usd)}` : ""}`, `<div class="panel-b">${barlist([row("Active at 2 h", f.p_y5, f.b0_y5), row("Active at 6 h" + (Y6_BASELINE ? " <small>simple baseline, not yet validated</small>" : Y6_NOTVAL ? " <small>not yet validated</small>" : ""), f.p_y6, f.b0_y6)], 1) + legend(["k-fill", "our forecast"], ["k-tick", "typical for this launchpad"])}
@@ -1303,14 +1361,14 @@ const pages = {
         <div><span>Change, 1 h</span><strong>${chg(m.chg_h1)}</strong><small>24 h: ${chg(m.chg_h24)} (top pool)</small></div>
         <div><span>Volume, 24 h</span><strong>${usd(m.vol_h24)}</strong></div></div>`, "", `<span>A market snapshot, not our forecast. Not financial advice.</span>`)}</div>` : ""; })()}
       ${(() => { const g = f.flags, tr = ((card.facts || {}).creator_flags || {}).track || {};
-        if (!g) return `<div class="section">${panel("Launch wallet check", "first 15 minutes", `<p class="empty">Not computed yet for this launch.</p>`)}</div>`;
+        if (!g) return `<div class="section" id="wallet-check">${panel("Launch wallet check", "first 15 minutes", `<p class="empty">Not computed yet for this launch.</p>`)}</div>`;
         const fs = { busy_wallet: "not linked: the launch wallet is a high-volume wallet", busy_funder: "not linked: funded by a high-volume wallet (an exchange or service)",
                      none: "no funder found", pending: "funder lookup pending", found: "funder found", no_wallet: "no trades in the first 15 minutes" }[g.funder_status] || g.funder_status;
         const rows = Object.keys(FLAG).map((k) => { const t = tr[k], on = g[k];
           return `<tr><td>${on ? `<span class="tag warn">Warning</span>` : `<span class="tag">Clear</span>`}</td><td>${on ? FLAG[k](g) : { f1_launch_heavy: "Launch wallet bought under half of early buying", f2_launch_sold_out: "Launch wallet did not sell out in 15 minutes", f3_concentrated: "Buying spread beyond 5 wallets", f4_repeat_launcher: `Launch wallet opened ${g.prior_launches} earlier launches in our sample`, f5_shared_funder: g.funder_status === "found" ? `Funder linked to ${g.funder_prior_launches} earlier sampled launches` : fs[0].toUpperCase() + fs.slice(1) }[k]}</td>
             <td class="r small muted">${t && t.shown ? `with this warning ${pct(t.with.rate, 1)} active at 2 h (${t.with.k} of ${t.with.n}); without ${pct(t.without.rate, 1)}` : "track record shown once 30 launches carry it"}</td></tr>`; }).join("");
-        return `<div class="section">${panel("Launch wallet check", "how the first wallets traded in the first 15 minutes", `<div class="scroll"><table class="tt"><tbody>${rows}</tbody></table></div>`, "",
-          `<span>The launch wallet sent the first trade; it was the creator in 26 of 29 launches checked. Facts about trading, not about any person. Rules frozen on Solana before use.</span><a href="method.html">How it works${ICON.next}</a>`)}</div>`; })()}
+        return `<div class="section" id="wallet-check">${panel("Launch wallet check", "how the first wallets traded in the first 15 minutes", `<div class="scroll"><table class="tt"><tbody>${rows}</tbody></table></div>`, "",
+          `<span>The launch wallet sent the first trade; it was the creator in 26 of 29 launches checked. Facts about trading, not about any person. Rules frozen on Solana before use.</span><a href="method.html#warnings">How it works${ICON.next}</a>`)}</div>`; })()}
       ${(() => { const g = f.flags; if (!g || g.h_prior == null) return "";
         const fr = (k, n) => n ? `${int(k)} <small>of ${int(n)}</small>` : "–";
         const ub = g.unbought_share, hs = g.handoff_status;
@@ -1319,7 +1377,7 @@ const pages = {
           unavailable: "Not checked: Solana's public history was not reachable in time", pending: "Checking Solana now", not_looked: "Not checked (looked up live only, within 2 hours of launch)" }[hs] || "Not checked";
         const rows = [[g.f7_sold_unbought, ub == null ? "No sells in the first 15 minutes" : `${pct(ub, 0)} of the coins sold in the first 15 minutes came from wallets that never bought it`],
           [g.f8_handoff, hand]].map(([on, t]) => `<tr><td>${on ? `<span class="tag warn">Warning</span>` : `<span class="tag">Clear</span>`}</td><td>${t}</td></tr>`).join("");
-        return `<div class="section">${panel(`Launch wallet history${g.f6_factory ? ` <a class="tag warn fac" href="factories.html">Factory pattern</a>` : ""}`, "its earlier launches in our sample, as known at minute 15", `<div class="kpis">
+        return `<div class="section" id="wallet-history">${panel(`Launch wallet history${g.f6_factory ? ` <a class="tag warn fac" href="${facHref(g.wallet)}">Factory pattern</a>` : ""}`, "its earlier launches in our sample, as known at minute 15", `<div class="kpis">
           <div><span>Earlier launches</span><strong>${int(g.h_prior)}</strong><small>same launch wallet, 12% sample</small></div>
           <div><span>Graduated</span><strong>${fr(g.h_grad, g.h_prior)}</strong><small>sample average about 4%</small></div>
           <div><span>Fell 90%+ in 6 h</span><strong>${fr(g.h_fell90, g.h_r_n)}</strong><small>of those with a price result</small></div>
@@ -1334,14 +1392,14 @@ const pages = {
         const rows = [[g.b2_mayhem, g.b2_mayhem ? `pump.fun's Mayhem Mode agent made ${pct(g.mayhem_share, 0)} of the trades and ${pct(g.mayhem_usd_share, 0)} of the volume` : "pump.fun's Mayhem Mode agent did not trade it"],
           [g.b1_bot_heavy, g.b1_bot_heavy ? `One wallet made ${pct(g.top_share, 0)} of the trades (${kindT}, ${usd2(g.top_avg_usd)} a trade)${g.top_is_launch ? ": the launch wallet" : ""}` : g.n_trades < 50 ? "Under 50 trades: not judged" : `No single wallet made 20% of the trades (top: ${pct(g.top_share, 0)})`]]
           .map(([on, t]) => `<tr><td>${on ? `<span class="tag warn">Warning</span>` : `<span class="tag">Clear</span>`}</td><td>${t}</td></tr>`).join("");
-        return `<div class="section">${panel("Who made the trading", "first 15 minutes", `<div class="kpis">
+        return `<div class="section" id="trading">${panel("Who made the trading", "first 15 minutes", `<div class="kpis">
           <div><span>Trades</span><strong>${int(g.n_trades)}</strong><small>first 15 minutes</small></div>
           <div><span>Mayhem agent</span><strong>${pct(g.mayhem_share, 0)}</strong><small>of trades; ${pct(g.mayhem_usd_share, 0)} of volume</small></div>
           <div><span>Busiest other wallet</span><strong>${pct(g.top_share, 0)}</strong><small>of trades; ${pct(g.top_usd_share, 0)} of volume</small></div>
           <div><span>Its trades</span><strong>${usd2(g.top_avg_usd)}</strong><small>average; ${kindT}</small></div></div>
-          ${g.top_wallet ? `<div class="lw-line"><span class="muted">Busiest wallet</span>${addr(g.top_wallet, "busiest wallet address")}<a class="btn small" href="${botHref(g.top_wallet)}">Busiest bots${ICON.next}</a></div>` : ""}
+          ${g.top_wallet ? `<div class="lw-line"><span class="muted">Busiest wallet</span>${addr(g.top_wallet, "busiest wallet address")}${g.top_is_launch ? `<span class="muted small">the launch wallet</span>` : `<a class="btn small" href="${botHref(g.top_wallet)}">See this bot${ICON.next}</a>`}</div>` : ""}
           <div class="scroll"><table class="tt"><tbody>${rows}</tbody></table></div>`, "",
-          `<span>A busy trade count can be one machine. Rules frozen on Solana 13 Dec 2026, 14:28 UTC; facts about trading, not about any person.</span><a href="bots.html">Bots${ICON.next}</a>`)}</div>`; })()}
+          `<span>A busy trade count can be one machine. Rules frozen on Solana 13 Dec 2026, 14:28 UTC; facts about trading, not about any person.</span><a href="bots.html#busiest">Bots${ICON.next}</a>`)}</div>`; })()}
       <div class="section">${panel("Proof", `batch ${esc(f.batch_id)}`, `<div class="panel-b"><p class="small">Hash <span class="mono">${esc(f.batch_sha256 || "")}</span><br>${f.block_time ? "Memo landed " + utc(f.block_time) + ", " : ""}${tx(f.memo_sig)}</p>${verifyBtn(f)}</div>`)}</div>`;
     // (bot share section is rendered inline above)
     // the launch wallet's pump.fun name, when it is a listed factory (names are checked by hand, see factories.json)
@@ -1392,7 +1450,7 @@ const pages = {
       </div>
       <div class="section">${panel("Launch-wallet warnings", "how often each fired on live launches, and survival with and without it",
         warn ? `<div class="scroll"><table class="tt"><thead><tr><th>Warning</th><th class="r">Fired on</th><th class="r">Active at 2 h, with it</th><th class="r">Without it</th><th>Effect</th></tr></thead><tbody>${warn}</tbody></table></div>` : `<p class="empty">Not enough graded launches yet.</p>`,
-        "", `<span>Rules frozen on Solana before the first result. A clear effect means the 95% ranges do not overlap.</span><a href="method.html">How warnings work${ICON.next}</a>`)}</div>
+        "", `<span>Rules frozen on Solana before the first result. A clear effect means the 95% ranges do not overlap.</span><a href="method.html#warnings">How warnings work${ICON.next}</a>`)}</div>
       ${(() => { const S = ((card.facts || {}).creator_flags || {}).stability; if (!S) return "";
         const names = (S[Object.keys(S)[0]] || { slices: [] }).slices.map((r) => r.name);
         const cell = (r) => { const w = r.with, o = r.without, ok = w.n >= 20 && o.n >= 20, clear = ok && w.ci95 && o.ci95 && w.ci95[1] < o.ci95[0];
@@ -1490,22 +1548,23 @@ const pages = {
     $("#main").innerHTML = `<div class="page-h"><div><h1>Search</h1><p class="lede">Find a word, a narrative or a coin across every launch we sampled in the last 24 hours.</p></div></div>
       <form class="panel sform" id="sform" role="search" onsubmit="return false"><input id="sq" type="search" value="${esc(q0)}" placeholder="quantum, cat, $SYMBOL, or a token address" autocomplete="off" aria-label="Search"><button class="btn primary" type="submit">Search</button></form>
       <div id="sres"></div>`;
-    const decode = (r) => ({ mint: r[0], name: r[1], symbol: r[2], dex: r[3], t0: r[4], live: r[5], p_y5: r[6], y5: r[7],
-      flags: Object.fromEntries(idx.flags.map((k, i) => [k, !!(r[8] & (1 << i))])) });
+    const decode = decodeRow(idx), tag0 = new URLSearchParams(location.search).get("tag");
+    let tag = Object.hasOwn(TAGF, tag0 || "") ? tag0 : "";
     const draw = () => {
       const q = mintOf($("#sq").value.trim()), ql = q.toLowerCase().replace(/^\$/, "");
       if (q !== $("#sq").value.trim()) $("#sq").value = q;
-      history.replaceState(null, "", location.pathname + (q ? "?q=" + encodeURIComponent(q) : ""));
+      history.replaceState(null, "", location.pathname + (q ? "?q=" + encodeURIComponent(q) + (tag ? "&tag=" + tag : "") : ""));
       if (ql.length < 2) { $("#sres").innerHTML = `<p class="empty">Type at least two letters.</p>`; return; }
       const words = Object.values(THEMES).filter((t) => t.theme.includes(ql) || ql.includes(t.theme)).sort((a, b) => b.launches_24h - a.launches_24h).slice(0, 8);
-      const coins = idx.rows.map(decode).filter((c) => c.mint.toLowerCase() === ql || `${c.name || ""} ${c.symbol || ""}`.toLowerCase().includes(ql));
+      // a tag filter counts the word as Narratives does (whole word), so the two pages show the same number
+      const coins = idx.rows.map(decode).filter((c) => tag ? c.flags[tag] && wordsOf(c).includes(ql) : c.mint.toLowerCase() === ql || `${c.name || ""} ${c.symbol || ""}`.toLowerCase().includes(ql));
       const live = coins.filter((c) => c.live), gradedC = live.filter((c) => c.y5 != null), alive = gradedC.filter((c) => c.y5 === 1);
       const warned = live.filter((c) => raised(c.flags).some(telling));
       const sum = `<div class="kpis"><div><span>Sampled launches, 24 h</span><strong>${int(coins.length)}</strong><small>names or symbols matching "${esc(q)}"</small></div>
         <div><span>Active at 15 min</span><strong>${coins.length ? pct(live.length / coins.length, 0) : "–"}</strong><small>${int(live.length)} of ${int(coins.length)}</small></div>
         <div><span>Active at 2 h</span><strong>${gradedC.length ? pct(alive.length / gradedC.length, 0) : "–"}</strong><small>${int(alive.length)} of ${int(gradedC.length)} graded so far, at ${money(card.label_usd || 500)}</small></div>
         <div><span>With a warning</span><strong class="${warned.length ? "down" : ""}">${live.length ? pct(warned.length / live.length, 0) : "–"}</strong><small>${int(warned.length)} of ${int(live.length)} active at 15 min</small></div></div>`;
-      const wordList = words.length ? `<ul class="nar">${words.map((t) => `<li><div class="w"><a class="stretch" href="search.html?q=${encodeURIComponent(t.theme)}" title="See every sampled launch with “${esc(t.theme)}” in its name, last 24 h"><span>${esc(t.theme)}</span></a><span class="tag state-${esc(t.state)}">${esc(t.state)}</span></div>
+      const wordList = words.length ? `<ul class="nar">${words.map((t) => `<li><div class="w"><a class="stretch" href="search.html?q=${encodeURIComponent(t.theme)}" title="See every sampled launch with “${esc(t.theme)}” in its name, last 24 h"><span>${esc(t.theme)}</span></a><span class="tag state-${esc(t.state)}">${esc(t.state)}</span>${oneTag(t)}</div>
           <div class="x">${int(t.launches_24h)}<div class="n">launches, 24 h${t.launches_prior_72h ? ` · ${Math.round(t.lift_vs_own_history)}× usual` : " · new word"}</div></div>
           <div class="ex">${esc(t.examples.slice(0, 3).join(" · "))}</div>${themeWarnLine(t) ? `<div class="ex">${themeWarnLine(t)}</div>` : ""}</li>`).join("")}</ul>`
         : `<p class="empty">No tracked narrative matches "${esc(q)}". Narratives are words used in 15+ launches a day.</p>`;
@@ -1518,17 +1577,18 @@ const pages = {
           ? `<div id="gtsnap" data-mint="${esc(q)}"><p class="empty">Hatchcast has no call on this address. Loading its live market from GeckoTerminal…</p></div>`
           : `<p class="empty">No launch in our 24-hour sample matches "${esc(q)}".</p>`;
       $("#sres").innerHTML = `<div class="section">${panel(`Results for "${esc(q)}"`, "12% sample of all launches, last 24 hours", sum)}</div>
-        <div class="grid split section">${panel("Coins", order.length < coins.length ? `top ${order.length} of ${coins.length}` : `${coins.length} found`, table, "",
+        <div class="grid split section">${panel("Coins", (tag ? `${TAGF[tag]} only, ` : "") + (order.length < coins.length ? `top ${order.length} of ${coins.length}` : `${coins.length} found`), table, tag ? `<div class="tools"><button class="btn small" type="button" id="untag">Clear “${TAGF[tag]}”</button></div>` : "",
             `<span>${DEF} Warnings show only where launches with them measurably did worse.</span>`)}
           ${panel("Narratives", "words in token names", wordList, "", `<a href="themes.html">All narratives${ICON.next}</a>`)}</div>`;
+      const ut = $("#untag"); if (ut) ut.onclick = () => { tag = ""; draw(); };
       if (ADDR.test(q)) gtSnap(q);
     };
     $("#sform").addEventListener("submit", draw);
-    let tmr; $("#sq").addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(draw, 250); });
+    let tmr; $("#sq").addEventListener("input", () => { tag = ""; clearTimeout(tmr); tmr = setTimeout(draw, 250); });
     if (q0) draw(); else $("#sres").innerHTML = `<p class="empty">Try a word from today's narratives, like ${Object.values(THEMES).slice(0, 3).map((t) => `<a href="search.html?q=${encodeURIComponent(t.theme)}">${esc(t.theme)}</a>`).join(", ")}.</p>`;
     $("#sq").focus();
   },
   async method() { const card = await get("scorecard.json").catch(() => ({ models: {} })); shell("method", false, card.updated, card); },
 };
 const page = document.body.dataset.page;
-pages[page]().then(async () => { markFresh(); await liveMarket(); liveNet(); liveTop(); }).catch((e) => { $("#main").innerHTML = `<h1 class="long">The numbers did not load.</h1><p class="lede">They are published every few minutes. Try again shortly.</p><p class="muted small">${esc(e.message)}</p>`; });
+pages[page]().then(async () => { markFresh(); land(); await liveMarket(); liveNet(); liveTop(); }).catch((e) => { $("#main").innerHTML = `<h1 class="long">The numbers did not load.</h1><p class="lede">They are published every few minutes. Try again shortly.</p><p class="muted small">${esc(e.message)}</p>`; });
