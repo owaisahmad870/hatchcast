@@ -134,6 +134,9 @@ def run(data, now):
             card["models"][sha] = m
     # tokens that were LIVE@T but got no counted forecast, since the first batch of any model
     feats = read_all(data / "features_T", ["mint", "t0", "secs_since_last_trade", "n_trades"])
+    lf = {r["mint"]: r for r in read_all(data / "features_T")}      # all columns: older files may lack some
+    # first trade price, for "price since launch" on the site (display only)
+    p0 = {f["mint"]: float(f"{f['price_T'] / (1 + f['ret_t0_T']):.4g}") for f in lf.values() if f.get("price_T") and (f.get("ret_t0_T") or 0) > -1 and f.get("ret_t0_T") is not None}
     counted = set(pd.DataFrame(rows).loc[lambda d: d["block_time"].notna() & (d["block_time"] <= d["t0"] + D_SEC), "mint"]) if rows else set()
     card["batch_hash_mismatches"] = tampered
     # the active model is the one that made the newest batch; the feed and the eligibility counts follow it alone
@@ -250,20 +253,21 @@ def run(data, now):
         doc, calls = track.build(every, {t: alive[rec_usd][t] for t in ("y5", "y6")}, alive[rec_usd]["y3"],
                                  {r["mint"]: r for r in risk}, names, wt, now_s, tr.metrics, wilson)
         doc["rule_usd"] = rec_usd
+        for c in doc["best"] + doc["missed_high"] + doc["missed_low"]:
+            c["p0"] = p0.get(c["mint"])
         track.write(data, doc, calls, now_s)
     except Exception as e:
         print("track record failed:", repr(e)[:200])
     try:                                           # 24 h search index for the site (lt/search.py); display only
         from . import search
         rows_s = search.build(feats, firstp, {r["mint"]: round(r["p_y5"], 4) for r in rows if r.get("p_y5") is not None},
-                              labels["y5"], {m: {**fl.get(m, {}), **lh.get(m, {})} for m in set(fl) | set(lh)}, now_s)
+                              labels["y5"], {m: {**fl.get(m, {}), **lh.get(m, {})} for m in set(fl) | set(lh)}, now_s, p0)
         search.write(data, rows_s, card["updated"], search.busiest(rows_s, lh))
     except Exception as e:
         print("search index failed:", repr(e)[:200])
     # ---- feed of recent forecasts for the Live and token pages ----
     rk = {r["mint"]: r for r in risk}
     # life card (display only, no new calls): what the token did in each measured window; "now" is filled live on the site
-    lf = {r["mint"]: r for r in read_all(data / "features_T")}      # all columns: older files may lack some
     lp = {r["mint"]: r for r in read_all(data / "labels_r")}
     lw = {t: {r["mint"]: r for r in raw[t]} for t in raw}
     lw["y2"] = {r["mint"]: r for r in read_all(data / "labels_y2")}
@@ -286,7 +290,7 @@ def run(data, now):
                                          "batch_file", "batch_sha256", "memo_sig", "block_time", "label_usd")},
                 **{k: r.get(k) for t in RT for k in (f"p_{t}", f"b0_{t}") if r.get(k) is not None},
                 "flags": {**{k: v for k, v in (fl.get(r["mint"]) or {}).items() if k not in ("mint", "t0", "at")}, **lh.get(r["mint"], {})} or None,
-                "name": nm[2], "symbol": nm[3], "life": life(r["mint"]),
+                "name": nm[2], "symbol": nm[3], "p0": p0.get(r["mint"]), "life": life(r["mint"]),
                 "counted": bool(r.get("block_time") and r["block_time"] <= r["t0"] + D_SEC),
                 "outcome": {"y5": labels["y5"].get(r["mint"]), "y6": labels["y6"].get(r["mint"]), "y3": y3.get(r["mint"]),
                             **{k: (rk.get(r["mint"]) or {}).get(k) for k in ("r1", "r1b", "r2", "r3")}}}

@@ -59,7 +59,7 @@ def test_scorecard_counts_only_forecasts_memoed_before_the_deadline(tmp_path):
         d = tmp_path / f"labels_{t}" / "x"; d.mkdir(parents=True)
         pq.write_table(pa.Table.from_pylist([{"mint": m, "y": y, "wallets": 12 * y, "usd": 2500.0 * y, "exhausted": True} for m, y in ys.items()]), d / "a.parquet")
     f = tmp_path / "features_T" / "x"; f.mkdir(parents=True)
-    pq.write_table(pa.Table.from_pylist([{"mint": m, "t0": t0, "secs_since_last_trade": 10, "n_trades": 7, "net_usd": 2100.5 if m == "a" else None, "trades_per_min_0_5": 4.0 if m == "a" else None, "trades_per_min_5_15": 6.5 if m == "a" else None} for m in "abcdef"]), f / "a.parquet")
+    pq.write_table(pa.Table.from_pylist([{"mint": m, "t0": t0, "secs_since_last_trade": 10, "n_trades": 7, "net_usd": 2100.5 if m == "a" else None, "trades_per_min_0_5": 4.0 if m == "a" else None, "trades_per_min_5_15": 6.5 if m == "a" else None, "price_T": 3e-06 if m == "a" else None, "ret_t0_T": 0.5 if m == "a" else None} for m in "abcdef"]), f / "a.parquet")
     card = score.run(tmp_path, now)
     m = card["models"]["abcdef12"]
     assert (m["forecasts"], m["counted"], m["excluded_memo_after_deadline"], m["memo_pending"], m["sample"]) == (6, 4, 1, 1, False)   # the edited batch is not counted as a forecast at all
@@ -78,6 +78,7 @@ def test_scorecard_counts_only_forecasts_memoed_before_the_deadline(tmp_path):
     assert feed["a"]["life"]["h2"] == {"wallets": 12, "usd": 2500.0, "full": True, "px": None} and feed["a"]["life"]["d1"] is None  # life card from stored rows
     assert feed["a"]["life"]["m15"]["net"] == 2100.5 and feed["b"]["life"]["m15"]["net"] is None   # net volume frozen at minute 15
     assert feed["a"]["life"]["m15"]["tpm"] == 6.5 and feed["a"]["life"]["m15"]["tpm0"] == 4.0 and feed["b"]["life"]["m15"]["tpm"] is None
+    assert feed["a"]["p0"] == 2e-06 and feed["b"]["p0"] is None   # up 50% at minute 15, so the first trade was at 2e-06
     assert [x["mint"] for x in json.loads((tmp_path / "live.json").read_text())["survivors"]] == ["a"]   # counted, still trading at 6 h
     tk = json.loads((tmp_path / "track.json").read_text())
     assert tk["calls"] == 4 and tk["graded_2h"] == 3 and tk["still_trading_2h"] == 1          # sample-free models only, counted only

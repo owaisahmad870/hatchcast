@@ -1,6 +1,6 @@
 """Search index for the site: every sampled launch of the last 24 hours, one compact row each.
 
-Row: [mint, name, symbol, launchpad, t0, live_at_15min, chance_2h or null, still_trading_2h or null, warnings]
+Row: [mint, name, symbol, launchpad, t0, live_at_15min, chance_2h or null, still_trading_2h or null, warnings, first_trade_price or null]
 warnings is a bit field over FLAGS (bit 0 = f1_launch_heavy ...). Output: data/search.json.
 """
 import json, pathlib
@@ -22,7 +22,7 @@ def busiest(rows, detail):
     return out
 
 
-def build(feats, names, chance, y5, flags, now_s):
+def build(feats, names, chance, y5, flags, now_s, p0=None):
     rows = []
     for f in feats:
         if f["t0"] < now_s - 24 * H:
@@ -31,7 +31,7 @@ def build(feats, names, chance, y5, flags, now_s):
         t, dex, name, sym = names.get(m, (f["t0"], None, None, None))
         g = flags.get(m) or {}
         rows.append([m, name, sym, dex, f["t0"], int(is_live(f["secs_since_last_trade"])), chance.get(m), y5.get(m),
-                     sum(1 << i for i, k in enumerate(FLAGS) if g.get(k))])
+                     sum(1 << i for i, k in enumerate(FLAGS) if g.get(k)), (p0 or {}).get(m)])
     rows.sort(key=lambda r: -r[4])
     return rows
 
