@@ -10,13 +10,15 @@ Track: Long Tail: Analytics, Data & Media with CoinGecko Data. Built from 4 Dec 
 
 Anyone looking at a new Solana token in its first minutes, such as traders, writers and community moderators, who wants to know: **is this one likely to still be trading two hours from now, and can I trust the number?**
 
-About 33,000 tokens launch on Solana launchpads every day. Most stop trading within minutes. Hatchcast watches every launch and does three things:
+About 48,000 tokens launch on Solana launchpads every day. Most stop trading within minutes. Hatchcast watches every launch and does three things:
 
 - At minute 15 it publishes a calibrated chance that the token is still **active at 2 hours** (5+ different wallets and $1,000 of volume in the hour before the mark).
 - It fingerprints each batch of forecasts on Solana, so nobody (including us) can change a forecast after the fact.
 - It grades every forecast against what happened, on a public scorecard, by the rules written down beforehand.
 
-It also shows what surrounds each call: launch-wallet warnings, surging name "narratives", copycat names, each launchpad's base rate, and each token's life so far.
+It also shows what surrounds each call: launch-wallet warnings, the launch wallet's earlier coins, how much of the early trading was one machine, surging name "narratives", copycat names, each launchpad's base rate, and each token's life so far.
+
+**The record so far** (live scorecard, 15 Dec 02:30 UTC, model v2 under the $1,000 rule): **5,482 calls** written to Solana before their outcome, **5,417 graded**, 275 active at 2 h (5.1%). When we said under 5%, 1.0% were active (48 of 4,692). When we said 50% or more, 55.3% were (83 of 150). Skill against each launchpad's typical rate was above zero on every day from 7 to 14 Dec (95% range above zero on 7 of 8 days).
 
 ## What each page does, and when to use it
 
@@ -27,6 +29,8 @@ It also shows what surrounds each call: launch-wallet warnings, surging name "na
 | **Token page** | The frozen call, what happened at 2 h, 6 h and 7 days, the token's life in each window, "will it last?" base rates from 18 months of history, live market, launch-wallet check, and its proof batch with a verify button | Checking one coin in depth |
 | **Narratives** | Words in new token names that run at twice their usual rate or more, by launchpad, grouped as born, rising, peaking or fading; which narratives have staying power; copycat storms (5+ launches of one name in an hour) | Spotting copycat waves early |
 | **Proof** | Calibration (what we said vs what happened, with 95% ranges), daily skill against each launchpad's typical rate, the survival funnel, best calls and misses, warning tests, and "Verify a batch yourself" (the browser downloads a batch, hashes it and reads its memo from Solana) | Trusting the numbers without trusting us |
+| **Factories** | Launch wallets that open coin after coin and graduate almost all of them, with each wallet's address, pump.fun name and every sampled coin; each coin page shows its launch wallet's earlier launches | Seeing who is behind a fresh graduate |
+| **Bots** | How much of a coin's first 15 minutes of trading was one machine: pump.fun's Mayhem Mode agent (22.9% of all early trades, identified on chain) and the busiest bots, with a check that our odds are not inflated by them | Telling a busy chart from a busy market |
 | **Pulse · Search · Method** | The full live event stream; search for any coin, word or token link; every rule in plain words | Following along; finding one coin; checking the rules |
 
 ## Screenshots
@@ -39,12 +43,17 @@ It also shows what surrounds each call: launch-wallet warnings, surging name "na
 |---|---|
 | ![Proof](docs/img/proof.png) | ![Narratives](docs/img/narratives.png) |
 
+| Factories: wallets that graduate almost every coin | Bots: pump.fun's Mayhem agent and the busiest bots |
+|---|---|
+| ![Factories](docs/img/factories.png) | ![Bots](docs/img/bots.png) |
+
 ## How it works
 
 1. **Capture.** Every few minutes a GitHub Actions job lists every new pool on Solana launchpads (pump.fun, Meteora DBC, Raydium LaunchLab, Bags, LetsBonk, Moonshot, Moonit, Stonk.fun). For a fixed 12% sample, chosen by a hash of the token address so nobody picks which tokens, it stores every trade of the first 15 minutes, exactly as it looked live.
 2. **Forecast.** At minute 15 a LightGBM model (64 features of the first 15 minutes, Platt-calibrated) scores every sampled token that is still trading. The batch file is hashed (SHA-256) and the hash is written to Solana in a memo.
 3. **Grade.** After 2 and 6 hours the labeller reads each token's trades and applies the pre-registered rule. The scorecard grades each model only by its own rule and never mixes models.
-4. **Publish.** Everything the site shows is JSON on this repo's public `data` branch. The site is static and reads only that branch and, for live market cells, GeckoTerminal's free API in the visitor's browser.
+4. **Investigate.** From the same stored trades, the pipeline describes each launch: launch-wallet warnings, the launch wallet's earlier coins (as known at minute 15), and the share of early trades made by pump.fun's Mayhem Mode agent or any single wallet. These are display only, never model inputs, each under its own frozen rules ([`creator_flags_v1`](prereg/creator_flags_v1.md), [`launch_history_v1`](prereg/launch_history_v1.md), [`bot_share_v1`](prereg/bot_share_v1.md)).
+5. **Publish.** Everything the site shows is JSON on this repo's public `data` branch. The site is static and reads only that branch and, for live market cells, GeckoTerminal's free API in the visitor's browser.
 
 Every rule (labels, model choice, warnings, the next model's test) was written in `prereg/` and fingerprinted on Solana **before** the data it governs was looked at. The full list is in [`prereg/memos.md`](prereg/memos.md).
 
@@ -69,6 +78,7 @@ In the visitor's browser the site refreshes the "Now · last hour" volume, FDV a
 
 - **On-chain data.** Every token, pool, trade and outcome is Solana on-chain activity, read through CoinGecko.
 - **Proof on Solana mainnet.** Each forecast batch is written to Solana mainnet with the SPL Memo program (`MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr`), from wallet `2cTh276s6om5dxaZkLaWn4DRzxNQiTLiE4Nn1d5i8oQd`. The memo text is `LT1|<batch id>|<SHA-256 of the batch file>|<model id>`, sent within the forecast window and before any outcome exists. Every pre-registered rule file is fingerprinted the same way. Each call on the site links to its memo on Solscan.
+- **Wallets identified on chain.** pump.fun's Mayhem Mode agent (`Gygj9QQby4j2jryqyqBHvLP7ctv2SaANgh4sCb69BUpA`) was identified from the program it calls (Solscan: "Pump Mayhem Program") and its funding by pump.fun's fee account; public Solana RPC is used for launch-wallet funder and supply-split checks.
 - **Check it yourself** (no key needed):
   ```
   git clone -b data https://github.com/owaisahmad870/hatchcast hc-data
@@ -100,10 +110,13 @@ To view the site locally, copy a few files from the `data` branch into `site/_da
 - Forecasts cover a fixed 12% sample of launches, and only those still trading at minute 15.
 - Our capture was offline on 7 Dec 2026 from 19:11 to 23:39 UTC; launches in that window are missing from the counts.
 - The 6-hour forecast is labelled "not yet validated" until it passes its own pre-registered test.
+- The one model re-decision set for 13 Dec in [`prereg/model_v3_protocol.md`](prereg/model_v3_protocol.md) was not run, so v2 (frozen 7 Dec) is still the live model. On 9 Dec we also broke that file's rule against fitting models on the $1,000 labels before the run, for research that is not published as a result. We disclose it here.
+- The factory rule was chosen after seeing outcomes; only launches after its memo (12 Dec 10:16 UTC) test it. On Meteora DBC most launches get a second pool, so a DBC "factory" graduating almost every coin is close to normal there; the page shows each launchpad's own rate.
+- Launch wallets and the busiest bots are shown with their addresses (owner's decision, 12 Dec); sellers and funders are not. Everything is a description of trading, not a claim about any person.
 
 ## Repository map
 
-- `lt/`: pipeline (capture, features, labels, forecast and memo, scorecard, themes, market).
+- `lt/`: pipeline (capture, features, labels, forecast and memo, scorecard, themes, market; `creators.py`, `launchers.py` and `bots.py` for the launch-wallet, factory and bot checks).
 - `kaggle/`: model training (walk-forward validation; runs on Kaggle).
 - `prereg/`: pre-registered rules, each fingerprinted on Solana ([`memos.md`](prereg/memos.md)).
 - `site/`: the static site.
