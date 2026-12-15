@@ -699,7 +699,9 @@ h2.lit { box-shadow: -10px 0 0 var(--panel), -13px 0 0 var(--yolk); }
 .hotf button small { color: var(--muted); font-size: inherit; font-weight: 400; } .hotf button:hover:not(:disabled) { background: var(--hover); }
 .hotf button[aria-pressed="true"] { background: var(--yolk-soft); border-color: var(--yolk); color: var(--yolk); } .hotf button:disabled { opacity: .45; cursor: default; }
 /* Tags in their own column: two short lines at most in common cases */
-.tagcol { display: flex; flex-wrap: wrap; gap: 4px; width: max-content; max-width: 210px; } .tagcol .tag, .tagcol .chip { margin: 0; white-space: nowrap; } .tagcol a.chip { color: var(--yolk); } .tagcol .muted { font-size: var(--t-xs); }
+.tagcol { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: max-content; max-width: 116px; } .tagcol .tag, .tagcol .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding-left: 6px; padding-right: 6px; }
+.tagcol .chip svg, .hotf svg { width: 11px; height: 11px; margin-right: 4px; vertical-align: -1px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; } .hotf svg { color: var(--yolk); }
+.tt th br { line-height: 1.25; } .c-tags { width: 1px; } .tagcol .tag, .tagcol .chip { margin: 0; white-space: nowrap; } .tagcol a.chip { color: var(--yolk); } .tagcol .muted { font-size: var(--t-xs); }
 main:not(.th-ready) .c-top { display: none; } .c-top .sk { visibility: hidden; }
 /* Watchlist star */
 .star { flex: none; display: inline-grid; place-items: center; width: 24px; height: 28px; margin: 0 -4px 0 -6px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 4px; }
