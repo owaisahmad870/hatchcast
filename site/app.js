@@ -95,7 +95,7 @@ document.addEventListener("scroll", (e) => { if (e.target.classList && e.target.
 const themeBtn = document.querySelector(".theme-btn");
 const syncThemeBtn = () => { if (!themeBtn) return; const light = document.documentElement.dataset.theme === "light", span = themeBtn.querySelector("span");
   if (span) span.textContent = light ? "Dark theme" : "Light theme"; themeBtn.setAttribute("aria-label", light ? "Switch to the dark theme" : "Switch to the light theme"); };
-// One whole-page crossfade (View Transitions); per-element transitions are frozen meanwhile so nothing changes in patches.
+// The new theme opens as a circle from the theme icon (View Transitions); per-element transitions are frozen meanwhile so nothing changes in patches.
 const setTheme = (light) => { const d = document.documentElement; if (light) d.dataset.theme = "light"; else delete d.dataset.theme;
   try { localStorage.setItem("theme", light ? "light" : "dark"); } catch (e) {} syncThemeBtn(); };
 let themeVT = null;
@@ -103,9 +103,13 @@ if (themeBtn) { syncThemeBtn(); themeBtn.onclick = null; themeBtn.addEventListen
   const d = document.documentElement, light = !(themeVT ? themeVT.light : d.dataset.theme === "light");   // fast clicks: flip the pending target
   if (themeVT) themeVT.vt.skipTransition();
   d.classList.add("theme-swap");
+  const svg = themeBtn.querySelector("svg"); if (svg) { svg.classList.remove("theme-spin"); void svg.getBoundingClientRect(); svg.classList.add("theme-spin"); }
   const done = () => setTimeout(() => { if (!themeVT) d.classList.remove("theme-swap"); }, 50);
   if (document.startViewTransition && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const vt = document.startViewTransition(() => setTheme(light)), me = { vt, light }; themeVT = me;
+    const b = (svg || themeBtn).getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    vt.ready.then(() => d.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] },
+      { duration: 520, easing: "cubic-bezier(.4, 0, .2, 1)", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
     vt.finished.finally(() => { if (themeVT === me) themeVT = null; done(); });
   } else { setTheme(light); done(); }
 }); }
