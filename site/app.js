@@ -1419,11 +1419,13 @@ const pages = {
       v: b.rate || 0, lo: b.ci95 && b.ci95[0], hi: b.ci95 && b.ci95[1], tick: b.mean_forecast, text: pct(b.rate, 1), small: `${int(b.k)} of ${int(b.n)} active`,
       tip: `Calls we rated ${b.band}: ${b.k} of ${b.n} were active 2 hours after launch (${pct(b.rate, 1)}); we said ${pct(b.mean_forecast, 1)} on average` })), 1)
       + legend(["k-fill", "what happened"], ["k-tick", "what we said, on average"], CI);
-    const daily = t.daily.length ? barlist(t.daily.map((d) => { const v = d.brier_skill_vs_b0, c = d.ci95;
-      return { name: new Date(d.day + "T00:00:00Z").toUTCString().slice(0, 11), sub: `${int(d.n)} graded calls, ${int(d.positives)} active`,
+    // newest day first; the scale always reaches the longest range, so no mark falls outside its bar
+    const dayMax = Math.max(0.5, Math.ceil(10 * Math.max(...t.daily.map((d) => d.ci95 ? d.ci95[1] : 0))) / 10), today = new Date().toISOString().slice(0, 10);
+    const daily = t.daily.length ? `<div class="day-scroll" tabindex="0" role="region" aria-label="Skill by day, newest first">${barlist(t.daily.slice().sort((a, b) => a.day < b.day ? 1 : -1).map((d) => { const v = d.brier_skill_vs_b0, c = d.ci95;
+      return { name: new Date(d.day + "T00:00:00Z").toUTCString().slice(0, 11), sub: `${int(d.n)} graded calls, ${int(d.positives)} active${d.day === today ? " so far" : ""}`,
         v: Math.max(0, v || 0), lo: c ? Math.max(0, c[0]) : null, hi: c ? Math.max(0, c[1]) : null, dim: !c || c[0] <= 0,
-        text: v == null ? "–" : (v >= 0 ? "+" : "") + v.toFixed(2), small: c ? `range ${c[0].toFixed(2)} to ${c[1].toFixed(2)}` : esc(d.note || "too few to measure"),
-        tip: "Brier skill against the launchpad's typical rate: 0 is no better, 1 is perfect" }; }), 0.5, true)
+        text: v == null ? "–" : (v >= 0 ? "+" : "") + v.toFixed(2), small: c ? `range ${c[0] < -1 ? "below -1" : c[0].toFixed(2)} to ${c[1].toFixed(2)}` : esc(d.note || "too few to measure"),
+        tip: `Brier skill against the launchpad's typical rate: 0 is no better, 1 is perfect${c ? `. 95% range ${c[0].toFixed(2)} to ${c[1].toFixed(2)}` : ""}` }; }), dayMax, true)}</div>`
       + legend(CI, ["k-dim", "range includes zero"]) : `<p class="empty">The first day is still being graded.</p>`;
     const mini = (fs, empty) => fs.length ? `<div class="scroll"><table class="tt"><thead><tr><th>Token</th><th class="r">Chance, 2 h</th><th title="Graded by the rule shown: 5+ wallets and that much volume between hours 1 and 2">At 2 h (graded)</th><th class="hide-s c-now" title="Trades and volume in the last hour, live from GeckoTerminal. This is now, not at the graded mark">Now · last hour</th><th class="r nosort c-acts">Go to</th></tr></thead><tbody>
       ${fs.map((f) => { const o = f.outcome || {}; return `<tr><td>${tokCell(f)}</td><td class="r num">${pct(f.p_y5)}</td><td>${graded(o.y5 ? 1 : 0, f.mint, "2 h", f.label_usd)}</td><td class="hide-s nw c-now">${nv(f.mint)}</td>
