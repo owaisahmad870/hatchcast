@@ -1042,8 +1042,8 @@ const segBtns = (opts, cur, key) => `<div class="seg" role="group">${opts.map(([
 let FAC_ALL = false;   // factories page: the full list once asked for
 const pages = {
   async index() {
-    const [card, themes, live, feed, , hours, rec] = await Promise.all([get("scorecard.json"), get("themes.json").catch(() => null), get("live.json").catch(() => ({ forecasts: [] })), get("feed.json").catch(() => null), loadMarket(),
-      fetch("hours_v1.json").then((r) => r.ok ? r.json() : null).catch(() => null), get("track.json").catch(() => null)]);
+    const [card, themes, live, feed, , hours] = await Promise.all([get("scorecard.json"), get("themes.json").catch(() => null), get("live.json").catch(() => ({ forecasts: [] })), get("feed.json").catch(() => null), loadMarket(),
+      fetch("hours_v1.json").then((r) => r.ok ? r.json() : null).catch(() => null)]);
     shell("index", isSample(card), card.updated, card);
     const f = card.facts, o = f.outcomes_among_live, a = f.alive_at_minute_15, s5 = card.silent_tokens.y5, s6 = card.silent_tokens.y6;
     const now = Date.now() / 1000, all = live.forecasts;
@@ -1068,10 +1068,7 @@ const pages = {
     const q = new URLSearchParams(location.search);
     let sort = SORTS[q.get("sort")] ? q.get("sort") : "odds";
     $("#main").innerHTML = `
-      <div class="intro"><div><h1>Which new Solana coins will still be trading in 2 hours?</h1><p class="lede">Hatchcast gives each coin a chance 15 minutes after launch, records it on Solana before the result is known, then grades it in public.</p></div>${(() => {
-        const B = (rec && rec.bands || []).filter((b) => b.n), lo = B[0], hi = B[B.length - 1]; if (!lo || lo === hi) return "";
-        const k = (l, v, sub) => `<a href="scorecard.html#record"><span>${l}</span><strong>${v}</strong><small>${sub}</small></a>`;
-        return `<div class="intro-k">${k("Forecasts graded", int(rec.graded_2h ?? B.reduce((a, b) => a + b.n, 0)), "since 7 Dec 2026")}${k(`We said ${esc(hi.band)}`, pct(hi.rate, 0) + " active", `${int(hi.k)} of ${int(hi.n)} coins`)}${k(`We said ${esc(lo.band)}`, pct(lo.rate, 1) + " active", `${int(lo.k)} of ${int(lo.n)} coins`)}</div>`; })()}</div>
+      <h1 class="vh">Which new Solana coins will still be trading in 2 hours?</h1>
       <div class="grid home">
         <div class="stack">
           <div id="watch" hidden></div>
