@@ -693,3 +693,33 @@ h2.lit { box-shadow: -10px 0 0 var(--panel), -13px 0 0 var(--yolk); }
 .day-scroll { max-height: 206px; overflow-y: auto; overscroll-behavior: contain; padding: 4px 10px 4px 0; scrollbar-width: thin; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
 #record .grid.halves { margin-bottom: 14px; align-items: stretch; }
 @media (max-width: 60rem) { .day-scroll { max-height: 290px; } }
+/* Radar intro: what this is, and the record in three numbers */
+.intro { display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; margin: 0 0 16px; }
+.intro h1 { margin: 0; font-size: var(--t-xl); line-height: 1.25; text-wrap: balance; } .intro .lede { margin: 4px 0 0; max-width: 68ch; }
+.intro-k { display: flex; flex: none; } .intro-k a { display: block; padding: 2px 18px; border-left: 1px solid var(--line-2); color: inherit; text-decoration: none; }
+.intro-k span, .intro-k small { display: block; color: var(--muted); font-size: var(--t-2xs); white-space: nowrap; } .intro-k strong { display: block; font-size: var(--t-l); font-weight: 600; white-space: nowrap; }
+.intro-k a:hover strong { color: var(--yolk); }
+@media (max-width: 80rem) { .intro { flex-direction: column; align-items: stretch; } .intro-k a:first-child { padding-left: 0; border-left: 0; } }
+@media (max-width: 40rem) { .intro-k { justify-content: space-between; } .intro-k a { padding: 2px 0 2px 10px; } .intro-k strong { font-size: var(--t-m); } }
+/* Hot now filters */
+.hotf { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.hotf button { min-height: 28px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 14px; background: transparent; color: var(--ink-2); font: 500 var(--t-xs) var(--font); cursor: pointer; }
+.hotf button small { color: var(--muted); font-size: inherit; font-weight: 400; } .hotf button:hover:not(:disabled) { background: var(--hover); }
+.hotf button[aria-pressed="true"] { background: var(--yolk-soft); border-color: var(--yolk); color: var(--yolk); } .hotf button:disabled { opacity: .45; cursor: default; }
+/* Tags in their own column: two short lines at most in common cases */
+.tagcol { display: flex; flex-wrap: wrap; gap: 4px; width: max-content; max-width: 210px; } .tagcol .tag, .tagcol .chip { margin: 0; white-space: nowrap; } .tagcol a.chip { color: var(--yolk); } .tagcol .muted { font-size: var(--t-xs); }
+main:not(.th-ready) .c-top { display: none; } .c-top .sk { visibility: hidden; }
+/* Watchlist star */
+.star { flex: none; display: inline-grid; place-items: center; width: 24px; height: 28px; margin: 0 -4px 0 -6px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 4px; }
+.star svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; } .star:hover { color: var(--yolk); }
+.star[aria-pressed="true"] { color: var(--yolk); } .star[aria-pressed="true"] svg { fill: currentColor; }
+#watch:not([hidden]) { display: block; }
+/* Coin page summary and price chart */
+.sumup { padding: 14px 16px; margin: 12px 0 0; } .sum-h { margin: 0; font-size: var(--t-l); line-height: 1.5; max-width: 80ch; }
+.sumup ul { margin: 8px 0 0; padding: 0 0 0 18px; color: var(--ink-2); } .sumup li { margin: 3px 0; } .sumup li a { color: inherit; text-decoration: underline; text-decoration-color: var(--line-2); } .sumup li a:hover { color: var(--yolk); }
+#pchart { position: relative; min-height: 250px; } .pc-wait { display: grid; place-items: center; height: 250px; color: var(--muted); font-size: var(--t-s); }
+.pc-line { fill: none; stroke: var(--yolk-fill); stroke-width: 1.8; stroke-linejoin: round; } .pc-mark { stroke: var(--muted); stroke-dasharray: 3 3; }
+.pc-l { fill: var(--ink-2); font-size: 11.5px; font-weight: 500; } .pc-l.up { fill: var(--up); } .pc-l.down { fill: var(--down); }
+.sum-l { margin: 10px 0 0; } .sum-l + ul { margin-top: 4px; }
+.kpis :is(strong, small) span { display: inline; font-size: inherit; }
+@container (max-width: 520px) { .tt .tok .nm { min-width: 112px; } #watch .tt :is(th, td):last-child { display: none; } }
