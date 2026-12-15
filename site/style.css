@@ -719,3 +719,9 @@ main:not(.th-ready) .c-top { display: none; } .c-top .sk { visibility: hidden; }
 .sum-l { margin: 10px 0 0; } .sum-l + ul { margin-top: 4px; }
 .kpis :is(strong, small) span { display: inline; font-size: inherit; }
 @container (max-width: 520px) { .tt .tok .nm { min-width: 112px; } #watch .tt :is(th, td):last-child { display: none; } }
+/* Watchlist price charts */
+th.c-now { white-space: nowrap !important; }
+.c-px { width: 38%; } .wpx { display: flex; align-items: center; gap: 8px; min-width: 178px; min-height: 50px; color: inherit; text-decoration: none; } .wpx:hover { text-decoration: none; }
+.wpx svg { display: block; flex: none; } .wpx .pc-line { stroke-width: 1.5; } .wpx > .up, .wpx > .down { font-size: var(--t-xs); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pc-mark.up { stroke: var(--up); } .pc-mark.down { stroke: var(--down); }
+#main thead th:focus-visible { outline-offset: -2px; }

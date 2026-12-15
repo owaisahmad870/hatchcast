@@ -24,7 +24,7 @@ It also shows the context of each forecast: the coin's price since launch, launc
 
 | Page | What it shows | Best for |
 |---|---|---|
-| **Radar** (home) | Open forecasts, highest chance first, with tags (warnings, narrative, factory, bot volume) and quick filters; a watchlist saved in the browser; live market cells from GeckoTerminal; recent results; Pulse, Narratives and Launchpads in one side box | Scanning every launchpad in seconds |
+| **Radar** (home) | Open forecasts, highest chance first, with tags (warnings, narrative, factory, bot volume) and quick filters; a watchlist saved in the browser, with a price chart for each coin; live market cells from GeckoTerminal; recent results; Pulse, Narratives and Launchpads in one side box | Scanning every launchpad in seconds |
 | **Launches** | Every recent forecast: our chance at 2 h and 6 h, how it compares with the launchpad's typical rate, and the graded result; filters by launchpad, chance and status | Following forecasts over time |
 | **Coin page** | A plain-language summary (fixed sentences, no AI), the price since launch with the forecast and result marked on it, the forecast, what happened at 2 h, 6 h and 7 days, launch-wallet and bot checks, "will it last?" rates from 18 months of history, and its Solana record with a verify button | Checking one coin in depth |
 | **Narratives** | Words in new coin names running at twice their usual rate or more, grouped as born, rising, peaking or fading; who launched each word first and most, and which listed bots trade it; which narratives last; copycat names | Seeing whether a trend is many people or one wallet |
