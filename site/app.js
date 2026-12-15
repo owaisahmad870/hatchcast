@@ -7,7 +7,8 @@ const RPC = ["https://solana-rpc.publicnode.com", "https://api.mainnet-beta.sola
 const WALLET = "2cTh276s6om5dxaZkLaWn4DRzxNQiTLiE4Nn1d5i8oQd";
 
 const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// token names arrive from GeckoTerminal already HTML-escaped ("Nixy &amp; Summer"): undo that once, then escape
+const esc = (s) => String(s ?? "").replace(/&(amp|lt|gt|quot|#39);/g, (m, k) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" }[k])).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const get = (f) => fetch(DATA + f + "?v=" + Math.floor(Date.now() / 60000)).then((r) => { if (!r.ok) throw new Error(f + " " + r.status); return r.json(); })
   .then((d) => { if (f === "scorecard.json") STATE = { updated: Date.parse(d.updated), every: d.typical_minutes_between_updates }; return d; });
 let STATE = null;   // when the data was last published and how often it usually is
