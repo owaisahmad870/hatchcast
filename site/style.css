@@ -129,7 +129,8 @@ p { margin: 8px 0; }
 /* every column stays at every width: a narrow table scrolls sideways (fade at the right edge) */
 @container (max-width: 1240px) { .tt .acts .lbl { display: none; } }
 .nv small { font-size: inherit; }
-@container (max-width: 1240px) { .tt .c-now { white-space: normal; } .tt .c-now small { display: block; font-size: var(--t-2xs); color: var(--muted); } }
+@container (max-width: 1240px) { .tt .c-now { white-space: normal; } .tt .c-now small { display: block; font-size: var(--t-2xs); color: var(--muted); } .tt .c-now .sepdot { display: none; } }
+.sepdot { font-style: normal; }
 @container (max-width: 800px) { .tt th, .tt td { padding-left: 7px; padding-right: 7px; } }
 @container (max-width: 520px) { .tt th, .tt td { padding-left: 5px; padding-right: 5px; } } 
 @container (max-width: 520px) { .tt .tok .sub { flex-wrap: wrap; white-space: normal; row-gap: 2px; } .tt .tok { gap: 8px; } .tt .odds strong { min-width: 0; } }
