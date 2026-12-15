@@ -423,11 +423,9 @@ const state = (f) => { const y = (f.outcome || {}).y5;
 const leftText = (end) => { const left = Math.round((end - Date.now() / 1000) / 60);
   return left > 0 ? `in ${left < 60 ? left + "m" : Math.floor(left / 60) + "h " + (left % 60) + "m"}` : "due now"; };
 // Open call in a table: the countdown to its 2-hour grade sits under the token name (tickLeft keeps it current).
-const hms = (end) => { const s = Math.round(end - Date.now() / 1000); if (s <= 0) return "grading now";
-  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, "0");
-  return h ? `${h}h ${String(m).padStart(2, "0")}m ${x}s` : `${m}m ${x}s`; };
+const minsLeft = (end) => { const m = Math.ceil((end - Date.now() / 1000) / 60); return m > 0 ? `${m}m` : "grading now"; };
 const leftSub = (f) => !f.counted ? ` · <span class="tag" title="memo landed after the 45-minute deadline, so this call is not graded">not graded</span>`
-  : (f.outcome || {}).y5 != null ? ` · ${result(f)}` : ` · <span class="cd" title="Time left until its 2-hour result" style="font-variant-numeric:tabular-nums;white-space:nowrap"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px;fill:none;stroke:currentColor;stroke-width:2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span data-cd="${f.t0 + 7200}">${hms(f.t0 + 7200)}</span></span>`;
+  : (f.outcome || {}).y5 != null ? ` · ${result(f)}` : ` · <span class="cd" title="Time left until its 2-hour result" style="font-variant-numeric:tabular-nums;white-space:nowrap"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px;fill:none;stroke:currentColor;stroke-width:2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span data-cd="${f.t0 + 7200}">${minsLeft(f.t0 + 7200)}</span></span>`;
 // Net volume in the first 15 minutes (buys minus sells, frozen at the call). Bands measured on model v2's 7,341
 // training coins (build/dataset_v2, $1,000 rule): over $2,000 -> 36.7% active at 2 h; $500-2,000 8.8%; $100-500 3.3%; $100 or less under 1%.
 const NET_TIP = "Buys minus sells, in dollars, during the token's first 15 minutes: frozen at the call. Among 7,341 earlier launches still trading at 15 minutes: over $2,000 net in, 36.7% were active at 2 h; $500 to $2,000, 8.8%; $100 to $500, 3.3%; $100 or less, under 1%.";
@@ -442,7 +440,7 @@ const mom15 = (f, cls = "") => { const m = (f.life || {}).m15 || {}, b = m.tpm, 
   if (b == null) return `<td class="r num ${cls}" data-v="-1"><span class="muted">–</span></td>`;
   const r = a ? b / a : null, arr = r == null ? "" : r >= 1.25 ? ' <span class="up">▲</span>' : r <= 0.8 ? ' <span class="down">▼</span>' : "";
   return `<td class="r num nw ${cls}" data-v="${b}">${b < 10 ? b.toFixed(1) : Math.round(b)}/min${arr}<small class="tpm-now" data-tpm="${esc(f.mint)}"></small></td>`; };
-setInterval(() => document.querySelectorAll("[data-cd]").forEach((e) => { e.textContent = hms(+e.dataset.cd); }), 1000);
+setInterval(() => document.querySelectorAll("[data-cd]").forEach((e) => { e.textContent = minsLeft(+e.dataset.cd); }), 10000);
 const tickLeft = () => document.querySelectorAll("[data-left]").forEach((e) => { e.textContent = leftText(+e.dataset.left); });
 // What happened at the 2-hour mark, in plain words (the forecast is the "We said" column); open calls count down.
 const result = (f) => { const y = (f.outcome || {}).y5, u = f.label_usd;
