@@ -67,10 +67,16 @@ const mkIn = (m) => m ? `<strong${m.thin ? ' class="thin" title="Under $1,000 in
 const mcell = (f) => { const m = MKT[f.mint];
   return `<div class="mk" data-mk="${esc(f.mint)}" title="FDV (price × supply) and 1-hour price change of the top pool${m ? ", " + ago(m.at) : ""}">${mkIn(m)}</div>`; };
 // Price since launch: the live price against the coin's first trade (p0, from the pipeline). No extra request.
-const PS_TIP = "Live price from GeckoTerminal against the coin's first trade";
+const PS_TIP = "Live price from GeckoTerminal against the coin's first trade (the dotted line). The small chart joins the first trade, minute 15 and the last hour, refreshed about once a minute";
 const sinceLaunch = (f) => { const m = MKT[f.mint]; return f.p0 && m && m.price != null ? m.price / f.p0 - 1 : null; };
-const psIn = (f) => { const v = sinceLaunch(f); return chg(v == null ? null : 100 * v); };
-const pcell = (f) => `<td class="r num c-ps"><span data-ps="${esc(f.mint)}" data-p0="${f.p0 || ""}">${psIn(f)}</span></td>`;
+// Small live chart: the first trade, minute 15, then the last hour's prices up to now. Drawn once the live price is in.
+const psLine = (f) => { const m = MKT[f.mint]; if (!m || !m.was || !m.price || !f.p0 || !f.t0) return "";
+  const t15 = f.t0 + 900, pts = [[f.t0, f.p0], ...(f.r15 == null ? [] : [[t15, f.p0 * (1 + f.r15)]]), ...m.was.filter((x) => x[0] > (f.r15 == null ? f.t0 : t15)), [m.at, m.price]].sort((a, b) => a[0] - b[0]);
+  const v = pts.map((x) => x[1]), hi = Math.max(...v), lo = Math.min(...v), W = 64, H = 20, t0 = pts[0][0], span = pts[pts.length - 1][0] - t0 || 1;
+  const x = (t) => 2 + (t - t0) / span * (W - 4), y = (q) => hi === lo ? H / 2 : 2 + (hi - q) / (hi - lo) * (H - 4), q = pts[pts.length - 1];
+  return `<svg class="psl ${q[1] >= f.p0 ? "up" : "down"}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><line x1="0" x2="${W}" y1="${y(f.p0).toFixed(1)}" y2="${y(f.p0).toFixed(1)}"/><polyline points="${pts.map((k) => x(k[0]).toFixed(1) + "," + y(k[1]).toFixed(1)).join(" ")}"/><circle cx="${x(q[0]).toFixed(1)}" cy="${y(q[1]).toFixed(1)}" r="1.8"/></svg>`; };
+const psIn = (f) => { const v = sinceLaunch(f); return psLine(f) + chg(v == null ? null : 100 * v); };
+const pcell = (f) => { const r15 = ((f.life || {}).m15 || {}).ret; return `<td class="r num c-ps"><span class="ps" data-ps="${esc(f.mint)}" data-p0="${f.p0 || ""}" data-t0="${f.t0 || ""}" data-r15="${r15 ?? ""}">${psIn({ ...f, r15 })}</span></td>`; };
 // The visitor's browser refreshes the market cells on screen from GeckoTerminal's free API (1 call: the 30 tokens
 // nearest the screen, once a minute, sooner after a scroll; the free API caches for 60 s), so the server's
 // market.json only needs a slow refresh: it saves our CoinGecko budget.
@@ -227,10 +233,12 @@ async function liveMarket(gap = 55000) {
       const num = (x) => x == null || x === "" ? null : Number(x), old = MKT[a.address] || {};
       MKT[a.address] = { ...old, price: num(a.price_usd), fdv: num(a.fdv_usd), chg_h1: age != null && age >= 3600 ? num(ch.h1) : null, img: old.img || a.image_url,
         vol_h1: p && p.volume_usd ? num(p.volume_usd.h1) : old.vol_h1, pool: (p && p.address) || old.pool, at: now,
+        // what the price was 60, 30, 15 and 5 minutes ago, from the same answer; only windows the pool has lived through
+        was: [["h1", 3600], ["m30", 1800], ["m15", 900], ["m5", 300]].filter(([k, w]) => age >= w && num(ch[k]) != null && num(ch[k]) > -100).map(([k, w]) => [now - w, num(a.price_usd) / (1 + num(ch[k]) / 100)]),
         thin: p && p.reserve_in_usd != null ? Number(p.reserve_in_usd) < 1000 : old.thin,
         tx: p && p.transactions && p.transactions.h1 ? { buys: p.transactions.h1.buys || 0, sells: p.transactions.h1.sells || 0, traders: p.transactions.h1.unique_traders || 0 } : old.tx }; }
   }
-  document.querySelectorAll("[data-ps]").forEach((e) => { e.innerHTML = psIn({ mint: e.dataset.ps, p0: +e.dataset.p0 }); }); paintWatch();
+  document.querySelectorAll("[data-ps]").forEach((e) => { e.innerHTML = psIn({ mint: e.dataset.ps, p0: +e.dataset.p0, t0: +e.dataset.t0, r15: e.dataset.r15 === "" ? null : +e.dataset.r15 }); }); paintWatch();
   setTimeout(scrollCues, 50);
   document.querySelectorAll("[data-mk]").forEach((e) => { const m = MKT[e.dataset.mk]; if (m && m.at >= now - 5) { e.innerHTML = mkIn(m); bump(e, mkIn(m)); e.title = "FDV (price × supply) and 1-hour price change of the top pool, live from GeckoTerminal"; } });
 }

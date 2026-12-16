@@ -725,3 +725,6 @@ th.c-now { white-space: nowrap !important; }
 .wpx svg { display: block; flex: none; } .wpx .pc-line { stroke-width: 1.5; } .wpx > .up, .wpx > .down { font-size: var(--t-xs); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pc-mark.up { stroke: var(--up); } .pc-mark.down { stroke: var(--down); }
 #main thead th:focus-visible { outline-offset: -2px; }
+/* Small live price chart in "Price since launch" */
+.ps { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; } .psl { display: block; overflow: visible; }
+.psl polyline { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; } .psl circle { fill: currentColor; } .psl line { stroke: var(--line-2); stroke-dasharray: 2 2; }
