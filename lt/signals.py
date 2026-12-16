@@ -53,7 +53,10 @@ def build(recs, features):
             q = rank(j)
             r["dots"] = [[round(float(S[i, j]), 3), None if np.isnan(q[i]) else round(float(q[i]), 2)] for i in pick]
         out.append(r)
-    return {"n": len(recs), "from": min(r["t0"] for r in recs), "to": max(r["t0"] for r in recs), "signals": out}
+    dirs = [direction(j) or 0 for j in range(len(features))]     # every signal, not only the ones drawn
+    count = {"total": len(dirs), "raise": sum(d > .3 for d in dirs), "lower": sum(d < -.3 for d in dirs), "mixed": sum(abs(d) <= .3 for d in dirs),
+             "pushed_down": round(float(-S[S < 0].sum() / np.abs(S).sum()), 3)}
+    return {"count": count, "n": len(recs), "from": min(r["t0"] for r in recs), "to": max(r["t0"] for r in recs), "signals": out}
 
 
 def run(data, now, model_sha, features):
