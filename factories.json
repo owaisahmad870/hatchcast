@@ -5496,7 +5496,7 @@
    "last_24h": true,
    "launches": 7,
    "launchpad": "pump-fun",
-   "name": "Factory 27",
+   "name": "Factory 28",
    "pump_name": null,
    "wallet": "8UcMWv7A3mY14ViXEwX7rVzU5xwnjUfYyj8M7yzAy1hf"
   },
@@ -6349,37 +6349,127 @@
    "name": "Factory 23",
    "pump_name": null,
    "wallet": "AuzwjQZvMuZNzAdmJrv4P7KNcWYREbG4AnroZGRPrcjb"
+  },
+  {
+   "alive_2h": {
+    "ci95": [
+     0.04559,
+     0.69936
+    ],
+    "k": 1,
+    "n": 4,
+    "rate": 0.25
+   },
+   "coins": [
+    {
+     "alive_2h": true,
+     "dex": "pump-fun",
+     "fell90": true,
+     "graduated": true,
+     "mint": "AhkqDUmmfxzZnMbmVV54UsQPu6nvtJQMro3jmSQJpump",
+     "name": "Frog Inu",
+     "symbol": "FINU",
+     "t0": 1797357232
+    },
+    {
+     "alive_2h": null,
+     "dex": "pump-fun",
+     "fell90": null,
+     "graduated": false,
+     "mint": "2WjeyUGvAfNu2bgifQFs44UPPySYuDrGc2GLmoELpump",
+     "name": "Quantum Satoshi",
+     "symbol": "QSATOSHI",
+     "t0": 1797190625
+    },
+    {
+     "alive_2h": false,
+     "dex": "pump-fun",
+     "fell90": true,
+     "graduated": true,
+     "mint": "7T9p9VZ6N7rnTNekjRL8s1PGypcc5okuQMEo7PT6pump",
+     "name": "Satoshi Cat",
+     "symbol": "SATCAT",
+     "t0": 1797180830
+    },
+    {
+     "alive_2h": false,
+     "dex": "pump-fun",
+     "fell90": false,
+     "graduated": true,
+     "mint": "BWVy7kA9R1bDuFkgL2mBpZV5ganVtiBeHELfAqLbpump",
+     "name": "DilBitcoin",
+     "symbol": "DilBitcoin",
+     "t0": 1797110416
+    },
+    {
+     "alive_2h": false,
+     "dex": "pump-fun",
+     "fell90": false,
+     "graduated": true,
+     "mint": "9nHfQxi2tqm5RRdtPK4bVw2nWixLxmCp4sSWneC5pump",
+     "name": "DilBitcoin",
+     "symbol": "DilBitcoin",
+     "t0": 1797090366
+    }
+   ],
+   "days": 3,
+   "fell90": {
+    "ci95": [
+     0.15004,
+     0.84996
+    ],
+    "k": 2,
+    "n": 4,
+    "rate": 0.5
+   },
+   "first": 1797090366,
+   "graduated": {
+    "ci95": [
+     0.37553,
+     0.96378
+    ],
+    "k": 4,
+    "n": 5,
+    "rate": 0.8
+   },
+   "last": 1797357232,
+   "last_24h": false,
+   "launches": 5,
+   "launchpad": "pump-fun",
+   "name": "Factory 27",
+   "pump_name": null,
+   "wallet": "EGGuvXireJ5CVbpBpkAFNFeo3x9yBG16P6ztQGcrYP9n"
   }
  ],
  "handoff_coverage": {
-  "answered": 2924,
-  "found": 84,
-  "looked": 3038
+  "answered": 2926,
+  "found": 85,
+  "looked": 3040
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
  "pump_names_checked_utc": "2026-12-13T14:45:00Z",
- "sold_unbought_share_of_sample": 0.0821,
+ "sold_unbought_share_of_sample": 0.0822,
  "totals": {
   "alive_2h_all": {
    "ci95": [
-    0.02759,
-    0.03251
+    0.02758,
+    0.0325
    ],
    "k": 553,
-   "n": 18461,
-   "rate": 0.02996
+   "n": 18466,
+   "rate": 0.02995
   },
   "factory_graduated": {
    "ci95": [
-    0.95116,
-    0.98119
+    0.94933,
+    0.97992
    ],
-   "k": 510,
-   "n": 526,
-   "rate": 0.96958
+   "k": 514,
+   "n": 531,
+   "rate": 0.96798
   },
-  "factory_launches": 526,
+  "factory_launches": 531,
   "fell90_all": {
    "ci95": [
     0.1139,
@@ -6394,8 +6484,8 @@
     0.0353,
     0.03799
    ],
-   "k": 2731,
-   "n": 74575,
+   "k": 2732,
+   "n": 74601,
    "rate": 0.03662
   },
   "graduated_by_launchpad": {
@@ -6437,21 +6527,21 @@
    },
    "pump-fun": {
     "ci95": [
-     0.01608,
-     0.01798
+     0.01609,
+     0.01799
     ],
-    "k": 1202,
-    "n": 70690,
-    "rate": 0.017
+    "k": 1203,
+    "n": 70713,
+    "rate": 0.01701
    },
    "raydium-launchlab": {
     "ci95": [
-     0.01539,
-     0.03632
+     0.01534,
+     0.03619
     ],
     "k": 20,
-    "n": 844,
-    "rate": 0.0237
+    "n": 847,
+    "rate": 0.02361
    },
    "stonkfun": {
     "ci95": [
@@ -6463,9 +6553,9 @@
     "rate": 0.04302
    }
   },
-  "launch_wallets_5plus": 2567,
-  "sample_launches_24h_old": 74575,
-  "share_of_graduates_from_factories": 0.1867
+  "launch_wallets_5plus": 2568,
+  "sample_launches_24h_old": 74601,
+  "share_of_graduates_from_factories": 0.1881
  },
  "track": {
   "design": {
@@ -6544,33 +6634,33 @@
     },
     "without": {
      "ci95": [
-      0.04071,
-      0.05628
+      0.04064,
+      0.05619
      ],
      "k": 139,
-     "n": 2902,
-     "rate": 0.0479
+     "n": 2907,
+     "rate": 0.04782
     }
    },
    "f7_sold_unbought": {
     "shown": true,
     "with": {
      "ci95": [
-      0.02315,
-      0.08093
+      0.02304,
+      0.08055
      ],
      "k": 9,
-     "n": 206,
-     "rate": 0.04369
+     "n": 207,
+     "rate": 0.04348
     },
     "without": {
      "ci95": [
-      0.04082,
-      0.05705
+      0.04076,
+      0.05697
      ],
      "k": 130,
-     "n": 2692,
-     "rate": 0.04829
+     "n": 2696,
+     "rate": 0.04822
     }
    },
    "f8_handoff": {
@@ -6586,15 +6676,15 @@
     },
     "without": {
      "ci95": [
-      0.04051,
-      0.05655
+      0.04043,
+      0.05645
      ],
      "k": 131,
-     "n": 2735,
-     "rate": 0.0479
+     "n": 2740,
+     "rate": 0.04781
     }
    }
   }
  },
- "updated": "2026-12-16T17:50:11Z"
+ "updated": "2026-12-16T17:54:29Z"
 }
