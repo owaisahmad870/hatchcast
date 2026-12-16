@@ -156,4 +156,9 @@ def run(data, priv, now, model=None, do_memo=True, max_age=D_SEC - T_SEC):
     if do_memo:
         meta = send(meta)
         side.write_text(json.dumps(meta, sort_keys=True))
+    try:                                          # after the forecast is stored and sent: a chart must never cost a forecast
+        from . import signals
+        signals.store(rows, model, data, now)
+    except Exception as e:
+        print("signals store failed:", repr(e)[:200])
     return len(out), meta

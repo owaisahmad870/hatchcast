@@ -1751,7 +1751,41 @@ const pages = {
     if (q0) draw(); else $("#sres").innerHTML = `<p class="empty">Try a word from today's narratives, like ${Object.values(THEMES).slice(0, 3).map((t) => `<a href="search.html?q=${encodeURIComponent(t.theme)}">${esc(t.theme)}</a>`).join(", ")}.</p>`;
     $("#sq").focus();
   },
-  async method() { const card = await get("scorecard.json").catch(() => ({ models: {} })); shell("method", false, card.updated, card); },
+  async method() { const card = await get("scorecard.json").catch(() => ({ models: {} })); shell("method", false, card.updated, card); drawSignals(); },
 };
+// ---- Method page: what moves the model's chance (data/signals.json, lt/signals.py) ----
+const SIG = { price_T: "Price at minute 15", buy_usd_median: "Typical buy size", net_usd: "Net money in", buy_usd: "Total buying", ret_t0_T: "Price change since launch", ret_last5: "Price change, last 5 min",
+  buy_usd_p90: "Largest buys (top 10%)", accel: "Trading speeding up", trades_per_min_0_5: "Trades/min, first 5 min", trades_per_min_5_15: "Trades/min, 5 to 15 min", last5_vol_share: "Volume share, last 5 min", net_sol_in: "Net SOL in",
+  dev_buy_usd: "Launch wallet's own buy", buy_size_gini: "Uneven buy sizes", realized_vol: "Price swings", sym_len: "Ticker length", flipper_share_min1: "Quick flippers, minute 1", sol_ret_24h: "SOL move, 24 h",
+  sol_ret_1h: "SOL move, 1 h", top5_buyer_share: "Top 5 buyers' share", max_same_block_buyers: "Most buyers in one block" };
+const sigName = (k) => esc(SIG[k] || k.replace(/_/g, " "));
+const SIG_UP = "#257de0", SIG_DN = "#ec4647", SIG_MIX = "#9c9c9c", SIG_RAMP = ["#e4defc", "#d3c9f9", "#c2b4f6", "#b09ef2", "#9887ef", "#836ce9", "#6a4ce2", "#5a3ec4", "#4a32a3", "#3b2684"];
+async function drawSignals() {
+  const el = $("#sig-charts"); if (!el) return; let D;
+  try { D = await get("signals.json"); } catch (e) { el.innerHTML = `<p class="muted small">The charts did not load. Try again shortly.</p>`; return; }
+  const day = (t) => new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  $("#sig-n").textContent = `: ${int(D.n)} of them, for coins launched from ${day(D.from)} to ${day(D.to)}`;
+  const W = 960, L = 270, R = 900, tx = (x, y, t, an = "start", size = 13, v = "--muted") => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${an}" font-size="${size}" style="fill:var(${v})">${t}</text>`;
+  const grid = (x, h, zero) => `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="6" y2="${h}" style="stroke:var(${zero ? "--muted" : "--line"})"/>`;
+  const box = (h, label, body) => `<div class="scroll"><svg viewBox="0 0 ${W} ${h}" role="img" aria-label="${label}" style="width:100%;height:auto;font-family:var(--font)">${body}</svg></div>`;
+  const key = (c, t) => `<span style="display:inline-flex;align-items:center;gap:6px;margin-right:16px"><i style="display:inline-block;width:11px;height:11px;border-radius:2px;background:${c}"></i>${t}</span>`;
+  const col = (d) => (d || 0) > 0.3 ? SIG_UP : (d || 0) < -0.3 ? SIG_DN : SIG_MIX, S = D.signals, dn = (s) => col(s.direction) === SIG_DN;
+  // 1: share of the model's total weight; a signal whose higher values lower the chance points left
+  const most = (f) => Math.max(0, ...S.filter(f).map((s) => 100 * s.share)), up = 2 * Math.ceil(most((s) => !dn(s)) / 2 + 0.5), low = -2 * Math.ceil(most(dn) / 2 + 0.5), k = (R - L) / (up - low), mid = L - low * k, h1 = 8 + S.length * 28;
+  let b = ""; for (let t = low; t <= up; t += 2) b += grid(mid + t * k, h1, !t) + tx(mid + t * k, h1 + 18, Math.abs(t) + "%", "middle");
+  b += tx(mid - 10, h1 + 38, "← lowers the chance", "end") + tx(mid + 10, h1 + 38, "raises the chance →");
+  S.forEach((s, i) => { const y = 13 + i * 28, v = 100 * s.share, w = v * k, neg = dn(s), x = neg ? mid - w : mid, c = col(s.direction);
+    b += tx(L - 10, y + 13, sigName(s.key), "end", 14, "--ink") + `<g><title>${sigName(s.key)}: ${v.toFixed(1)}% of the model's total SHAP weight. ${c === SIG_UP ? "Higher values raise the chance" : neg ? "Higher values lower the chance" : "Mixed: it depends on the coin"}.</title><rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="18" rx="2" fill="${c}"/></g>`
+      + tx(neg ? x - 6 : x + w + 6, y + 13, v.toFixed(1) + "%", neg ? "end" : "start", 13, "--ink-2"); });
+  // 2: one dot per sampled forecast; pushes beyond the axis sit on its edge
+  const Q = S.filter((s) => s.dots), lo = -0.6, hi = 1.3, xs = (v) => L + 20 + (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * (R - L - 20), h2 = 10 + Q.length * 46;
+  let d = [-0.5, 0, 0.5, 1].map((v) => grid(xs(v), h2, !v) + tx(xs(v), h2 + 20, (v > 0 ? "+" : "") + v, "middle")).join("") + tx(xs(0), h2 + 40, "push on the 2-hour chance (log-odds) →", "middle");
+  Q.forEach((s, i) => { const cy = 33 + i * 46; d += tx(L - 10, cy + 5, sigName(s.key), "end", 14, "--ink") + `<g><title>${sigName(s.key)}: one dot per forecast. Light = low value for this signal, deep purple = high.</title>`
+    + s.dots.map(([p, q], n) => `<circle cx="${xs(p).toFixed(1)}" cy="${(cy + ((n * 0.618034) % 1 - 0.5) * 29).toFixed(1)}" r="3" fill="${q == null ? SIG_MIX : SIG_RAMP[Math.min(9, Math.floor(q * 10))]}" opacity=".9"/>`).join("") + "</g>"; });
+  el.innerHTML = `<figure class="chart-fig"><figcaption><strong>1 · Which signals move the 2-hour chance, and which way.</strong> Share of total SHAP weight, ${int(D.n)} forecasts. Updated ${esc(D.updated.slice(0, 16).replace("T", " "))} UTC, every 6 hours.</figcaption>
+    <p class="small muted chart-key">${key(SIG_UP, "Higher value raises the chance")}${key(SIG_DN, "Higher value lowers the chance")}${key(SIG_MIX, "Mixed (depends on the coin)")}</p>${box(h1 + 48, "Which signals move the 2-hour chance, and which way", b)}</figure>
+    <figure class="chart-fig"><figcaption><strong>2 · How each forecast was pushed.</strong> Each dot is one forecast (${int(Q[0] ? Q[0].dots.length : 0)} sampled per signal). Right = pushed the chance up. Colour = the signal's value for that coin.</figcaption>
+    <p class="small muted chart-key">Signal value: <span style="display:inline-flex;gap:2px;vertical-align:-1px;margin:0 6px">${SIG_RAMP.map((c) => `<i style="display:inline-block;width:11px;height:11px;border-radius:2px;background:${c}"></i>`).join("")}</span> low → high</p>${box(h2 + 50, "How each forecast was pushed: one dot per forecast, coloured by the signal's value", d)}</figure>`;
+}
 const page = document.body.dataset.page;
 pages[page]().then(async () => { markFresh(); land(); await liveMarket(); liveNet(); liveWatch(); liveTop(); }).catch((e) => { $("#main").innerHTML = `<h1 class="long">The numbers did not load.</h1><p class="lede">They are published every few minutes. Try again shortly.</p><p class="muted small">${esc(e.message)}</p>`; });

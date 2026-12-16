@@ -328,6 +328,12 @@ def main():
         print("bot share: new rows %d, bots table rebuilt %s" % bots.run(data, priv, now))
     except Exception as e:
         print("bot-share job failed:", repr(e)[:300])
+    try:                                          # what moves the model's chance (lt/signals.py); display only
+        from . import predict, signals
+        m = predict.load_model()
+        print("signals: charts rebuilt on %d forecasts" % signals.run(data, now, m["sha256"], m["features"]))
+    except Exception as e:
+        print("signals job failed:", repr(e)[:300])
 
     write_rows([{**c, "params": json.dumps(c["params"], sort_keys=True)} for c in cg.CALLS if c["path"] != "/key"],
                data / "receipts", now)
@@ -337,7 +343,7 @@ def main():
                 key1["current_total_monthly_calls"], key1["current_remaining_monthly_calls"]])
     print(f"new pools {len(new)} (new_pools {n_np}) | sampled tokens {n_tok} trades {n_trades} | snaps {n_snap} infos {n_info}"
           f" | ok calls {cg.ok_calls()} | remaining {key1['current_remaining_monthly_calls']}")
-    for root, tables in ((data, ("launches", "trades_index", "receipts", "features_T", "labels_y1", "labels_y2", "labels_y4", "labels_y5", "labels_y6", "labels_y7", "labels_r")), (priv, ("trades_T", "snap_T", "info_T", "launch_w", "buyers", "buyers_done"))):
+    for root, tables in ((data, ("launches", "trades_index", "receipts", "features_T", "labels_y1", "labels_y2", "labels_y4", "labels_y5", "labels_y6", "labels_y7", "labels_r", "signals")), (priv, ("trades_T", "snap_T", "info_T", "launch_w", "buyers", "buyers_done"))):
         for table in tables:
             n = compact(root / table, now.strftime("%Y-%m-%d"))
             if n:
