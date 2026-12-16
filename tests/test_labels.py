@@ -184,3 +184,11 @@ def test_y7_is_off_until_switched_on_and_then_live_only(tmp_path, monkeypatch):
     monkeypatch.setattr(labels, "Y7_FROM", t0)
     assert labels.run(data, priv, now)["labels_y7"] == 1                              # LIVE@T only, the monitor token is not measured
     assert [r["mint"] for r in read_all(data / "labels_y7")] == [live_m]
+
+
+def test_price_and_graduation_lookups_wait_for_a_half_hour_batch():
+    from lt.labels import BATCH_EVERY, batch_due
+    now = 1_800_000_000
+    assert batch_due([], now)                                                                     # first run ever
+    assert not batch_due([{"fetched_utc": now - 9 * 3600}, {"fetched_utc": now - BATCH_EVERY + 1}], now)   # newest batch decides
+    assert batch_due([{"fetched_utc": now - BATCH_EVERY}], now)

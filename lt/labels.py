@@ -19,12 +19,19 @@ VARIANTS = {"headline": (5, 500.0), "loose": (3, 100.0), "strict": (10, 2000.0)}
 # labels_y7: Y7 lasting_16h on [t0 + 12 h, t0 + 16 h], LIVE@T only, t0 >= Y7_FROM (prereg/edge_v1.md)
 WINDOWS = {"labels_y5": (1, 2, P, 0.45), "labels_y6": (4, 6, P, 0.85), "labels_y7": (12, 16, P, 0.9), "labels_y2": (20, 24, 2, 0.92), "labels_y3": (144, 168, 2, 0.95)}
 Y7_FROM = None         # off: set to the edge_v1 memo blockTime once the owner approves its credits (~700/day)
+BATCH_EVERY = 1800     # graduation and price outcomes share one pools/multi call per 50 tokens, so they wait to fill it (16 Dec, credits)
+Y4_ON = False          # paused 16 Dec (~140 credits/day): no model or page reads Y4, and its candles can still be fetched later
 MONITOR_P = 1          # this sub-sample is measured for Y5/Y6 even when not LIVE@T (prereg/labels_v1_2.md item 4)
 
 
 def is_live(secs_since_last_trade):
     """LIVE@T: a non-anomalous trade in the last 5 minutes before T (prereg/labels_v1_2.md item 2)."""
     return secs_since_last_trade is not None and secs_since_last_trade <= 300
+
+
+def batch_due(rows, now_s):
+    """True when the last batch of this table was stored BATCH_EVERY or longer ago (or never)."""
+    return now_s - max((r["fetched_utc"] for r in rows), default=0) >= BATCH_EVERY
 
 
 def derive_y1(row):
@@ -172,9 +179,10 @@ def run(data, priv, now, max_seconds=480):
         done[table] = len(rows)
 
     # Y1: one pools/multi call per 50 tokens
-    have1 = {r["mint"] for r in read_all(data / "labels_y1", ["mint"])}
+    old1 = read_all(data / "labels_y1", ["mint", "fetched_utc"])
+    have1 = {r["mint"] for r in old1}
     todo = [r for r in idx if r["mint"] not in have1 and in_sample(r["mint"], P) and r["mint"] in live
-            and now_s >= r["t0"] + 24 * H + SETTLE]
+            and now_s >= r["t0"] + 24 * H + SETTLE] if batch_due(old1, now_s) else []
     y1 = []
     for i in range(0, len(todo), 50):
         if spent() > max_seconds:
@@ -202,9 +210,10 @@ def run(data, priv, now, max_seconds=480):
 
     # Price-path outcomes R1-R3 for every LIVE@T sample token, once T + 6 h has passed. One pools/multi call per 50
     # tokens finds a graduated token's destination pool; then one candle call per pool.
-    haver = {r["mint"] for r in read_all(data / "labels_r", ["mint"])}
+    oldr = read_all(data / "labels_r", ["mint", "fetched_utc"])
+    haver = {r["mint"] for r in oldr}
     todo = [r for r in idx if r["mint"] in live and r["mint"] not in haver and in_sample(r["mint"], P)
-            and now_s >= r["t0"] + T_SEC + 6 * H + SETTLE]
+            and now_s >= r["t0"] + T_SEC + 6 * H + SETTLE] if batch_due(oldr, now_s) else []
     risk = []
     for i in range(0, len(todo), 50):
         if spent() > max_seconds + 90:
@@ -232,7 +241,7 @@ def run(data, priv, now, max_seconds=480):
     have4 = {r["mint"] for r in read_all(data / "labels_y4", ["mint"])}
     dest = {r["mint"]: r for r in read_all(data / "labels_y1", ["mint", "pool", "destination_pool"])}
     y4 = []
-    for f in feat:
+    for f in feat if Y4_ON else []:
         if spent() > max_seconds + 30:
             break
         m = f["mint"]
