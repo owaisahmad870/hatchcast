@@ -4554,7 +4554,7 @@
     {
      "alive_2h": false,
      "dex": "meteora-dbc",
-     "fell90": null,
+     "fell90": true,
      "graduated": true,
      "mint": "6pt4JeuoZpxu6DAquh3SN8i8QZyKoSuwNtUesPHJj2zJ",
      "name": "Souvenir Toy Drive",
@@ -4685,12 +4685,12 @@
    "days": 3,
    "fell90": {
     "ci95": [
-     0.13812,
-     0.60938
+     0.17709,
+     0.64478
     ],
-    "k": 4,
-    "n": 12,
-    "rate": 0.33333
+    "k": 5,
+    "n": 13,
+    "rate": 0.38462
    },
    "first": 1797343749,
    "graduated": {
@@ -6912,9 +6912,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 3495,
+  "answered": 3496,
   "found": 105,
-  "looked": 3614
+  "looked": 3615
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -6927,7 +6927,7 @@
     0.03273
    ],
    "k": 587,
-   "n": 19417,
+   "n": 19418,
    "rate": 0.03023
   },
   "factory_graduated": {
@@ -6942,21 +6942,21 @@
   "factory_launches": 552,
   "fell90_all": {
    "ci95": [
-    0.11505,
-    0.12946
+    0.11513,
+    0.12954
    ],
-   "k": 968,
-   "n": 7930,
-   "rate": 0.12207
+   "k": 970,
+   "n": 7941,
+   "rate": 0.12215
   },
   "graduated": {
    "ci95": [
-    0.03507,
-    0.03767
+    0.03506,
+    0.03766
    ],
    "k": 2885,
-   "n": 79371,
-   "rate": 0.03635
+   "n": 79389,
+   "rate": 0.03634
   },
   "graduated_by_launchpad": {
    "bags-fm": {
@@ -6997,11 +6997,11 @@
    },
    "pump-fun": {
     "ci95": [
-     0.01599,
-     0.01783
+     0.01598,
+     0.01782
     ],
     "k": 1271,
-    "n": 75283,
+    "n": 75301,
     "rate": 0.01688
    },
    "raydium-launchlab": {
@@ -7024,7 +7024,7 @@
    }
   },
   "launch_wallets_5plus": 2697,
-  "sample_launches_24h_old": 79371,
+  "sample_launches_24h_old": 79389,
   "share_of_graduates_from_factories": 0.1865
  },
  "track": {
@@ -7156,5 +7156,5 @@
    }
   }
  },
- "updated": "2026-12-17T12:56:51Z"
+ "updated": "2026-12-17T13:01:19Z"
 }
