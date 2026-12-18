@@ -5173,11 +5173,11 @@
   {
    "alive_2h": {
     "ci95": [
-     0.0,
-     0.29915
+     -0.0,
+     0.27754
     ],
     "k": 0,
-    "n": 9,
+    "n": 10,
     "rate": 0.0
    },
    "coins": [
@@ -5192,7 +5192,7 @@
      "t0": 1797589517
     },
     {
-     "alive_2h": null,
+     "alive_2h": false,
      "dex": "meteora-dbc",
      "fell90": null,
      "graduated": true,
@@ -7352,23 +7352,23 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 4189,
+  "answered": 4191,
   "found": 121,
-  "looked": 4316
+  "looked": 4318
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
  "pump_names_checked_utc": "2026-12-13T14:45:00Z",
- "sold_unbought_share_of_sample": 0.0805,
+ "sold_unbought_share_of_sample": 0.0804,
  "totals": {
   "alive_2h_all": {
    "ci95": [
     0.02842,
-    0.03313
+    0.03312
    ],
    "k": 634,
-   "n": 20659,
-   "rate": 0.03069
+   "n": 20663,
+   "rate": 0.03068
   },
   "factory_graduated": {
    "ci95": [
@@ -7392,11 +7392,11 @@
   "graduated": {
    "ci95": [
     0.03501,
-    0.03753
+    0.03752
    ],
    "k": 3072,
-   "n": 84752,
-   "rate": 0.03625
+   "n": 84761,
+   "rate": 0.03624
   },
   "graduated_by_launchpad": {
    "bags-fm": {
@@ -7441,8 +7441,8 @@
      0.01775
     ],
     "k": 1353,
-    "n": 80360,
-    "rate": 0.01684
+    "n": 80369,
+    "rate": 0.01683
    },
    "raydium-launchlab": {
     "ci95": [
@@ -7463,8 +7463,8 @@
     "rate": 0.04562
    }
   },
-  "launch_wallets_5plus": 2834,
-  "sample_launches_24h_old": 84752,
+  "launch_wallets_5plus": 2835,
+  "sample_launches_24h_old": 84761,
   "share_of_graduates_from_factories": 0.1826
  },
  "track": {
@@ -7596,5 +7596,5 @@
    }
   }
  },
- "updated": "2026-12-18T11:24:28Z"
+ "updated": "2026-12-18T11:29:23Z"
 }
