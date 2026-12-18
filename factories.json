@@ -4154,7 +4154,7 @@
     {
      "alive_2h": false,
      "dex": "meteora-dbc",
-     "fell90": null,
+     "fell90": true,
      "graduated": true,
      "mint": "8qHbaDmpu1BZWZWLXgPfTVWZ8TUocQLDDsqcMEirVytN",
      "name": "Milla",
@@ -4325,12 +4325,12 @@
    "days": 4,
    "fell90": {
     "ci95": [
-     0.38764,
-     0.83656
+     0.41713,
+     0.84824
     ],
-    "k": 9,
-    "n": 14,
-    "rate": 0.64286
+    "k": 10,
+    "n": 15,
+    "rate": 0.66667
    },
    "first": 1797308166,
    "graduated": {
@@ -4842,6 +4842,16 @@
    },
    "coins": [
     {
+     "alive_2h": null,
+     "dex": "meteora-dbc",
+     "fell90": null,
+     "graduated": true,
+     "mint": "BuyP3QxTdVXRKqnsxekMovo9VqmcgWY6e4MtQhuABmkw",
+     "name": "Jensen Huang Three Body Problem",
+     "symbol": "JENSEN",
+     "t0": 1797628564
+    },
+    {
      "alive_2h": false,
      "dex": "meteora-dbc",
      "fell90": false,
@@ -5042,9 +5052,9 @@
     "n": 15,
     "rate": 1.0
    },
-   "last": 1797590087,
+   "last": 1797628564,
    "last_24h": true,
-   "launches": 18,
+   "launches": 19,
    "launchpad": "meteora-dbc",
    "name": "Factory 29",
    "pump_name": null,
@@ -7712,9 +7722,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 4580,
+  "answered": 4588,
   "found": 130,
-  "looked": 4707
+  "looked": 4715
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -7723,12 +7733,12 @@
  "totals": {
   "alive_2h_all": {
    "ci95": [
-    0.02831,
-    0.03295
+    0.0283,
+    0.03294
    ],
    "k": 647,
-   "n": 21180,
-   "rate": 0.03055
+   "n": 21187,
+   "rate": 0.03054
   },
   "factory_graduated": {
    "ci95": [
@@ -7742,21 +7752,21 @@
   "factory_launches": 598,
   "fell90_all": {
    "ci95": [
-    0.11784,
-    0.13175
+    0.11785,
+    0.13176
    ],
-   "k": 1080,
-   "n": 8666,
-   "rate": 0.12462
+   "k": 1081,
+   "n": 8673,
+   "rate": 0.12464
   },
   "graduated": {
    "ci95": [
-    0.03521,
-    0.03769
+    0.0352,
+    0.03768
    ],
    "k": 3199,
-   "n": 87806,
-   "rate": 0.03643
+   "n": 87839,
+   "rate": 0.03642
   },
   "graduated_by_launchpad": {
    "bags-fm": {
@@ -7801,8 +7811,8 @@
      0.01779
     ],
     "k": 1406,
-    "n": 83215,
-    "rate": 0.0169
+    "n": 83248,
+    "rate": 0.01689
    },
    "raydium-launchlab": {
     "ci95": [
@@ -7824,7 +7834,7 @@
    }
   },
   "launch_wallets_5plus": 2910,
-  "sample_launches_24h_old": 87806,
+  "sample_launches_24h_old": 87839,
   "share_of_graduates_from_factories": 0.1826
  },
  "track": {
@@ -7904,12 +7914,12 @@
     },
     "without": {
      "ci95": [
-      0.04552,
-      0.05847
+      0.04547,
+      0.05841
      ],
      "k": 232,
-     "n": 4495,
-     "rate": 0.05161
+     "n": 4500,
+     "rate": 0.05156
     }
    },
    "f7_sold_unbought": {
@@ -7925,12 +7935,12 @@
     },
     "without": {
      "ci95": [
-      0.04546,
-      0.05889
+      0.0454,
+      0.05882
      ],
      "k": 217,
-     "n": 4192,
-     "rate": 0.05177
+     "n": 4197,
+     "rate": 0.0517
     }
    },
    "f8_handoff": {
@@ -7946,15 +7956,15 @@
     },
     "without": {
      "ci95": [
-      0.0449,
-      0.05806
+      0.04484,
+      0.058
      ],
      "k": 220,
-     "n": 4307,
-     "rate": 0.05108
+     "n": 4312,
+     "rate": 0.05102
     }
    }
   }
  },
- "updated": "2026-12-18T21:30:18Z"
+ "updated": "2026-12-18T21:35:32Z"
 }
