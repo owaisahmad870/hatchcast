@@ -6573,6 +6573,106 @@
   {
    "alive_2h": {
     "ci95": [
+     0.04559,
+     0.69936
+    ],
+    "k": 1,
+    "n": 4,
+    "rate": 0.25
+   },
+   "coins": [
+    {
+     "alive_2h": null,
+     "dex": "pump-fun",
+     "fell90": null,
+     "graduated": false,
+     "mint": "4Q2tdSpfQ19LkqJNoSCB2zZL5PjFj8mJXRfYnNz6pump",
+     "name": "Two Sakuras",
+     "symbol": "2SAKURAS",
+     "t0": 1797581414
+    },
+    {
+     "alive_2h": true,
+     "dex": "pump-fun",
+     "fell90": true,
+     "graduated": true,
+     "mint": "AhkqDUmmfxzZnMbmVV54UsQPu6nvtJQMro3jmSQJpump",
+     "name": "Frog Inu",
+     "symbol": "FINU",
+     "t0": 1797357232
+    },
+    {
+     "alive_2h": null,
+     "dex": "pump-fun",
+     "fell90": null,
+     "graduated": false,
+     "mint": "2WjeyUGvAfNu2bgifQFs44UPPySYuDrGc2GLmoELpump",
+     "name": "Quantum Satoshi",
+     "symbol": "QSATOSHI",
+     "t0": 1797190625
+    },
+    {
+     "alive_2h": false,
+     "dex": "pump-fun",
+     "fell90": true,
+     "graduated": true,
+     "mint": "7T9p9VZ6N7rnTNekjRL8s1PGypcc5okuQMEo7PT6pump",
+     "name": "Satoshi Cat",
+     "symbol": "SATCAT",
+     "t0": 1797180830
+    },
+    {
+     "alive_2h": false,
+     "dex": "pump-fun",
+     "fell90": false,
+     "graduated": true,
+     "mint": "BWVy7kA9R1bDuFkgL2mBpZV5ganVtiBeHELfAqLbpump",
+     "name": "DilBitcoin",
+     "symbol": "DilBitcoin",
+     "t0": 1797110416
+    },
+    {
+     "alive_2h": false,
+     "dex": "pump-fun",
+     "fell90": false,
+     "graduated": true,
+     "mint": "9nHfQxi2tqm5RRdtPK4bVw2nWixLxmCp4sSWneC5pump",
+     "name": "DilBitcoin",
+     "symbol": "DilBitcoin",
+     "t0": 1797090366
+    }
+   ],
+   "days": 4,
+   "fell90": {
+    "ci95": [
+     0.15004,
+     0.84996
+    ],
+    "k": 2,
+    "n": 4,
+    "rate": 0.5
+   },
+   "first": 1797090366,
+   "graduated": {
+    "ci95": [
+     0.37553,
+     0.96378
+    ],
+    "k": 4,
+    "n": 5,
+    "rate": 0.8
+   },
+   "last": 1797581414,
+   "last_24h": true,
+   "launches": 6,
+   "launchpad": "pump-fun",
+   "name": "Factory 27",
+   "pump_name": null,
+   "wallet": "EGGuvXireJ5CVbpBpkAFNFeo3x9yBG16P6ztQGcrYP9n"
+  },
+  {
+   "alive_2h": {
+    "ci95": [
      0.0,
      0.56151
     ],
@@ -7023,96 +7123,6 @@
   {
    "alive_2h": {
     "ci95": [
-     0.04559,
-     0.69936
-    ],
-    "k": 1,
-    "n": 4,
-    "rate": 0.25
-   },
-   "coins": [
-    {
-     "alive_2h": true,
-     "dex": "pump-fun",
-     "fell90": true,
-     "graduated": true,
-     "mint": "AhkqDUmmfxzZnMbmVV54UsQPu6nvtJQMro3jmSQJpump",
-     "name": "Frog Inu",
-     "symbol": "FINU",
-     "t0": 1797357232
-    },
-    {
-     "alive_2h": null,
-     "dex": "pump-fun",
-     "fell90": null,
-     "graduated": false,
-     "mint": "2WjeyUGvAfNu2bgifQFs44UPPySYuDrGc2GLmoELpump",
-     "name": "Quantum Satoshi",
-     "symbol": "QSATOSHI",
-     "t0": 1797190625
-    },
-    {
-     "alive_2h": false,
-     "dex": "pump-fun",
-     "fell90": true,
-     "graduated": true,
-     "mint": "7T9p9VZ6N7rnTNekjRL8s1PGypcc5okuQMEo7PT6pump",
-     "name": "Satoshi Cat",
-     "symbol": "SATCAT",
-     "t0": 1797180830
-    },
-    {
-     "alive_2h": false,
-     "dex": "pump-fun",
-     "fell90": false,
-     "graduated": true,
-     "mint": "BWVy7kA9R1bDuFkgL2mBpZV5ganVtiBeHELfAqLbpump",
-     "name": "DilBitcoin",
-     "symbol": "DilBitcoin",
-     "t0": 1797110416
-    },
-    {
-     "alive_2h": false,
-     "dex": "pump-fun",
-     "fell90": false,
-     "graduated": true,
-     "mint": "9nHfQxi2tqm5RRdtPK4bVw2nWixLxmCp4sSWneC5pump",
-     "name": "DilBitcoin",
-     "symbol": "DilBitcoin",
-     "t0": 1797090366
-    }
-   ],
-   "days": 3,
-   "fell90": {
-    "ci95": [
-     0.15004,
-     0.84996
-    ],
-    "k": 2,
-    "n": 4,
-    "rate": 0.5
-   },
-   "first": 1797090366,
-   "graduated": {
-    "ci95": [
-     0.37553,
-     0.96378
-    ],
-    "k": 4,
-    "n": 5,
-    "rate": 0.8
-   },
-   "last": 1797357232,
-   "last_24h": false,
-   "launches": 5,
-   "launchpad": "pump-fun",
-   "name": "Factory 27",
-   "pump_name": null,
-   "wallet": "EGGuvXireJ5CVbpBpkAFNFeo3x9yBG16P6ztQGcrYP9n"
-  },
-  {
-   "alive_2h": {
-    "ci95": [
      0.0,
      0.4899
     ],
@@ -7202,9 +7212,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 4117,
+  "answered": 4119,
   "found": 121,
-  "looked": 4244
+  "looked": 4246
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -7213,12 +7223,12 @@
  "totals": {
   "alive_2h_all": {
    "ci95": [
-    0.02828,
-    0.03299
+    0.02827,
+    0.03298
    ],
    "k": 627,
-   "n": 20527,
-   "rate": 0.03055
+   "n": 20532,
+   "rate": 0.03054
   },
   "factory_graduated": {
    "ci95": [
@@ -7241,12 +7251,12 @@
   },
   "graduated": {
    "ci95": [
-    0.03486,
-    0.03738
+    0.03485,
+    0.03737
    ],
    "k": 3040,
-   "n": 84208,
-   "rate": 0.0361
+   "n": 84226,
+   "rate": 0.03609
   },
   "graduated_by_launchpad": {
    "bags-fm": {
@@ -7288,10 +7298,10 @@
    "pump-fun": {
     "ci95": [
      0.01596,
-     0.01775
+     0.01774
     ],
     "k": 1344,
-    "n": 79858,
+    "n": 79876,
     "rate": 0.01683
    },
    "raydium-launchlab": {
@@ -7314,7 +7324,7 @@
    }
   },
   "launch_wallets_5plus": 2820,
-  "sample_launches_24h_old": 84208,
+  "sample_launches_24h_old": 84226,
   "share_of_graduates_from_factories": 0.1822
  },
  "track": {
@@ -7394,12 +7404,12 @@
     },
     "without": {
      "ci95": [
-      0.0457,
-      0.05935
+      0.04566,
+      0.05929
      ],
      "k": 213,
-     "n": 4088,
-     "rate": 0.0521
+     "n": 4092,
+     "rate": 0.05205
     }
    },
    "f7_sold_unbought": {
@@ -7415,12 +7425,12 @@
     },
     "without": {
      "ci95": [
-      0.04565,
-      0.05982
+      0.04561,
+      0.05976
      ],
      "k": 199,
-     "n": 3806,
-     "rate": 0.05229
+     "n": 3810,
+     "rate": 0.05223
     }
    },
    "f8_handoff": {
@@ -7436,15 +7446,15 @@
     },
     "without": {
      "ci95": [
-      0.04485,
-      0.05873
+      0.0448,
+      0.05867
      ],
      "k": 200,
-     "n": 3895,
-     "rate": 0.05135
+     "n": 3899,
+     "rate": 0.0513
     }
    }
   }
  },
- "updated": "2026-12-18T08:23:32Z"
+ "updated": "2026-12-18T08:28:40Z"
 }
