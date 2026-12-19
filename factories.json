@@ -2994,7 +2994,7 @@
     {
      "alive_2h": false,
      "dex": "meteora-dbc",
-     "fell90": null,
+     "fell90": true,
      "graduated": true,
      "mint": "71Zj3wNWuoJLe5nVFaYbfUgS1yj1e86doRkwbU88RRTB",
      "name": "Santa Claus Rally",
@@ -3285,12 +3285,12 @@
    "days": 5,
    "fell90": {
     "ci95": [
-     0.35458,
-     0.71244
+     0.37313,
+     0.72414
     ],
-    "k": 14,
-    "n": 26,
-    "rate": 0.53846
+    "k": 15,
+    "n": 27,
+    "rate": 0.55556
    },
    "first": 1797343749,
    "graduated": {
@@ -8012,9 +8012,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 5147,
+  "answered": 5152,
   "found": 151,
-  "looked": 5277
+  "looked": 5282
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -8027,8 +8027,8 @@
     0.0325
    ],
    "k": 667,
-   "n": 22110,
-   "rate": 0.03017
+   "n": 22112,
+   "rate": 0.03016
   },
   "factory_graduated": {
    "ci95": [
@@ -8042,21 +8042,21 @@
   "factory_launches": 627,
   "fell90_all": {
    "ci95": [
-    0.12049,
-    0.13414
+    0.1206,
+    0.13425
    ],
-   "k": 1164,
-   "n": 9154,
-   "rate": 0.12716
+   "k": 1166,
+   "n": 9162,
+   "rate": 0.12726
   },
   "graduated": {
    "ci95": [
-    0.03517,
-    0.03757
+    0.03516,
+    0.03756
    ],
    "k": 3393,
-   "n": 93348,
-   "rate": 0.03635
+   "n": 93375,
+   "rate": 0.03634
   },
   "graduated_by_launchpad": {
    "bags-fm": {
@@ -8079,12 +8079,12 @@
    },
    "meteora-dbc": {
     "ci95": [
-     0.70351,
-     0.7401
+     0.70319,
+     0.73979
     ],
     "k": 1661,
-    "n": 2300,
-    "rate": 0.72217
+    "n": 2301,
+    "rate": 0.72186
    },
    "moonit": {
     "ci95": [
@@ -8097,11 +8097,11 @@
    },
    "pump-fun": {
     "ci95": [
-     0.01604,
+     0.01603,
      0.01773
     ],
     "k": 1493,
-    "n": 88527,
+    "n": 88553,
     "rate": 0.01686
    },
    "raydium-launchlab": {
@@ -8123,8 +8123,8 @@
     "rate": 0.04922
    }
   },
-  "launch_wallets_5plus": 3038,
-  "sample_launches_24h_old": 93348,
+  "launch_wallets_5plus": 3041,
+  "sample_launches_24h_old": 93375,
   "share_of_graduates_from_factories": 0.1804
  },
  "track": {
@@ -8256,5 +8256,5 @@
    }
   }
  },
- "updated": "2026-12-19T17:39:37Z"
+ "updated": "2026-12-19T17:44:42Z"
 }
