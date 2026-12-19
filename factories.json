@@ -3034,7 +3034,7 @@
     {
      "alive_2h": false,
      "dex": "meteora-dbc",
-     "fell90": null,
+     "fell90": true,
      "graduated": true,
      "mint": "GpG2MvPyfjLQmv9Pbu8kpUH4SnK1qs3f34mFyCHsEFfc",
      "name": "The Grinch",
@@ -3285,12 +3285,12 @@
    "days": 5,
    "fell90": {
     "ci95": [
-     0.30722,
-     0.69278
+     0.32962,
+     0.70763
     ],
-    "k": 11,
-    "n": 22,
-    "rate": 0.5
+    "k": 12,
+    "n": 23,
+    "rate": 0.52174
    },
    "first": 1797343749,
    "graduated": {
@@ -5694,7 +5694,7 @@
     {
      "alive_2h": false,
      "dex": "meteora-dbc",
-     "fell90": null,
+     "fell90": true,
      "graduated": true,
      "mint": "CRm4QtvnUxAoFfk38DyHCQDCyXS5Mm9GcbiTqA3TnDpM",
      "name": "Santa",
@@ -5815,12 +5815,12 @@
    "days": 5,
    "fell90": {
     "ci95": [
-     0.48687,
-     0.97432
+     0.52911,
+     0.97758
     ],
-    "k": 6,
-    "n": 7,
-    "rate": 0.85714
+    "k": 7,
+    "n": 8,
+    "rate": 0.875
    },
    "first": 1797332135,
    "graduated": {
@@ -7952,9 +7952,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 4984,
+  "answered": 4985,
   "found": 143,
-  "looked": 5114
+  "looked": 5115
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -7967,7 +7967,7 @@
     0.03275
    ],
    "k": 665,
-   "n": 21880,
+   "n": 21881,
    "rate": 0.03039
   },
   "factory_graduated": {
@@ -7982,21 +7982,21 @@
   "factory_launches": 617,
   "fell90_all": {
    "ci95": [
-    0.11833,
-    0.13196
+    0.1187,
+    0.13234
    ],
-   "k": 1130,
-   "n": 9041,
-   "rate": 0.12499
+   "k": 1135,
+   "n": 9054,
+   "rate": 0.12536
   },
   "graduated": {
    "ci95": [
     0.03516,
-    0.03759
+    0.03758
    ],
    "k": 3335,
-   "n": 91731,
-   "rate": 0.03636
+   "n": 91751,
+   "rate": 0.03635
   },
   "graduated_by_launchpad": {
    "bags-fm": {
@@ -8037,11 +8037,11 @@
    },
    "pump-fun": {
     "ci95": [
-     0.01611,
+     0.0161,
      0.01782
     ],
     "k": 1474,
-    "n": 86992,
+    "n": 87012,
     "rate": 0.01694
    },
    "raydium-launchlab": {
@@ -8063,8 +8063,8 @@
     "rate": 0.04928
    }
   },
-  "launch_wallets_5plus": 2993,
-  "sample_launches_24h_old": 91731,
+  "launch_wallets_5plus": 2995,
+  "sample_launches_24h_old": 91751,
   "share_of_graduates_from_factories": 0.1805
  },
  "track": {
@@ -8196,5 +8196,5 @@
    }
   }
  },
- "updated": "2026-12-19T11:40:08Z"
+ "updated": "2026-12-19T11:45:55Z"
 }
