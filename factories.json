@@ -4484,7 +4484,7 @@
     {
      "alive_2h": false,
      "dex": "meteora-dbc",
-     "fell90": null,
+     "fell90": true,
      "graduated": true,
      "mint": "GsBkCA1Hs4LYokE8hMmPXtRr9zE1xKwQCJUC4sWiywi7",
      "name": "Jaek Pual",
@@ -4705,12 +4705,12 @@
    "days": 5,
    "fell90": {
     "ci95": [
-     0.54814,
-     0.92953
+     0.56991,
+     0.93409
     ],
-    "k": 12,
-    "n": 15,
-    "rate": 0.8
+    "k": 13,
+    "n": 16,
+    "rate": 0.8125
    },
    "first": 1797310988,
    "graduated": {
@@ -5264,7 +5264,7 @@
     {
      "alive_2h": false,
      "dex": "meteora-dbc",
-     "fell90": null,
+     "fell90": true,
      "graduated": true,
      "mint": "3PPtKKnqs1Zd1tULeR5fFRHQfCmJKaMUZFA1Hr27jweD",
      "name": "Edible Treats Here",
@@ -5435,12 +5435,12 @@
    "days": 5,
    "fell90": {
     "ci95": [
-     0.52301,
-     0.94863
+     0.55196,
+     0.95304
     ],
-    "k": 9,
-    "n": 11,
-    "rate": 0.81818
+    "k": 10,
+    "n": 12,
+    "rate": 0.83333
    },
    "first": 1797342724,
    "graduated": {
@@ -5684,7 +5684,7 @@
     {
      "alive_2h": false,
      "dex": "meteora-dbc",
-     "fell90": null,
+     "fell90": true,
      "graduated": true,
      "mint": "12safLSeQXRUxWKhSeGsaUFQ1N9eqvCwYvemHcMfNRS1",
      "name": "LIPLIGHT",
@@ -5825,12 +5825,12 @@
    "days": 5,
    "fell90": {
     "ci95": [
-     0.56499,
-     0.98011
+     0.59584,
+     0.98212
     ],
-    "k": 8,
-    "n": 9,
-    "rate": 0.88889
+    "k": 9,
+    "n": 10,
+    "rate": 0.9
    },
    "first": 1797332135,
    "graduated": {
@@ -7974,11 +7974,11 @@
   "alive_2h_all": {
    "ci95": [
     0.02811,
-    0.03265
+    0.03264
    ],
    "k": 666,
-   "n": 21982,
-   "rate": 0.0303
+   "n": 21987,
+   "rate": 0.03029
   },
   "factory_graduated": {
    "ci95": [
@@ -7992,21 +7992,21 @@
   "factory_launches": 619,
   "fell90_all": {
    "ci95": [
-    0.11916,
-    0.1328
+    0.11941,
+    0.13305
    ],
-   "k": 1143,
-   "n": 9084,
-   "rate": 0.12583
+   "k": 1147,
+   "n": 9098,
+   "rate": 0.12607
   },
   "graduated": {
    "ci95": [
-    0.03523,
-    0.03765
+    0.03522,
+    0.03764
    ],
    "k": 3363,
-   "n": 92342,
-   "rate": 0.03642
+   "n": 92369,
+   "rate": 0.03641
   },
   "graduated_by_launchpad": {
    "bags-fm": {
@@ -8029,12 +8029,12 @@
    },
    "meteora-dbc": {
     "ci95": [
-     0.7049,
-     0.74168
+     0.70458,
+     0.74136
     ],
     "k": 1642,
-    "n": 2269,
-    "rate": 0.72367
+    "n": 2270,
+    "rate": 0.72335
    },
    "moonit": {
     "ci95": [
@@ -8051,8 +8051,8 @@
      0.01784
     ],
     "k": 1486,
-    "n": 87576,
-    "rate": 0.01697
+    "n": 87602,
+    "rate": 0.01696
    },
    "raydium-launchlab": {
     "ci95": [
@@ -8074,7 +8074,7 @@
    }
   },
   "launch_wallets_5plus": 3015,
-  "sample_launches_24h_old": 92342,
+  "sample_launches_24h_old": 92369,
   "share_of_graduates_from_factories": 0.1796
  },
  "track": {
@@ -8145,21 +8145,21 @@
     "shown": true,
     "with": {
      "ci95": [
-      0.0021,
-      0.0644
+      0.00208,
+      0.06367
      ],
      "k": 1,
-     "n": 84,
-     "rate": 0.0119
+     "n": 85,
+     "rate": 0.01176
     },
     "without": {
      "ci95": [
-      0.04448,
-      0.05662
+      0.04446,
+      0.0566
      ],
      "k": 250,
-     "n": 4980,
-     "rate": 0.0502
+     "n": 4982,
+     "rate": 0.05018
     }
    },
    "f7_sold_unbought": {
@@ -8175,12 +8175,12 @@
     },
     "without": {
      "ci95": [
-      0.04437,
-      0.05692
+      0.04435,
+      0.05688
      ],
      "k": 235,
-     "n": 4674,
-     "rate": 0.05028
+     "n": 4677,
+     "rate": 0.05025
     }
    },
    "f8_handoff": {
@@ -8196,15 +8196,15 @@
     },
     "without": {
      "ci95": [
-      0.04361,
-      0.05588
+      0.04358,
+      0.05585
      ],
      "k": 237,
-     "n": 4799,
-     "rate": 0.04939
+     "n": 4802,
+     "rate": 0.04935
     }
    }
   }
  },
- "updated": "2026-12-19T14:24:10Z"
+ "updated": "2026-12-19T14:29:11Z"
 }
