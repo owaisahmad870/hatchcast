@@ -6295,15 +6295,15 @@
    "first": 1796258274,
    "graduated": {
     "ci95": [
-     0.67558,
+     0.70085,
      1.0
     ],
-    "k": 8,
-    "n": 8,
+    "k": 9,
+    "n": 9,
     "rate": 1.0
    },
    "last": 1797612099,
-   "last_24h": true,
+   "last_24h": false,
    "launches": 9,
    "launchpad": "meteora-dbc",
    "name": "Factory 16",
@@ -8002,9 +8002,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 5109,
+  "answered": 5110,
   "found": 149,
-  "looked": 5239
+  "looked": 5240
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -8013,23 +8013,23 @@
  "totals": {
   "alive_2h_all": {
    "ci95": [
-    0.02805,
-    0.03257
+    0.02804,
+    0.03256
    ],
    "k": 667,
-   "n": 22069,
+   "n": 22070,
    "rate": 0.03022
   },
   "factory_graduated": {
    "ci95": [
-    0.96066,
-    0.98536
+    0.96072,
+    0.98538
    ],
-   "k": 608,
-   "n": 623,
-   "rate": 0.97592
+   "k": 609,
+   "n": 624,
+   "rate": 0.97596
   },
-  "factory_launches": 623,
+  "factory_launches": 624,
   "fell90_all": {
    "ci95": [
     0.12025,
@@ -8041,11 +8041,11 @@
   },
   "graduated": {
    "ci95": [
-    0.03519,
-    0.0376
+    0.03518,
+    0.03759
    ],
-   "k": 3382,
-   "n": 92982,
+   "k": 3383,
+   "n": 93021,
    "rate": 0.03637
   },
   "graduated_by_launchpad": {
@@ -8069,12 +8069,12 @@
    },
    "meteora-dbc": {
     "ci95": [
-     0.7042,
-     0.74086
+     0.70433,
+     0.74097
     ],
-    "k": 1654,
-    "n": 2288,
-    "rate": 0.7229
+    "k": 1655,
+    "n": 2289,
+    "rate": 0.72302
    },
    "moonit": {
     "ci95": [
@@ -8087,21 +8087,21 @@
    },
    "pump-fun": {
     "ci95": [
-     0.01607,
-     0.01777
+     0.01606,
+     0.01776
     ],
     "k": 1490,
-    "n": 88182,
-    "rate": 0.0169
+    "n": 88219,
+    "rate": 0.01689
    },
    "raydium-launchlab": {
     "ci95": [
-     0.01842,
-     0.03761
+     0.0184,
+     0.03757
     ],
     "k": 29,
-    "n": 1100,
-    "rate": 0.02636
+    "n": 1101,
+    "rate": 0.02634
    },
    "stonkfun": {
     "ci95": [
@@ -8114,8 +8114,8 @@
    }
   },
   "launch_wallets_5plus": 3032,
-  "sample_launches_24h_old": 92982,
-  "share_of_graduates_from_factories": 0.1798
+  "sample_launches_24h_old": 93021,
+  "share_of_graduates_from_factories": 0.18
  },
  "track": {
   "design": {
@@ -8246,5 +8246,5 @@
    }
   }
  },
- "updated": "2026-12-19T16:39:35Z"
+ "updated": "2026-12-19T16:45:11Z"
 }
