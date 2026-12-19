@@ -4682,6 +4682,16 @@
    },
    "coins": [
     {
+     "alive_2h": null,
+     "dex": "meteora-dbc",
+     "fell90": null,
+     "graduated": true,
+     "mint": "972j9trkDwzmBJXsFEXpHh2H4ZeDZNnSQKCnzq96muFK",
+     "name": "The Savior of Crypto",
+     "symbol": "CLAVICULAR",
+     "t0": 1797653631
+    },
+    {
      "alive_2h": false,
      "dex": "meteora-dbc",
      "fell90": null,
@@ -4902,9 +4912,9 @@
     "n": 15,
     "rate": 1.0
    },
-   "last": 1797642678,
+   "last": 1797653631,
    "last_24h": true,
-   "launches": 20,
+   "launches": 21,
    "launchpad": "meteora-dbc",
    "name": "Factory 29",
    "pump_name": null,
@@ -7812,9 +7822,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 4810,
+  "answered": 4812,
   "found": 138,
-  "looked": 4939
+  "looked": 4941
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -7823,12 +7833,12 @@
  "totals": {
   "alive_2h_all": {
    "ci95": [
-    0.02822,
-    0.0328
+    0.02826,
+    0.03284
    ],
-   "k": 657,
-   "n": 21592,
-   "rate": 0.03043
+   "k": 658,
+   "n": 21597,
+   "rate": 0.03047
   },
   "factory_graduated": {
    "ci95": [
@@ -7851,22 +7861,22 @@
   },
   "graduated": {
    "ci95": [
-    0.03505,
-    0.03749
+    0.03503,
+    0.03747
    ],
    "k": 3263,
-   "n": 90023,
-   "rate": 0.03625
+   "n": 90053,
+   "rate": 0.03623
   },
   "graduated_by_launchpad": {
    "bags-fm": {
     "ci95": [
-     0.51615,
-     0.63303
+     0.51413,
+     0.63088
     ],
     "k": 156,
-    "n": 271,
-    "rate": 0.57565
+    "n": 272,
+    "rate": 0.57353
    },
    "letsbonk-fun": {
     "ci95": [
@@ -7879,12 +7889,12 @@
    },
    "meteora-dbc": {
     "ci95": [
-     0.70036,
-     0.73779
+     0.70003,
+     0.73747
     ],
     "k": 1590,
-    "n": 2210,
-    "rate": 0.71946
+    "n": 2211,
+    "rate": 0.71913
    },
    "moonit": {
     "ci95": [
@@ -7897,21 +7907,21 @@
    },
    "pump-fun": {
     "ci95": [
-     0.01608,
-     0.01781
+     0.01607,
+     0.0178
     ],
     "k": 1444,
-    "n": 85347,
-    "rate": 0.01692
+    "n": 85374,
+    "rate": 0.01691
    },
    "raydium-launchlab": {
     "ci95": [
-     0.01812,
-     0.03746
+     0.0181,
+     0.03742
     ],
     "k": 28,
-    "n": 1073,
-    "rate": 0.0261
+    "n": 1074,
+    "rate": 0.02607
    },
    "stonkfun": {
     "ci95": [
@@ -7924,7 +7934,7 @@
    }
   },
   "launch_wallets_5plus": 2947,
-  "sample_launches_24h_old": 90023,
+  "sample_launches_24h_old": 90053,
   "share_of_graduates_from_factories": 0.1817
  },
  "track": {
@@ -8004,12 +8014,12 @@
     },
     "without": {
      "ci95": [
-      0.04499,
-      0.0575
+      0.04514,
+      0.05766
      ],
-     "k": 242,
-     "n": 4756,
-     "rate": 0.05088
+     "k": 243,
+     "n": 4761,
+     "rate": 0.05104
     }
    },
    "f7_sold_unbought": {
@@ -8025,12 +8035,12 @@
     },
     "without": {
      "ci95": [
-      0.04499,
-      0.05795
+      0.04515,
+      0.05812
      ],
-     "k": 227,
-     "n": 4444,
-     "rate": 0.05108
+     "k": 228,
+     "n": 4449,
+     "rate": 0.05125
     }
    },
    "f8_handoff": {
@@ -8046,15 +8056,15 @@
     },
     "without": {
      "ci95": [
-      0.04417,
-      0.05685
+      0.04433,
+      0.05702
      ],
-     "k": 229,
-     "n": 4568,
-     "rate": 0.05013
+     "k": 230,
+     "n": 4573,
+     "rate": 0.0503
     }
    }
   }
  },
- "updated": "2026-12-19T04:30:03Z"
+ "updated": "2026-12-19T04:35:09Z"
 }
