@@ -5735,7 +5735,7 @@
      "alive_2h": null,
      "dex": "meteora-dbc",
      "fell90": null,
-     "graduated": false,
+     "graduated": true,
      "mint": "CRm4QtvnUxAoFfk38DyHCQDCyXS5Mm9GcbiTqA3TnDpM",
      "name": "Santa",
      "symbol": "Santa",
@@ -7832,9 +7832,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 4824,
+  "answered": 4826,
   "found": 138,
-  "looked": 4953
+  "looked": 4955
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -7844,10 +7844,10 @@
   "alive_2h_all": {
    "ci95": [
     0.02828,
-    0.03287
+    0.03286
    ],
    "k": 659,
-   "n": 21614,
+   "n": 21616,
    "rate": 0.03049
   },
   "factory_graduated": {
@@ -7871,12 +7871,12 @@
   },
   "graduated": {
    "ci95": [
-    0.035,
-    0.03744
+    0.03499,
+    0.03743
    ],
    "k": 3265,
-   "n": 90188,
-   "rate": 0.0362
+   "n": 90220,
+   "rate": 0.03619
   },
   "graduated_by_launchpad": {
    "bags-fm": {
@@ -7917,12 +7917,12 @@
    },
    "pump-fun": {
     "ci95": [
-     0.01605,
+     0.01604,
      0.01777
     ],
     "k": 1444,
-    "n": 85505,
-    "rate": 0.01689
+    "n": 85537,
+    "rate": 0.01688
    },
    "raydium-launchlab": {
     "ci95": [
@@ -7943,8 +7943,8 @@
     "rate": 0.04946
    }
   },
-  "launch_wallets_5plus": 2949,
-  "sample_launches_24h_old": 90188,
+  "launch_wallets_5plus": 2950,
+  "sample_launches_24h_old": 90220,
   "share_of_graduates_from_factories": 0.1816
  },
  "track": {
@@ -8024,12 +8024,12 @@
     },
     "without": {
      "ci95": [
-      0.04524,
-      0.05775
+      0.04523,
+      0.05774
      ],
      "k": 244,
-     "n": 4772,
-     "rate": 0.05113
+     "n": 4773,
+     "rate": 0.05112
     }
    },
    "f7_sold_unbought": {
@@ -8045,12 +8045,12 @@
     },
     "without": {
      "ci95": [
-      0.04525,
-      0.05822
+      0.04524,
+      0.0582
      ],
      "k": 229,
-     "n": 4460,
-     "rate": 0.05135
+     "n": 4461,
+     "rate": 0.05133
     }
    },
    "f8_handoff": {
@@ -8066,15 +8066,15 @@
     },
     "without": {
      "ci95": [
-      0.04444,
-      0.05712
+      0.04443,
+      0.05711
      ],
      "k": 231,
-     "n": 4583,
-     "rate": 0.0504
+     "n": 4584,
+     "rate": 0.05039
     }
    }
   }
  },
- "updated": "2026-12-19T05:01:33Z"
+ "updated": "2026-12-19T05:06:54Z"
 }
