@@ -2603,11 +2603,11 @@
   {
    "alive_2h": {
     "ci95": [
-     -0.0,
-     0.11026
+     0.0,
+     0.10718
     ],
     "k": 0,
-    "n": 31,
+    "n": 32,
     "rate": 0.0
    },
    "coins": [
@@ -2622,7 +2622,7 @@
      "t0": 1797788420
     },
     {
-     "alive_2h": null,
+     "alive_2h": false,
      "dex": "meteora-dbc",
      "fell90": null,
      "graduated": true,
@@ -3026,6 +3026,16 @@
      "dex": "meteora-dbc",
      "fell90": null,
      "graduated": true,
+     "mint": "8oTC44dfsUKMKjNF1aNjm6PjisM6rhXWB2CxtAsuXQqT",
+     "name": "Poseidon's Kiss",
+     "symbol": "KISS",
+     "t0": 1797792793
+    },
+    {
+     "alive_2h": null,
+     "dex": "meteora-dbc",
+     "fell90": null,
+     "graduated": true,
      "mint": "DC49fwCz63Sdkg6NSfRkxgQiC85QpgT6wfXTbvsou9cY",
      "name": "Maomi",
      "symbol": "Maomi",
@@ -3402,9 +3412,9 @@
     "n": 29,
     "rate": 1.0
    },
-   "last": 1797785407,
+   "last": 1797792793,
    "last_24h": true,
-   "launches": 36,
+   "launches": 37,
    "launchpad": "meteora-dbc",
    "name": "Factory 32",
    "pump_name": null,
@@ -4435,11 +4445,11 @@
    "first": 1797342724,
    "graduated": {
     "ci95": [
-     0.84536,
+     0.85134,
      1.0
     ],
-    "k": 21,
-    "n": 21,
+    "k": 22,
+    "n": 22,
     "rate": 1.0
    },
    "last": 1797790300,
@@ -8882,9 +8892,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 5913,
+  "answered": 5918,
   "found": 165,
-  "looked": 6046
+  "looked": 6051
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -8893,23 +8903,23 @@
  "totals": {
   "alive_2h_all": {
    "ci95": [
-    0.02803,
-    0.03242
+    0.02802,
+    0.03241
    ],
    "k": 704,
-   "n": 23351,
-   "rate": 0.03015
+   "n": 23357,
+   "rate": 0.03014
   },
   "factory_graduated": {
    "ci95": [
-    0.96123,
-    0.9847
+    0.96129,
+    0.98472
    ],
-   "k": 679,
-   "n": 696,
-   "rate": 0.97557
+   "k": 680,
+   "n": 697,
+   "rate": 0.97561
   },
-  "factory_launches": 696,
+  "factory_launches": 697,
   "fell90_all": {
    "ci95": [
     0.12403,
@@ -8921,12 +8931,12 @@
   },
   "graduated": {
    "ci95": [
-    0.03523,
-    0.03755
+    0.03526,
+    0.03759
    ],
-   "k": 3624,
-   "n": 99631,
-   "rate": 0.03637
+   "k": 3628,
+   "n": 99654,
+   "rate": 0.03641
   },
   "graduated_by_launchpad": {
    "bags-fm": {
@@ -8949,12 +8959,12 @@
    },
    "meteora-dbc": {
     "ci95": [
-     0.69972,
-     0.73508
+     0.69995,
+     0.73529
     ],
-    "k": 1785,
-    "n": 2487,
-    "rate": 0.71773
+    "k": 1787,
+    "n": 2489,
+    "rate": 0.71796
    },
    "moonit": {
     "ci95": [
@@ -8967,12 +8977,12 @@
    },
    "pump-fun": {
     "ci95": [
-     0.01604,
-     0.01768
+     0.01606,
+     0.0177
     ],
-    "k": 1591,
-    "n": 94463,
-    "rate": 0.01684
+    "k": 1593,
+    "n": 94483,
+    "rate": 0.01686
    },
    "raydium-launchlab": {
     "ci95": [
@@ -8985,16 +8995,16 @@
    },
    "stonkfun": {
     "ci95": [
-     0.03529,
-     0.06396
+     0.03525,
+     0.06389
     ],
     "k": 41,
-    "n": 861,
-    "rate": 0.04762
+    "n": 862,
+    "rate": 0.04756
    }
   },
-  "launch_wallets_5plus": 3170,
-  "sample_launches_24h_old": 99631,
+  "launch_wallets_5plus": 3171,
+  "sample_launches_24h_old": 99654,
   "share_of_graduates_from_factories": 0.1874
  },
  "track": {
@@ -9065,21 +9075,21 @@
     "shown": true,
     "with": {
      "ci95": [
-      0.00146,
-      0.04533
+      0.00145,
+      0.04497
      ],
      "k": 1,
-     "n": 121,
-     "rate": 0.00826
+     "n": 122,
+     "rate": 0.0082
     },
     "without": {
      "ci95": [
-      0.04456,
-      0.0558
+      0.04454,
+      0.05578
      ],
      "k": 288,
-     "n": 5774,
-     "rate": 0.04988
+     "n": 5776,
+     "rate": 0.04986
     }
    },
    "f7_sold_unbought": {
@@ -9095,12 +9105,12 @@
     },
     "without": {
      "ci95": [
-      0.04478,
-      0.05641
+      0.04475,
+      0.05638
      ],
      "k": 273,
-     "n": 5430,
-     "rate": 0.05028
+     "n": 5433,
+     "rate": 0.05025
     }
    },
    "f8_handoff": {
@@ -9116,15 +9126,15 @@
     },
     "without": {
      "ci95": [
-      0.04353,
-      0.05484
+      0.04351,
+      0.05481
      ],
      "k": 274,
-     "n": 5606,
-     "rate": 0.04888
+     "n": 5609,
+     "rate": 0.04885
     }
    }
   }
  },
- "updated": "2026-12-20T19:05:36Z"
+ "updated": "2026-12-20T19:11:54Z"
 }
