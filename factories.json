@@ -6386,7 +6386,7 @@
    "last_24h": true,
    "launches": 11,
    "launchpad": "meteora-dbc",
-   "name": "Factory 38",
+   "name": "Factory 39",
    "pump_name": null,
    "wallet": "HccDSsEQZub5dJXpB521XzkxtrMp8U6wbUpXGxJdCTRo"
   },
@@ -7643,6 +7643,106 @@
    "coins": [
     {
      "alive_2h": null,
+     "dex": "pump-fun",
+     "fell90": null,
+     "graduated": false,
+     "mint": "7xX6oL9kQttfEVcZsLcjd2GQ6Sx3q8wC6XMhFo9epump",
+     "name": "Inutility",
+     "symbol": "INUTILITY",
+     "t0": 1797696799
+    },
+    {
+     "alive_2h": false,
+     "dex": "meteora-dbc",
+     "fell90": true,
+     "graduated": true,
+     "mint": "EU4UXeakSFKHamwvnxr8rh6Kj7VGSChXoPgReh4CYgLJ",
+     "name": "three.ws",
+     "symbol": "three",
+     "t0": 1797683255
+    },
+    {
+     "alive_2h": null,
+     "dex": "bags-fm",
+     "fell90": null,
+     "graduated": true,
+     "mint": "CQ6bwoZJKuZoYFinY6iCbJQxNDwiELAuESd9FzbmLTKm",
+     "name": "\u202eegodrednU ehT",
+     "symbol": "UNDERDOG",
+     "t0": 1797681192
+    },
+    {
+     "alive_2h": null,
+     "dex": "meteora-dbc",
+     "fell90": null,
+     "graduated": false,
+     "mint": "mQXYG2xWFzt83zAa5osVwaPu6ZvWPfAWMSqZy1n1gGo",
+     "name": "Align.win",
+     "symbol": "ALIGN",
+     "t0": 1797630706
+    },
+    {
+     "alive_2h": false,
+     "dex": "meteora-dbc",
+     "fell90": false,
+     "graduated": true,
+     "mint": "B64uNVoM2mgLZtksEVE4brRCBzougRsndsufVer5VGtH",
+     "name": "runitback.exe",
+     "symbol": "RUN",
+     "t0": 1797621025
+    },
+    {
+     "alive_2h": false,
+     "dex": "bags-fm",
+     "fell90": null,
+     "graduated": true,
+     "mint": "6VsksbhiGDz9oEdmXQqoK4CLHe5oq6Dhe7x68U5dVKhr",
+     "name": "Clanker memes",
+     "symbol": "CLANKER",
+     "t0": 1797619509
+    }
+   ],
+   "days": 2,
+   "fell90": {
+    "ci95": [
+     0.09453,
+     0.90547
+    ],
+    "k": 1,
+    "n": 2,
+    "rate": 0.5
+   },
+   "first": 1797619509,
+   "graduated": {
+    "ci95": [
+     0.37553,
+     0.96378
+    ],
+    "k": 4,
+    "n": 5,
+    "rate": 0.8
+   },
+   "last": 1797696799,
+   "last_24h": true,
+   "launches": 6,
+   "launchpad": "meteora-dbc",
+   "name": "Factory 38",
+   "pump_name": null,
+   "wallet": "FGudvBT5AVhFE8xf9eXoYuVZ88GS94VApo8698xUPCNM"
+  },
+  {
+   "alive_2h": {
+    "ci95": [
+     0.0,
+     0.56151
+    ],
+    "k": 0,
+    "n": 3,
+    "rate": 0.0
+   },
+   "coins": [
+    {
+     "alive_2h": null,
      "dex": "meteora-dbc",
      "fell90": null,
      "graduated": true,
@@ -8532,9 +8632,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 5624,
+  "answered": 5626,
   "found": 162,
-  "looked": 5755
+  "looked": 5757
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -8547,19 +8647,19 @@
     0.03222
    ],
    "k": 689,
-   "n": 23013,
+   "n": 23015,
    "rate": 0.02994
   },
   "factory_graduated": {
    "ci95": [
-    0.96366,
-    0.98649
+    0.96212,
+    0.98547
    ],
-   "k": 660,
-   "n": 675,
-   "rate": 0.97778
+   "k": 664,
+   "n": 680,
+   "rate": 0.97647
   },
-  "factory_launches": 675,
+  "factory_launches": 680,
   "fell90_all": {
    "ci95": [
     0.12326,
@@ -8571,12 +8671,12 @@
   },
   "graduated": {
    "ci95": [
-    0.03521,
-    0.03755
+    0.03522,
+    0.03756
    ],
-   "k": 3564,
-   "n": 98023,
-   "rate": 0.03636
+   "k": 3566,
+   "n": 98042,
+   "rate": 0.03637
   },
   "graduated_by_launchpad": {
    "bags-fm": {
@@ -8599,12 +8699,12 @@
    },
    "meteora-dbc": {
     "ci95": [
-     0.70138,
-     0.73707
+     0.7015,
+     0.73718
     ],
-    "k": 1750,
-    "n": 2432,
-    "rate": 0.71957
+    "k": 1751,
+    "n": 2433,
+    "rate": 0.71969
    },
    "moonit": {
     "ci95": [
@@ -8617,12 +8717,12 @@
    },
    "pump-fun": {
     "ci95": [
-     0.01607,
-     0.01773
+     0.01608,
+     0.01774
     ],
-    "k": 1569,
-    "n": 92952,
-    "rate": 0.01688
+    "k": 1570,
+    "n": 92969,
+    "rate": 0.01689
    },
    "raydium-launchlab": {
     "ci95": [
@@ -8635,17 +8735,17 @@
    },
    "stonkfun": {
     "ci95": [
-     0.03563,
-     0.06456
+     0.03558,
+     0.06448
     ],
     "k": 41,
-    "n": 853,
-    "rate": 0.04807
+    "n": 854,
+    "rate": 0.04801
    }
   },
-  "launch_wallets_5plus": 3131,
-  "sample_launches_24h_old": 98023,
-  "share_of_graduates_from_factories": 0.1852
+  "launch_wallets_5plus": 3132,
+  "sample_launches_24h_old": 98042,
+  "share_of_graduates_from_factories": 0.1862
  },
  "track": {
   "design": {
@@ -8724,12 +8824,12 @@
     },
     "without": {
      "ci95": [
-      0.04383,
-      0.05523
+      0.04382,
+      0.05522
      ],
      "k": 273,
-     "n": 5547,
-     "rate": 0.04922
+     "n": 5548,
+     "rate": 0.04921
     }
    },
    "f7_sold_unbought": {
@@ -8745,12 +8845,12 @@
     },
     "without": {
      "ci95": [
-      0.04393,
-      0.05572
+      0.04392,
+      0.05571
      ],
      "k": 258,
-     "n": 5213,
-     "rate": 0.04949
+     "n": 5214,
+     "rate": 0.04948
     }
    },
    "f8_handoff": {
@@ -8766,15 +8866,15 @@
     },
     "without": {
      "ci95": [
-      0.04294,
-      0.05442
+      0.04293,
+      0.05441
      ],
      "k": 260,
-     "n": 5377,
+     "n": 5378,
      "rate": 0.04835
     }
    }
   }
  },
- "updated": "2026-12-20T12:23:33Z"
+ "updated": "2026-12-20T12:28:35Z"
 }
