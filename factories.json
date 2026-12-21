@@ -2644,7 +2644,7 @@
     {
      "alive_2h": false,
      "dex": "meteora-dbc",
-     "fell90": null,
+     "fell90": true,
      "graduated": true,
      "mint": "2bfDmrCscD5689fW6B8ujjuNqBuxuj8ap7uGKDoQLNM8",
      "name": "PEPE",
@@ -3045,12 +3045,12 @@
    "days": 7,
    "fell90": {
     "ci95": [
-     0.40914,
-     0.71329
+     0.42192,
+     0.72148
     ],
-    "k": 21,
-    "n": 37,
-    "rate": 0.56757
+    "k": 22,
+    "n": 38,
+    "rate": 0.57895
    },
    "first": 1797343749,
    "graduated": {
@@ -9102,9 +9102,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 6188,
+  "answered": 6190,
   "found": 177,
-  "looked": 6324
+  "looked": 6326
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -9113,12 +9113,12 @@
  "totals": {
   "alive_2h_all": {
    "ci95": [
-    0.02797,
+    0.02796,
     0.0323
    ],
    "k": 718,
-   "n": 23888,
-   "rate": 0.03006
+   "n": 23890,
+   "rate": 0.03005
   },
   "factory_graduated": {
    "ci95": [
@@ -9132,21 +9132,21 @@
   "factory_launches": 715,
   "fell90_all": {
    "ci95": [
-    0.1245,
-    0.13781
+    0.12455,
+    0.13785
    ],
-   "k": 1294,
-   "n": 9877,
-   "rate": 0.13101
+   "k": 1296,
+   "n": 9889,
+   "rate": 0.13105
   },
   "graduated": {
    "ci95": [
-    0.03526,
-    0.03756
+    0.03527,
+    0.03757
    ],
-   "k": 3719,
-   "n": 102195,
-   "rate": 0.03639
+   "k": 3721,
+   "n": 102224,
+   "rate": 0.0364
   },
   "graduated_by_launchpad": {
    "bags-fm": {
@@ -9169,12 +9169,12 @@
    },
    "meteora-dbc": {
     "ci95": [
-     0.70027,
-     0.73513
+     0.7005,
+     0.73534
     ],
-    "k": 1836,
-    "n": 2557,
-    "rate": 0.71803
+    "k": 1838,
+    "n": 2559,
+    "rate": 0.71825
    },
    "moonit": {
     "ci95": [
@@ -9187,11 +9187,11 @@
    },
    "pump-fun": {
     "ci95": [
-     0.01607,
+     0.01606,
      0.01769
     ],
     "k": 1634,
-    "n": 96910,
+    "n": 96937,
     "rate": 0.01686
    },
    "raydium-launchlab": {
@@ -9214,8 +9214,8 @@
    }
   },
   "launch_wallets_5plus": 3232,
-  "sample_launches_24h_old": 102195,
-  "share_of_graduates_from_factories": 0.1874
+  "sample_launches_24h_old": 102224,
+  "share_of_graduates_from_factories": 0.1873
  },
  "track": {
   "design": {
@@ -9346,5 +9346,5 @@
    }
   }
  },
- "updated": "2026-12-21T04:25:12Z"
+ "updated": "2026-12-21T04:30:39Z"
 }
