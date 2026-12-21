@@ -3633,16 +3633,16 @@
   {
    "alive_2h": {
     "ci95": [
-     0.0,
-     0.11697
+     -0.0,
+     0.11352
     ],
     "k": 0,
-    "n": 29,
+    "n": 30,
     "rate": 0.0
    },
    "coins": [
     {
-     "alive_2h": null,
+     "alive_2h": false,
      "dex": "meteora-dbc",
      "fell90": null,
      "graduated": true,
@@ -9752,23 +9752,23 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 6715,
+  "answered": 6717,
   "found": 191,
-  "looked": 6853
+  "looked": 6855
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
  "pump_names_checked_utc": "2026-12-13T14:45:00Z",
- "sold_unbought_share_of_sample": 0.0783,
+ "sold_unbought_share_of_sample": 0.0784,
  "totals": {
   "alive_2h_all": {
    "ci95": [
-    0.02839,
-    0.03268
+    0.02838,
+    0.03267
    ],
    "k": 751,
-   "n": 24654,
-   "rate": 0.03046
+   "n": 24660,
+   "rate": 0.03045
   },
   "factory_graduated": {
    "ci95": [
@@ -9794,9 +9794,9 @@
     0.03541,
     0.03767
    ],
-   "k": 3874,
-   "n": 106062,
-   "rate": 0.03653
+   "k": 3875,
+   "n": 106105,
+   "rate": 0.03652
   },
   "graduated_by_launchpad": {
    "bags-fm": {
@@ -9849,18 +9849,18 @@
      0.01603,
      0.01762
     ],
-    "k": 1690,
-    "n": 100565,
+    "k": 1691,
+    "n": 100604,
     "rate": 0.01681
    },
    "raydium-launchlab": {
     "ci95": [
-     0.01588,
-     0.03247
+     0.01583,
+     0.03237
     ],
     "k": 29,
-    "n": 1275,
-    "rate": 0.02275
+    "n": 1279,
+    "rate": 0.02267
    },
    "stonkfun": {
     "ci95": [
@@ -9873,8 +9873,8 @@
    }
   },
   "launch_wallets_5plus": 3313,
-  "sample_launches_24h_old": 106062,
-  "share_of_graduates_from_factories": 0.19
+  "sample_launches_24h_old": 106105,
+  "share_of_graduates_from_factories": 0.1899
  },
  "track": {
   "design": {
@@ -9945,41 +9945,41 @@
     "with": {
      "ci95": [
       0.00102,
-      0.03201
+      0.03183
      ],
      "k": 1,
-     "n": 173,
-     "rate": 0.00578
+     "n": 174,
+     "rate": 0.00575
     },
     "without": {
      "ci95": [
-      0.0459,
-      0.05654
+      0.04589,
+      0.05652
      ],
      "k": 335,
-     "n": 6574,
-     "rate": 0.05096
+     "n": 6576,
+     "rate": 0.05094
     }
    },
    "f7_sold_unbought": {
     "shown": true,
     "with": {
      "ci95": [
-      0.02295,
-      0.05776
+      0.02285,
+      0.05752
      ],
      "k": 17,
-     "n": 465,
-     "rate": 0.03656
+     "n": 467,
+     "rate": 0.0364
     },
     "without": {
      "ci95": [
-      0.04588,
-      0.05683
+      0.04587,
+      0.05682
      ],
      "k": 318,
-     "n": 6226,
-     "rate": 0.05108
+     "n": 6227,
+     "rate": 0.05107
     }
    },
    "f8_handoff": {
@@ -9995,15 +9995,15 @@
     },
     "without": {
      "ci95": [
-      0.04431,
-      0.05495
+      0.04429,
+      0.05492
      ],
      "k": 315,
-     "n": 6382,
-     "rate": 0.04936
+     "n": 6385,
+     "rate": 0.04933
     }
    }
   }
  },
- "updated": "2026-12-21T21:21:31Z"
+ "updated": "2026-12-21T21:28:08Z"
 }
