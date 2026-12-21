@@ -7664,6 +7664,116 @@
    "alive_2h": {
     "ci95": [
      0.0,
+     0.39034
+    ],
+    "k": 0,
+    "n": 6,
+    "rate": 0.0
+   },
+   "coins": [
+    {
+     "alive_2h": null,
+     "dex": "meteora-dbc",
+     "fell90": null,
+     "graduated": true,
+     "mint": "F3Qo7SkcMzJiyB9HSy9D3JAqHfpNMnpYsdhgQTp4Y39c",
+     "name": "LeChat",
+     "symbol": "LeChat",
+     "t0": 1797837702
+    },
+    {
+     "alive_2h": false,
+     "dex": "meteora-dbc",
+     "fell90": null,
+     "graduated": true,
+     "mint": "Cc6zJpGZ8MC1j3FJ28CrzJFaHVLHpWqPLY58APC1aRhp",
+     "name": "Solana Classic",
+     "symbol": "SOLC",
+     "t0": 1797822331
+    },
+    {
+     "alive_2h": false,
+     "dex": "meteora-dbc",
+     "fell90": true,
+     "graduated": true,
+     "mint": "HM8Y7FtSViA8Zie7jnpUZ4TSDFBTJopyao7bL1ep8TaB",
+     "name": "Misanthropic",
+     "symbol": "Misanthropic",
+     "t0": 1797755292
+    },
+    {
+     "alive_2h": false,
+     "dex": "meteora-dbc",
+     "fell90": false,
+     "graduated": true,
+     "mint": "47DiJge8RsmG9an1rJpW2L7c1EwAGNf15dJtho56qg12",
+     "name": "Tetsuo Wave",
+     "symbol": "WAVE",
+     "t0": 1797752873
+    },
+    {
+     "alive_2h": false,
+     "dex": "meteora-dbc",
+     "fell90": false,
+     "graduated": true,
+     "mint": "EfgzsLSWJpswS3oX8b4gsGPmPp8AGh8ZKHajjPDmdUdX",
+     "name": "Instar",
+     "symbol": "INSTAR",
+     "t0": 1797746781
+    },
+    {
+     "alive_2h": false,
+     "dex": "meteora-dbc",
+     "fell90": false,
+     "graduated": true,
+     "mint": "FtX58MecNKgMJdPv8SEgk95ETivQWEJE6yPbgSRoJPdT",
+     "name": "Just the Links",
+     "symbol": "JTL",
+     "t0": 1797743729
+    },
+    {
+     "alive_2h": false,
+     "dex": "meteora-dbc",
+     "fell90": true,
+     "graduated": true,
+     "mint": "5arKMsVxgGMwEs98ns6LTALcZS5yDtV3ZNgtieD8VvCp",
+     "name": "Human For Sale",
+     "symbol": "Human",
+     "t0": 1797740575
+    }
+   ],
+   "days": 2,
+   "fell90": {
+    "ci95": [
+     0.11762,
+     0.76928
+    ],
+    "k": 2,
+    "n": 5,
+    "rate": 0.4
+   },
+   "first": 1797740575,
+   "graduated": {
+    "ci95": [
+     0.56551,
+     1.0
+    ],
+    "k": 5,
+    "n": 5,
+    "rate": 1.0
+   },
+   "last": 1797837702,
+   "last_24h": true,
+   "launches": 7,
+   "launchpad": "meteora-dbc",
+   "name": "Factory 43",
+   "pump_name": null,
+   "wallet": "4etVFxSeZxcFjwz9PUS44HSV4PPLpSocoPuXoxUQgeP5"
+  },
+  {
+   "alive_2h": {
+    "ci95": [
+     0.0,
      0.56151
     ],
     "k": 0,
@@ -9252,9 +9362,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 6284,
+  "answered": 6285,
   "found": 179,
-  "looked": 6421
+  "looked": 6422
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -9267,19 +9377,19 @@
     0.03242
    ],
    "k": 726,
-   "n": 24055,
+   "n": 24057,
    "rate": 0.03018
   },
   "factory_graduated": {
    "ci95": [
-    0.96104,
-    0.98422
+    0.96131,
+    0.98433
    ],
-   "k": 706,
-   "n": 724,
-   "rate": 0.97514
+   "k": 711,
+   "n": 729,
+   "rate": 0.97531
   },
-  "factory_launches": 724,
+  "factory_launches": 729,
   "fell90_all": {
    "ci95": [
     0.12496,
@@ -9291,11 +9401,11 @@
   },
   "graduated": {
    "ci95": [
-    0.03529,
-    0.03758
+    0.0353,
+    0.03759
    ],
-   "k": 3750,
-   "n": 102961,
+   "k": 3751,
+   "n": 102979,
    "rate": 0.03642
   },
   "graduated_by_launchpad": {
@@ -9319,12 +9429,12 @@
    },
    "meteora-dbc": {
     "ci95": [
-     0.70173,
-     0.73638
+     0.70184,
+     0.73648
     ],
-    "k": 1856,
-    "n": 2580,
-    "rate": 0.71938
+    "k": 1857,
+    "n": 2581,
+    "rate": 0.71949
    },
    "moonit": {
     "ci95": [
@@ -9341,8 +9451,8 @@
      0.01767
     ],
     "k": 1645,
-    "n": 97646,
-    "rate": 0.01685
+    "n": 97663,
+    "rate": 0.01684
    },
    "raydium-launchlab": {
     "ci95": [
@@ -9363,9 +9473,9 @@
     "rate": 0.04833
    }
   },
-  "launch_wallets_5plus": 3247,
-  "sample_launches_24h_old": 102961,
-  "share_of_graduates_from_factories": 0.1883
+  "launch_wallets_5plus": 3249,
+  "sample_launches_24h_old": 102979,
+  "share_of_graduates_from_factories": 0.1895
  },
  "track": {
   "design": {
@@ -9496,5 +9606,5 @@
    }
   }
  },
- "updated": "2026-12-21T08:27:10Z"
+ "updated": "2026-12-21T08:33:34Z"
 }
