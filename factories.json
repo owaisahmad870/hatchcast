@@ -4352,6 +4352,16 @@
    },
    "coins": [
     {
+     "alive_2h": null,
+     "dex": "meteora-dbc",
+     "fell90": null,
+     "graduated": true,
+     "mint": "J76sSKQzwEi87e13oYzennhT3yXxDwMNwoggLgFc8vPF",
+     "name": "Santa Pepe",
+     "symbol": "SPEPE",
+     "t0": 1797853857
+    },
+    {
      "alive_2h": false,
      "dex": "meteora-dbc",
      "fell90": true,
@@ -4652,7 +4662,7 @@
      "t0": 1797310988
     }
    ],
-   "days": 6,
+   "days": 7,
    "fell90": {
     "ci95": [
      0.61483,
@@ -4672,9 +4682,9 @@
     "n": 29,
     "rate": 1.0
    },
-   "last": 1797781143,
+   "last": 1797853857,
    "last_24h": true,
-   "launches": 30,
+   "launches": 31,
    "launchpad": "meteora-dbc",
    "name": "Factory 29",
    "pump_name": null,
@@ -9462,9 +9472,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 6362,
+  "answered": 6366,
   "found": 184,
-  "looked": 6499
+  "looked": 6503
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -9474,11 +9484,11 @@
   "alive_2h_all": {
    "ci95": [
     0.02807,
-    0.03239
+    0.03238
    ],
    "k": 730,
-   "n": 24208,
-   "rate": 0.03016
+   "n": 24209,
+   "rate": 0.03015
   },
   "factory_graduated": {
    "ci95": [
@@ -9501,11 +9511,11 @@
   },
   "graduated": {
    "ci95": [
-    0.03531,
-    0.03759
+    0.0353,
+    0.03758
    ],
    "k": 3775,
-   "n": 103620,
+   "n": 103637,
    "rate": 0.03643
   },
   "graduated_by_launchpad": {
@@ -9551,7 +9561,7 @@
      0.01765
     ],
     "k": 1654,
-    "n": 98279,
+    "n": 98296,
     "rate": 0.01683
    },
    "raydium-launchlab": {
@@ -9574,7 +9584,7 @@
    }
   },
   "launch_wallets_5plus": 3255,
-  "sample_launches_24h_old": 103620,
+  "sample_launches_24h_old": 103637,
   "share_of_graduates_from_factories": 0.1889
  },
  "track": {
@@ -9654,12 +9664,12 @@
     },
     "without": {
      "ci95": [
-      0.0448,
+      0.04479,
       0.05557
      ],
      "k": 314,
-     "n": 6291,
-     "rate": 0.04991
+     "n": 6292,
+     "rate": 0.0499
     }
    },
    "f7_sold_unbought": {
@@ -9676,11 +9686,11 @@
     "without": {
      "ci95": [
       0.04486,
-      0.05597
+      0.05596
      ],
      "k": 298,
-     "n": 5945,
-     "rate": 0.05013
+     "n": 5946,
+     "rate": 0.05012
     }
    },
    "f8_handoff": {
@@ -9696,15 +9706,15 @@
     },
     "without": {
      "ci95": [
-      0.04348,
-      0.0543
+      0.04347,
+      0.05429
      ],
      "k": 296,
-     "n": 6090,
+     "n": 6091,
      "rate": 0.0486
     }
    }
   }
  },
- "updated": "2026-12-21T12:06:30Z"
+ "updated": "2026-12-21T12:11:36Z"
 }
