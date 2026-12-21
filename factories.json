@@ -3125,11 +3125,11 @@
    "first": 1797343749,
    "graduated": {
     "ci95": [
-     0.90819,
+     0.91033,
      1.0
     ],
-    "k": 38,
-    "n": 38,
+    "k": 39,
+    "n": 39,
     "rate": 1.0
    },
    "last": 1797866924,
@@ -3151,6 +3151,16 @@
     "rate": 0.0
    },
    "coins": [
+    {
+     "alive_2h": null,
+     "dex": "meteora-dbc",
+     "fell90": null,
+     "graduated": true,
+     "mint": "EMVjJu27Ct6Gp5eoK76NRXc9KdGsqGbSdp1YhoJxRcxY",
+     "name": "GrabLab",
+     "symbol": "GLAB",
+     "t0": 1797886175
+    },
     {
      "alive_2h": false,
      "dex": "meteora-dbc",
@@ -3612,9 +3622,9 @@
     "n": 37,
     "rate": 1.0
    },
-   "last": 1797877093,
+   "last": 1797886175,
    "last_24h": true,
-   "launches": 44,
+   "launches": 45,
    "launchpad": "meteora-dbc",
    "name": "Factory 28",
    "pump_name": null,
@@ -9742,9 +9752,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 6702,
+  "answered": 6708,
   "found": 191,
-  "looked": 6840
+  "looked": 6846
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -9753,23 +9763,23 @@
  "totals": {
   "alive_2h_all": {
    "ci95": [
-    0.02841,
-    0.03271
+    0.0284,
+    0.0327
    ],
    "k": 751,
-   "n": 24634,
-   "rate": 0.03049
+   "n": 24640,
+   "rate": 0.03048
   },
   "factory_graduated": {
    "ci95": [
-    0.96253,
-    0.98483
+    0.96258,
+    0.98485
    ],
-   "k": 735,
-   "n": 753,
-   "rate": 0.9761
+   "k": 736,
+   "n": 754,
+   "rate": 0.97613
   },
-  "factory_launches": 753,
+  "factory_launches": 754,
   "fell90_all": {
    "ci95": [
     0.12606,
@@ -9781,22 +9791,22 @@
   },
   "graduated": {
    "ci95": [
-    0.03539,
-    0.03765
+    0.0354,
+    0.03766
    ],
-   "k": 3869,
-   "n": 105979,
+   "k": 3871,
+   "n": 106017,
    "rate": 0.03651
   },
   "graduated_by_launchpad": {
    "bags-fm": {
     "ci95": [
-     0.46171,
-     0.56737
+     0.4632,
+     0.5687
     ],
-    "k": 175,
-    "n": 340,
-    "rate": 0.51471
+    "k": 176,
+    "n": 341,
+    "rate": 0.51613
    },
    "letsbonk-fun": {
     "ci95": [
@@ -9809,12 +9819,12 @@
    },
    "meteora-dbc": {
     "ci95": [
-     0.69931,
-     0.73331
+     0.69942,
+     0.73341
     ],
-    "k": 1932,
-    "n": 2696,
-    "rate": 0.71662
+    "k": 1933,
+    "n": 2697,
+    "rate": 0.71672
    },
    "moonit": {
     "ci95": [
@@ -9840,17 +9850,17 @@
      0.0176
     ],
     "k": 1687,
-    "n": 100486,
-    "rate": 0.01679
+    "n": 100521,
+    "rate": 0.01678
    },
    "raydium-launchlab": {
     "ci95": [
-     0.01591,
-     0.03253
+     0.0159,
+     0.0325
     ],
     "k": 29,
-    "n": 1273,
-    "rate": 0.02278
+    "n": 1274,
+    "rate": 0.02276
    },
    "stonkfun": {
     "ci95": [
@@ -9862,9 +9872,9 @@
     "rate": 0.04795
    }
   },
-  "launch_wallets_5plus": 3310,
-  "sample_launches_24h_old": 105979,
-  "share_of_graduates_from_factories": 0.19
+  "launch_wallets_5plus": 3312,
+  "sample_launches_24h_old": 106017,
+  "share_of_graduates_from_factories": 0.1901
  },
  "track": {
   "design": {
@@ -9943,33 +9953,33 @@
     },
     "without": {
      "ci95": [
-      0.04598,
-      0.05664
+      0.04596,
+      0.05661
      ],
      "k": 335,
-     "n": 6563,
-     "rate": 0.05104
+     "n": 6566,
+     "rate": 0.05102
     }
    },
    "f7_sold_unbought": {
     "shown": true,
     "with": {
      "ci95": [
-      0.023,
-      0.05789
+      0.02295,
+      0.05776
      ],
      "k": 17,
-     "n": 464,
-     "rate": 0.03664
+     "n": 465,
+     "rate": 0.03656
     },
     "without": {
      "ci95": [
-      0.04595,
-      0.05692
+      0.04594,
+      0.0569
      ],
      "k": 318,
-     "n": 6216,
-     "rate": 0.05116
+     "n": 6218,
+     "rate": 0.05114
     }
    },
    "f8_handoff": {
@@ -9985,15 +9995,15 @@
     },
     "without": {
      "ci95": [
-      0.04439,
-      0.05504
+      0.04436,
+      0.05502
      ],
      "k": 315,
-     "n": 6371,
-     "rate": 0.04944
+     "n": 6374,
+     "rate": 0.04942
     }
    }
   }
  },
- "updated": "2026-12-21T21:03:02Z"
+ "updated": "2026-12-21T21:09:18Z"
 }
