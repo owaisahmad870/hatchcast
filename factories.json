@@ -2616,6 +2616,16 @@
      "dex": "meteora-dbc",
      "fell90": null,
      "graduated": true,
+     "mint": "EESjeaXR5D5zj5h1vxzoRmSGcCUpCSA32e2KtkC8tbnW",
+     "name": "SGNIR",
+     "symbol": "SGNIR",
+     "t0": 1797866924
+    },
+    {
+     "alive_2h": null,
+     "dex": "meteora-dbc",
+     "fell90": null,
+     "graduated": true,
      "mint": "38C4J3vmg6psVp7nRV42SzRsf7zFaztstzMnQSoivkGA",
      "name": "ROBODATA",
      "symbol": "ROBODATA",
@@ -3122,9 +3132,9 @@
     "n": 35,
     "rate": 1.0
    },
-   "last": 1797861068,
+   "last": 1797866924,
    "last_24h": true,
-   "launches": 49,
+   "launches": 50,
    "launchpad": "meteora-dbc",
    "name": "Factory 32",
    "pump_name": null,
@@ -3575,11 +3585,11 @@
    "first": 1797308166,
    "graduated": {
     "ci95": [
-     0.89573,
+     0.89848,
      1.0
     ],
-    "k": 33,
-    "n": 33,
+    "k": 34,
+    "n": 34,
     "rate": 1.0
    },
    "last": 1797851296,
@@ -6704,7 +6714,7 @@
     {
      "alive_2h": false,
      "dex": "meteora-dbc",
-     "fell90": null,
+     "fell90": true,
      "graduated": true,
      "mint": "JAFPLwG8Jcw8FAdGrrJg41H2WPGzbnK2RKZwyvMoD2Ua",
      "name": "Huckleberry Intelligence",
@@ -6785,12 +6795,12 @@
    "days": 2,
    "fell90": {
     "ci95": [
-     0.18761,
-     0.81239
+     0.25045,
+     0.84178
     ],
-    "k": 3,
-    "n": 6,
-    "rate": 0.5
+    "k": 4,
+    "n": 7,
+    "rate": 0.57143
    },
    "first": 1797740575,
    "graduated": {
@@ -9512,9 +9522,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 6461,
+  "answered": 6470,
   "found": 185,
-  "looked": 6599
+  "looked": 6608
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -9524,39 +9534,39 @@
   "alive_2h_all": {
    "ci95": [
     0.0281,
-    0.03241
+    0.0324
    ],
    "k": 734,
-   "n": 24320,
+   "n": 24323,
    "rate": 0.03018
   },
   "factory_graduated": {
    "ci95": [
-    0.96172,
-    0.9845
+    0.96178,
+    0.98452
    ],
-   "k": 719,
-   "n": 737,
-   "rate": 0.97558
+   "k": 720,
+   "n": 738,
+   "rate": 0.97561
   },
-  "factory_launches": 737,
+  "factory_launches": 738,
   "fell90_all": {
    "ci95": [
-    0.1257,
-    0.1389
+    0.1259,
+    0.1391
    ],
-   "k": 1338,
-   "n": 10124,
-   "rate": 0.13216
+   "k": 1342,
+   "n": 10139,
+   "rate": 0.13236
   },
   "graduated": {
    "ci95": [
-    0.03535,
-    0.03762
+    0.03534,
+    0.03761
    ],
-   "k": 3809,
-   "n": 104451,
-   "rate": 0.03647
+   "k": 3810,
+   "n": 104514,
+   "rate": 0.03645
   },
   "graduated_by_launchpad": {
    "bags-fm": {
@@ -9579,12 +9589,12 @@
    },
    "meteora-dbc": {
     "ci95": [
-     0.7017,
-     0.736
+     0.70181,
+     0.7361
     ],
-    "k": 1895,
-    "n": 2635,
-    "rate": 0.71917
+    "k": 1896,
+    "n": 2636,
+    "rate": 0.71927
    },
    "moonit": {
     "ci95": [
@@ -9606,12 +9616,12 @@
    },
    "pump-fun": {
     "ci95": [
-     0.01602,
-     0.01762
+     0.01601,
+     0.01761
     ],
     "k": 1664,
-    "n": 99050,
-    "rate": 0.0168
+    "n": 99112,
+    "rate": 0.01679
    },
    "raydium-launchlab": {
     "ci95": [
@@ -9632,9 +9642,9 @@
     "rate": 0.04822
    }
   },
-  "launch_wallets_5plus": 3275,
-  "sample_launches_24h_old": 104451,
-  "share_of_graduates_from_factories": 0.1888
+  "launch_wallets_5plus": 3276,
+  "sample_launches_24h_old": 104514,
+  "share_of_graduates_from_factories": 0.189
  },
  "track": {
   "design": {
@@ -9713,12 +9723,12 @@
     },
     "without": {
      "ci95": [
-      0.04494,
-      0.05567
+      0.04493,
+      0.05566
      ],
      "k": 318,
-     "n": 6356,
-     "rate": 0.05003
+     "n": 6357,
+     "rate": 0.05002
     }
    },
    "f7_sold_unbought": {
@@ -9734,12 +9744,12 @@
     },
     "without": {
      "ci95": [
-      0.04498,
-      0.05603
+      0.04497,
+      0.05602
      ],
      "k": 302,
-     "n": 6014,
-     "rate": 0.05022
+     "n": 6015,
+     "rate": 0.05021
     }
    },
    "f8_handoff": {
@@ -9755,15 +9765,15 @@
     },
     "without": {
      "ci95": [
-      0.04344,
+      0.04343,
       0.05418
      ],
      "k": 299,
-     "n": 6161,
-     "rate": 0.04853
+     "n": 6162,
+     "rate": 0.04852
     }
    }
   }
  },
- "updated": "2026-12-21T15:43:04Z"
+ "updated": "2026-12-21T15:49:36Z"
 }
