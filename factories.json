@@ -3974,7 +3974,7 @@
     {
      "alive_2h": false,
      "dex": "meteora-dbc",
-     "fell90": null,
+     "fell90": true,
      "graduated": true,
      "mint": "CjPC7kFbWP1XuTzVK5H1DgEAZNhVMC12UWuNXhzdhvSv",
      "name": "Misanthropic",
@@ -4285,12 +4285,12 @@
    "days": 7,
    "fell90": {
     "ci95": [
-     0.64147,
-     0.93321
+     0.65346,
+     0.93597
     ],
-    "k": 20,
-    "n": 24,
-    "rate": 0.83333
+    "k": 21,
+    "n": 25,
+    "rate": 0.84
    },
    "first": 1797342724,
    "graduated": {
@@ -6864,6 +6864,146 @@
    "alive_2h": {
     "ci95": [
      0.0,
+     0.39034
+    ],
+    "k": 0,
+    "n": 6,
+    "rate": 0.0
+   },
+   "coins": [
+    {
+     "alive_2h": null,
+     "dex": "meteora-dbc",
+     "fell90": null,
+     "graduated": true,
+     "mint": "GmpBD7sigqvLQuvtaiFNHr5Qf6hqy8SF8TXqQNKYb12J",
+     "name": "The Classic Dev",
+     "symbol": "YOKAI",
+     "t0": 1797846568
+    },
+    {
+     "alive_2h": null,
+     "dex": "meteora-dbc",
+     "fell90": null,
+     "graduated": true,
+     "mint": "GmjwPC7BFZiYsoR2SKVtwHY9EJPpL7RNCGuRbKpMr3yH",
+     "name": "Sh\u00e0nmi\u00e1n",
+     "symbol": "\u5584\u7ef5\u7ef5",
+     "t0": 1797845415
+    },
+    {
+     "alive_2h": null,
+     "dex": "meteora-dbc",
+     "fell90": null,
+     "graduated": true,
+     "mint": "JAFPLwG8Jcw8FAdGrrJg41H2WPGzbnK2RKZwyvMoD2Ua",
+     "name": "Huckleberry Intelligence",
+     "symbol": "HI",
+     "t0": 1797842201
+    },
+    {
+     "alive_2h": null,
+     "dex": "meteora-dbc",
+     "fell90": null,
+     "graduated": true,
+     "mint": "F3Qo7SkcMzJiyB9HSy9D3JAqHfpNMnpYsdhgQTp4Y39c",
+     "name": "LeChat",
+     "symbol": "LeChat",
+     "t0": 1797837702
+    },
+    {
+     "alive_2h": false,
+     "dex": "meteora-dbc",
+     "fell90": true,
+     "graduated": true,
+     "mint": "Cc6zJpGZ8MC1j3FJ28CrzJFaHVLHpWqPLY58APC1aRhp",
+     "name": "Solana Classic",
+     "symbol": "SOLC",
+     "t0": 1797822331
+    },
+    {
+     "alive_2h": false,
+     "dex": "meteora-dbc",
+     "fell90": true,
+     "graduated": true,
+     "mint": "HM8Y7FtSViA8Zie7jnpUZ4TSDFBTJopyao7bL1ep8TaB",
+     "name": "Misanthropic",
+     "symbol": "Misanthropic",
+     "t0": 1797755292
+    },
+    {
+     "alive_2h": false,
+     "dex": "meteora-dbc",
+     "fell90": false,
+     "graduated": true,
+     "mint": "47DiJge8RsmG9an1rJpW2L7c1EwAGNf15dJtho56qg12",
+     "name": "Tetsuo Wave",
+     "symbol": "WAVE",
+     "t0": 1797752873
+    },
+    {
+     "alive_2h": false,
+     "dex": "meteora-dbc",
+     "fell90": false,
+     "graduated": true,
+     "mint": "EfgzsLSWJpswS3oX8b4gsGPmPp8AGh8ZKHajjPDmdUdX",
+     "name": "Instar",
+     "symbol": "INSTAR",
+     "t0": 1797746781
+    },
+    {
+     "alive_2h": false,
+     "dex": "meteora-dbc",
+     "fell90": false,
+     "graduated": true,
+     "mint": "FtX58MecNKgMJdPv8SEgk95ETivQWEJE6yPbgSRoJPdT",
+     "name": "Just the Links",
+     "symbol": "JTL",
+     "t0": 1797743729
+    },
+    {
+     "alive_2h": false,
+     "dex": "meteora-dbc",
+     "fell90": true,
+     "graduated": true,
+     "mint": "5arKMsVxgGMwEs98ns6LTALcZS5yDtV3ZNgtieD8VvCp",
+     "name": "Human For Sale",
+     "symbol": "Human",
+     "t0": 1797740575
+    }
+   ],
+   "days": 2,
+   "fell90": {
+    "ci95": [
+     0.18761,
+     0.81239
+    ],
+    "k": 3,
+    "n": 6,
+    "rate": 0.5
+   },
+   "first": 1797740575,
+   "graduated": {
+    "ci95": [
+     0.56551,
+     1.0
+    ],
+    "k": 5,
+    "n": 5,
+    "rate": 1.0
+   },
+   "last": 1797846568,
+   "last_24h": true,
+   "launches": 10,
+   "launchpad": "meteora-dbc",
+   "name": "Factory 43",
+   "pump_name": null,
+   "wallet": "4etVFxSeZxcFjwz9PUS44HSV4PPLpSocoPuXoxUQgeP5"
+  },
+  {
+   "alive_2h": {
+    "ci95": [
+     0.0,
      0.4899
     ],
     "k": 0,
@@ -6989,136 +7129,6 @@
    "name": "Factory 16",
    "pump_name": "HyperLuckClef",
    "wallet": "Fn9n3ftUzjhcmoLwXbTqJdATzamCp3xPEu4LmLSS8ELr"
-  },
-  {
-   "alive_2h": {
-    "ci95": [
-     0.0,
-     0.39034
-    ],
-    "k": 0,
-    "n": 6,
-    "rate": 0.0
-   },
-   "coins": [
-    {
-     "alive_2h": null,
-     "dex": "meteora-dbc",
-     "fell90": null,
-     "graduated": true,
-     "mint": "GmjwPC7BFZiYsoR2SKVtwHY9EJPpL7RNCGuRbKpMr3yH",
-     "name": "Sh\u00e0nmi\u00e1n",
-     "symbol": "\u5584\u7ef5\u7ef5",
-     "t0": 1797845415
-    },
-    {
-     "alive_2h": null,
-     "dex": "meteora-dbc",
-     "fell90": null,
-     "graduated": true,
-     "mint": "JAFPLwG8Jcw8FAdGrrJg41H2WPGzbnK2RKZwyvMoD2Ua",
-     "name": "Huckleberry Intelligence",
-     "symbol": "HI",
-     "t0": 1797842201
-    },
-    {
-     "alive_2h": null,
-     "dex": "meteora-dbc",
-     "fell90": null,
-     "graduated": true,
-     "mint": "F3Qo7SkcMzJiyB9HSy9D3JAqHfpNMnpYsdhgQTp4Y39c",
-     "name": "LeChat",
-     "symbol": "LeChat",
-     "t0": 1797837702
-    },
-    {
-     "alive_2h": false,
-     "dex": "meteora-dbc",
-     "fell90": null,
-     "graduated": true,
-     "mint": "Cc6zJpGZ8MC1j3FJ28CrzJFaHVLHpWqPLY58APC1aRhp",
-     "name": "Solana Classic",
-     "symbol": "SOLC",
-     "t0": 1797822331
-    },
-    {
-     "alive_2h": false,
-     "dex": "meteora-dbc",
-     "fell90": true,
-     "graduated": true,
-     "mint": "HM8Y7FtSViA8Zie7jnpUZ4TSDFBTJopyao7bL1ep8TaB",
-     "name": "Misanthropic",
-     "symbol": "Misanthropic",
-     "t0": 1797755292
-    },
-    {
-     "alive_2h": false,
-     "dex": "meteora-dbc",
-     "fell90": false,
-     "graduated": true,
-     "mint": "47DiJge8RsmG9an1rJpW2L7c1EwAGNf15dJtho56qg12",
-     "name": "Tetsuo Wave",
-     "symbol": "WAVE",
-     "t0": 1797752873
-    },
-    {
-     "alive_2h": false,
-     "dex": "meteora-dbc",
-     "fell90": false,
-     "graduated": true,
-     "mint": "EfgzsLSWJpswS3oX8b4gsGPmPp8AGh8ZKHajjPDmdUdX",
-     "name": "Instar",
-     "symbol": "INSTAR",
-     "t0": 1797746781
-    },
-    {
-     "alive_2h": false,
-     "dex": "meteora-dbc",
-     "fell90": false,
-     "graduated": true,
-     "mint": "FtX58MecNKgMJdPv8SEgk95ETivQWEJE6yPbgSRoJPdT",
-     "name": "Just the Links",
-     "symbol": "JTL",
-     "t0": 1797743729
-    },
-    {
-     "alive_2h": false,
-     "dex": "meteora-dbc",
-     "fell90": true,
-     "graduated": true,
-     "mint": "5arKMsVxgGMwEs98ns6LTALcZS5yDtV3ZNgtieD8VvCp",
-     "name": "Human For Sale",
-     "symbol": "Human",
-     "t0": 1797740575
-    }
-   ],
-   "days": 2,
-   "fell90": {
-    "ci95": [
-     0.11762,
-     0.76928
-    ],
-    "k": 2,
-    "n": 5,
-    "rate": 0.4
-   },
-   "first": 1797740575,
-   "graduated": {
-    "ci95": [
-     0.56551,
-     1.0
-    ],
-    "k": 5,
-    "n": 5,
-    "rate": 1.0
-   },
-   "last": 1797845415,
-   "last_24h": true,
-   "launches": 9,
-   "launchpad": "meteora-dbc",
-   "name": "Factory 43",
-   "pump_name": null,
-   "wallet": "4etVFxSeZxcFjwz9PUS44HSV4PPLpSocoPuXoxUQgeP5"
   },
   {
    "alive_2h": {
@@ -9402,9 +9412,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 6319,
+  "answered": 6323,
   "found": 182,
-  "looked": 6456
+  "looked": 6460
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -9417,7 +9427,7 @@
     0.03232
    ],
    "k": 726,
-   "n": 24127,
+   "n": 24130,
    "rate": 0.03009
   },
   "factory_graduated": {
@@ -9432,20 +9442,20 @@
   "factory_launches": 729,
   "fell90_all": {
    "ci95": [
-    0.12525,
-    0.13849
+    0.1254,
+    0.13865
    ],
-   "k": 1319,
-   "n": 10013,
-   "rate": 0.13173
+   "k": 1322,
+   "n": 10024,
+   "rate": 0.13188
   },
   "graduated": {
    "ci95": [
-    0.03531,
+    0.0353,
     0.03759
    ],
    "k": 3760,
-   "n": 103202,
+   "n": 103210,
    "rate": 0.03643
   },
   "graduated_by_launchpad": {
@@ -9491,7 +9501,7 @@
      0.01766
     ],
     "k": 1648,
-    "n": 97878,
+    "n": 97886,
     "rate": 0.01684
    },
    "raydium-launchlab": {
@@ -9514,7 +9524,7 @@
    }
   },
   "launch_wallets_5plus": 3253,
-  "sample_launches_24h_old": 103202,
+  "sample_launches_24h_old": 103210,
   "share_of_graduates_from_factories": 0.1891
  },
  "track": {
@@ -9594,12 +9604,12 @@
     },
     "without": {
      "ci95": [
-      0.04454,
-      0.05533
+      0.04452,
+      0.0553
      ],
      "k": 310,
-     "n": 6243,
-     "rate": 0.04966
+     "n": 6246,
+     "rate": 0.04963
     }
    },
    "f7_sold_unbought": {
@@ -9615,12 +9625,12 @@
     },
     "without": {
      "ci95": [
-      0.04459,
-      0.05571
+      0.04457,
+      0.05568
      ],
      "k": 294,
-     "n": 5897,
-     "rate": 0.04986
+     "n": 5900,
+     "rate": 0.04983
     }
    },
    "f8_handoff": {
@@ -9636,15 +9646,15 @@
     },
     "without": {
      "ci95": [
-      0.04321,
-      0.05404
+      0.04319,
+      0.05401
      ],
      "k": 292,
-     "n": 6041,
-     "rate": 0.04834
+     "n": 6044,
+     "rate": 0.04831
     }
    }
   }
  },
- "updated": "2026-12-21T10:02:04Z"
+ "updated": "2026-12-21T10:07:15Z"
 }
