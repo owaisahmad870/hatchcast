@@ -2612,6 +2612,16 @@
    },
    "coins": [
     {
+     "alive_2h": null,
+     "dex": "meteora-dbc",
+     "fell90": null,
+     "graduated": true,
+     "mint": "HFS1agXkmZYhSvXCx6N8yUc7zt26QruApP1aXkAkn5j8",
+     "name": "Frogboy Memes",
+     "symbol": "FROGBOY",
+     "t0": 1797814131
+    },
+    {
      "alive_2h": false,
      "dex": "meteora-dbc",
      "fell90": null,
@@ -3012,7 +3022,7 @@
      "t0": 1797343749
     }
    ],
-   "days": 6,
+   "days": 7,
    "fell90": {
     "ci95": [
      0.39454,
@@ -3032,9 +3042,9 @@
     "n": 31,
     "rate": 1.0
    },
-   "last": 1797802803,
+   "last": 1797814131,
    "last_24h": true,
-   "launches": 40,
+   "launches": 41,
    "launchpad": "meteora-dbc",
    "name": "Factory 32",
    "pump_name": null,
@@ -4204,7 +4214,7 @@
     {
      "alive_2h": false,
      "dex": "meteora-dbc",
-     "fell90": null,
+     "fell90": false,
      "graduated": true,
      "mint": "7PEX1qaBsWWMDYm7h3uYeDYQWzbxNt1oqVLMmEW4nEuX",
      "name": "Chump Coin",
@@ -4485,12 +4495,12 @@
    "days": 7,
    "fell90": {
     "ci95": [
-     0.71085,
-     0.97348
+     0.66665,
+     0.95251
     ],
     "k": 19,
-    "n": 21,
-    "rate": 0.90476
+    "n": 22,
+    "rate": 0.86364
    },
    "first": 1797342724,
    "graduated": {
@@ -9042,9 +9052,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 6091,
+  "answered": 6093,
   "found": 171,
-  "looked": 6225
+  "looked": 6227
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -9072,21 +9082,21 @@
   "factory_launches": 712,
   "fell90_all": {
    "ci95": [
-    0.12452,
-    0.1379
+    0.12447,
+    0.13782
    ],
-   "k": 1283,
-   "n": 9789,
-   "rate": 0.13107
+   "k": 1285,
+   "n": 9809,
+   "rate": 0.131
   },
   "graduated": {
    "ci95": [
-    0.03526,
-    0.03757
+    0.03525,
+    0.03756
    ],
    "k": 3686,
-   "n": 101272,
-   "rate": 0.0364
+   "n": 101298,
+   "rate": 0.03639
   },
   "graduated_by_launchpad": {
    "bags-fm": {
@@ -9127,11 +9137,11 @@
    },
    "pump-fun": {
     "ci95": [
-     0.01609,
-     0.01772
+     0.01608,
+     0.01771
     ],
     "k": 1621,
-    "n": 96021,
+    "n": 96047,
     "rate": 0.01688
    },
    "raydium-launchlab": {
@@ -9154,7 +9164,7 @@
    }
   },
   "launch_wallets_5plus": 3216,
-  "sample_launches_24h_old": 101272,
+  "sample_launches_24h_old": 101298,
   "share_of_graduates_from_factories": 0.1883
  },
  "track": {
@@ -9286,5 +9296,5 @@
    }
   }
  },
- "updated": "2026-12-21T01:00:41Z"
+ "updated": "2026-12-21T01:06:14Z"
 }
