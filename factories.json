@@ -2614,7 +2614,7 @@
     {
      "alive_2h": false,
      "dex": "meteora-dbc",
-     "fell90": null,
+     "fell90": true,
      "graduated": true,
      "mint": "6oxVK29q9gNeUhUK37jYX1kEdjXFTP3yxBVFeCfRmaSj",
      "name": "Yielder",
@@ -3155,12 +3155,12 @@
    "days": 8,
    "fell90": {
     "ci95": [
-     0.39523,
-     0.65947
+     0.40503,
+     0.6666
     ],
-    "k": 27,
-    "n": 51,
-    "rate": 0.52941
+    "k": 28,
+    "n": 52,
+    "rate": 0.53846
    },
    "first": 1797343749,
    "graduated": {
@@ -3684,10 +3684,10 @@
    "alive_2h": {
     "ci95": [
      0.0,
-     0.10152
+     0.0989
     ],
     "k": 0,
-    "n": 34,
+    "n": 35,
     "rate": 0.0
    },
    "coins": [
@@ -3702,7 +3702,7 @@
      "t0": 1797931007
     },
     {
-     "alive_2h": null,
+     "alive_2h": false,
      "dex": "meteora-dbc",
      "fell90": null,
      "graduated": true,
@@ -6704,7 +6704,7 @@
     {
      "alive_2h": false,
      "dex": "meteora-dbc",
-     "fell90": null,
+     "fell90": false,
      "graduated": true,
      "mint": "GzZ4iJFfhHH5cyNkRz3DL8bvT4espS5VrMWTKPDP7ywv",
      "name": "Post Quantum Stress Disorder",
@@ -6835,12 +6835,12 @@
    "days": 3,
    "fell90": {
     "ci95": [
-     0.3542,
-     0.87942
+     0.31267,
+     0.83182
     ],
     "k": 6,
-    "n": 9,
-    "rate": 0.66667
+    "n": 10,
+    "rate": 0.6
    },
    "first": 1797740575,
    "graduated": {
@@ -9902,9 +9902,9 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 6995,
+  "answered": 6997,
   "found": 194,
-  "looked": 7135
+  "looked": 7137
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
@@ -9914,10 +9914,10 @@
   "alive_2h_all": {
    "ci95": [
     0.02821,
-    0.03244
+    0.03243
    ],
    "k": 765,
-   "n": 25286,
+   "n": 25290,
    "rate": 0.03025
   },
   "factory_graduated": {
@@ -9932,12 +9932,12 @@
   "factory_launches": 782,
   "fell90_all": {
    "ci95": [
-    0.12668,
-    0.13963
+    0.12683,
+    0.13978
    ],
-   "k": 1406,
-   "n": 10570,
-   "rate": 0.13302
+   "k": 1409,
+   "n": 10580,
+   "rate": 0.13318
   },
   "graduated": {
    "ci95": [
@@ -9945,7 +9945,7 @@
     0.03785
    ],
    "k": 4013,
-   "n": 109285,
+   "n": 109298,
    "rate": 0.03672
   },
   "graduated_by_launchpad": {
@@ -10000,7 +10000,7 @@
      0.01761
     ],
     "k": 1742,
-    "n": 103638,
+    "n": 103651,
     "rate": 0.01681
    },
    "raydium-launchlab": {
@@ -10023,7 +10023,7 @@
    }
   },
   "launch_wallets_5plus": 3379,
-  "sample_launches_24h_old": 109285,
+  "sample_launches_24h_old": 109298,
   "share_of_graduates_from_factories": 0.1904
  },
  "track": {
@@ -10094,21 +10094,21 @@
     "shown": true,
     "with": {
      "ci95": [
-      0.00288,
-      0.03737
+      0.00286,
+      0.03718
      ],
      "k": 2,
-     "n": 191,
-     "rate": 0.01047
+     "n": 192,
+     "rate": 0.01042
     },
     "without": {
      "ci95": [
-      0.04513,
-      0.05538
+      0.04511,
+      0.05536
      ],
      "k": 348,
-     "n": 6959,
-     "rate": 0.05001
+     "n": 6962,
+     "rate": 0.04999
     }
    },
    "f7_sold_unbought": {
@@ -10124,12 +10124,12 @@
     },
     "without": {
      "ci95": [
-      0.04525,
-      0.05579
+      0.04522,
+      0.05576
      ],
      "k": 332,
-     "n": 6606,
-     "rate": 0.05026
+     "n": 6610,
+     "rate": 0.05023
     }
    },
    "f8_handoff": {
@@ -10145,15 +10145,15 @@
     },
     "without": {
      "ci95": [
-      0.04355,
-      0.05386
+      0.04353,
+      0.05382
      ],
      "k": 324,
-     "n": 6688,
-     "rate": 0.04844
+     "n": 6692,
+     "rate": 0.04842
     }
    }
   }
  },
- "updated": "2026-12-22T10:45:48Z"
+ "updated": "2026-12-22T10:50:36Z"
 }
