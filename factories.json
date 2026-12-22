@@ -3192,6 +3192,16 @@
    },
    "coins": [
     {
+     "alive_2h": null,
+     "dex": "meteora-dbc",
+     "fell90": null,
+     "graduated": true,
+     "mint": "BMrZptBUUkZKsD32kt4riwKzygzf2cTUwBUjfEAHZyzs",
+     "name": "Return To Memes",
+     "symbol": "RTM",
+     "t0": 1797937982
+    },
+    {
      "alive_2h": false,
      "dex": "meteora-dbc",
      "fell90": null,
@@ -3672,9 +3682,9 @@
     "n": 42,
     "rate": 1.0
    },
-   "last": 1797929249,
+   "last": 1797937982,
    "last_24h": true,
-   "launches": 46,
+   "launches": 47,
    "launchpad": "meteora-dbc",
    "name": "Factory 28",
    "pump_name": null,
@@ -9952,14 +9962,14 @@
   }
  ],
  "handoff_coverage": {
-  "answered": 7017,
+  "answered": 7021,
   "found": 194,
-  "looked": 7157
+  "looked": 7161
  },
  "label_usd": 1000.0,
  "memo_utc": 1797070590,
  "pump_names_checked_utc": "2026-12-13T14:45:00Z",
- "sold_unbought_share_of_sample": 0.0786,
+ "sold_unbought_share_of_sample": 0.0785,
  "totals": {
   "alive_2h_all": {
    "ci95": [
@@ -9967,7 +9977,7 @@
     0.0324
    ],
    "k": 765,
-   "n": 25315,
+   "n": 25318,
    "rate": 0.03022
   },
   "factory_graduated": {
@@ -9991,12 +10001,12 @@
   },
   "graduated": {
    "ci95": [
-    0.03565,
-    0.03788
+    0.03564,
+    0.03787
    ],
    "k": 4021,
-   "n": 109421,
-   "rate": 0.03675
+   "n": 109435,
+   "rate": 0.03674
   },
   "graduated_by_launchpad": {
    "bags-fm": {
@@ -10050,7 +10060,7 @@
      0.01761
     ],
     "k": 1744,
-    "n": 103764,
+    "n": 103778,
     "rate": 0.01681
    },
    "raydium-launchlab": {
@@ -10073,7 +10083,7 @@
    }
   },
   "launch_wallets_5plus": 3385,
-  "sample_launches_24h_old": 109421,
+  "sample_launches_24h_old": 109435,
   "share_of_graduates_from_factories": 0.191
  },
  "track": {
@@ -10153,12 +10163,12 @@
     },
     "without": {
      "ci95": [
-      0.04501,
-      0.05524
+      0.045,
+      0.05522
      ],
      "k": 348,
-     "n": 6977,
-     "rate": 0.04988
+     "n": 6979,
+     "rate": 0.04986
     }
    },
    "f7_sold_unbought": {
@@ -10174,12 +10184,12 @@
     },
     "without": {
      "ci95": [
-      0.04512,
-      0.05564
+      0.04511,
+      0.05562
      ],
      "k": 332,
-     "n": 6624,
-     "rate": 0.05012
+     "n": 6626,
+     "rate": 0.05011
     }
    },
    "f8_handoff": {
@@ -10195,15 +10205,15 @@
     },
     "without": {
      "ci95": [
-      0.04342,
-      0.05369
+      0.04341,
+      0.05368
      ],
      "k": 324,
-     "n": 6708,
-     "rate": 0.0483
+     "n": 6710,
+     "rate": 0.04829
     }
    }
   }
  },
- "updated": "2026-12-22T11:29:56Z"
+ "updated": "2026-12-22T11:35:08Z"
 }
